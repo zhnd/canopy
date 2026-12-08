@@ -196,14 +196,26 @@ export function CommitMenuItems({ commit, actions }: { commit: CommitSummary; ac
   );
 }
 
-/** The lanes and node of one commit row (VS Code's renderSCMHistoryItemGraph). */
-export function GraphSvg({ row }: { row: GraphRow }) {
-  const shape = rowShape(row);
+/**
+ * The lanes and node of one commit row (VS Code's renderSCMHistoryItemGraph),
+ * with lanes at `xs`: the positions shared by the rows on screen, where lanes
+ * only passing by are folded narrow and drawn lighter (see lanePositions).
+ */
+export function GraphSvg({ row, xs }: { row: GraphRow; xs?: number[] }) {
+  const shape = rowShape(row, xs);
   const { circle } = shape;
   return (
     <svg width={shape.width} height={SWIMLANE_HEIGHT} className="shrink-0 overflow-visible" aria-hidden>
       {shape.paths.map((p, i) => (
-        <path key={i} d={p.d} stroke={p.color} strokeWidth={1.5} fill="none" strokeLinecap="round" />
+        <path
+          key={i}
+          d={p.d}
+          stroke={p.color}
+          strokeWidth={p.faint ? 1 : 1.5}
+          strokeOpacity={p.faint ? 0.45 : 1}
+          fill="none"
+          strokeLinecap="round"
+        />
       ))}
       {circle.kind === "head" ? (
         <>

@@ -132,7 +132,8 @@ export function layoutPages(pages: readonly (readonly CommitSummary[])[], headRe
 
 export type GraphShape = {
   width: number;
-  paths: { d: string; color: string }[];
+  /** `faint`: a lane only passing by (folded), drawn lighter. */
+  paths: { d: string; color: string; faint?: boolean }[];
   circle: { cx: number; cy: number; color: string; kind: "node" | "merge" | "head" };
 };
 
@@ -141,14 +142,26 @@ function findLastIndex(lanes: Lane[], id: string) {
   return -1;
 }
 
-/** SVG geometry for one row (VS Code renderSCMHistoryItemGraph, as data). */
-export function rowShape(row: GraphRow): GraphShape {
-  const { commit, input, output } = row;
-  const H = SWIMLANE_HEIGHT;
-  const W = SWIMLANE_WIDTH;
-  const mid = H / 2;
-  const paths: GraphShape["paths"] = [];
+/** What one row draws, by lane index (before lanes are placed on x). */
+type RowSegments = {
+  circleIndex: number;
+  circleColor: string;
+  /** Lanes passing straight through. */
+  straight: { i: number; color: string }[];
+  /** Lanes shifting left (a lane to their left ended): | / ‾ / | */
+  shifts: { from: number; to: number; color: string }[];
+  /** Other lanes ending on this commit: /‾ */
+  converging: { from: number; color: string }[];
+  /** Merge parents branching out of this commit: ‾\ */
+  mergesOut: { to: number; color: string }[];
+  /** | into the node (from above), | out of the node (to the parent). */
+  into: string | null;
+  out: string | null;
+};
 
+/** The lane logic of VS Code's renderSCMHistoryItemGraph, as data. */
+function rowSegments(row: GraphRow): RowSegments {
+  const { commit, input, output } = row;
   const inputIndex = input.findIndex((n) => n.id === commit.sha);
   const circleIndex = inputIndex !== -1 ? inputIndex : input.length;
   const circleColor =
@@ -157,70 +170,139 @@ export function rowShape(row: GraphRow): GraphShape {
       : circleIndex < input.length
         ? input[circleIndex].color
         : REF_COLOR;
-
+  const seg: RowSegments = {
+    circleIndex,
+    circleColor,
+    straight: [],
+    shifts: [],
+    converging: [],
+    mergesOut: [],
+    into: inputIndex !== -1 ? input[inputIndex].color : null,
+    out: commit.parents.length > 0 ? circleColor : null,
+  };
   let outIdx = 0;
   for (let index = 0; index < input.length; index++) {
     const color = input[index].color;
     if (input[index].id === commit.sha) {
-      if (index !== circleIndex) {
-        // another lane converging on this commit: draw /‾
-        paths.push({
-          color,
-          // (VS Code ends this arc at y=W because its rows are 2W tall; ours are taller)
-          d: `M ${W * (index + 1)} 0 A ${W} ${W} 0 0 1 ${W * index} ${mid} H ${W * (circleIndex + 1)}`,
-        });
-      } else {
-        outIdx++;
-      }
+      if (index !== circleIndex) seg.converging.push({ from: index, color });
+      else outIdx++;
     } else if (outIdx < output.length && input[index].id === output[outIdx].id) {
-      if (index === outIdx) {
-        paths.push({ color, d: `M ${W * (index + 1)} 0 V ${H}` });
-      } else {
-        // lane shifts left: | / ‾ / |
-        const x = W * (index + 1);
-        const x2 = W * (outIdx + 1);
-        paths.push({
-          color,
-          d: [
-            `M ${x} 0`,
-            `V ${mid - SWIMLANE_CURVE_RADIUS}`,
-            `A ${SWIMLANE_CURVE_RADIUS} ${SWIMLANE_CURVE_RADIUS} 0 0 1 ${x - SWIMLANE_CURVE_RADIUS} ${mid}`,
-            `H ${x2 + SWIMLANE_CURVE_RADIUS}`,
-            `A ${SWIMLANE_CURVE_RADIUS} ${SWIMLANE_CURVE_RADIUS} 0 0 0 ${x2} ${mid + SWIMLANE_CURVE_RADIUS}`,
-            `V ${H}`,
-          ].join(" "),
-        });
-      }
+      if (index === outIdx) seg.straight.push({ i: index, color });
+      else seg.shifts.push({ from: index, to: outIdx, color });
       outIdx++;
     }
   }
-
-  // merge parents branching out of this commit: ‾\
   for (let i = 1; i < commit.parents.length; i++) {
     const p = findLastIndex(output, commit.parents[i]);
-    if (p === -1) continue;
+    if (p !== -1) seg.mergesOut.push({ to: p, color: output[p].color });
+  }
+  return seg;
+}
+
+/** Spacing of folded lanes (only passing by), and the most a run of them may take. */
+const FOLDED_WIDTH = 3;
+const BUNDLE_WIDTH = 9;
+
+/**
+ * Where each lane index sits on x, shared by the rows on screen (so lanes line
+ * up from row to row). Lanes that carry a node or end / start at one in these
+ * rows get the full lane width; lanes only passing through (straight, or
+ * shifting left when a lane before them ends) are folded to a few pixels, so wide history (dozens of long-running branches)
+ * (consecutive folded lanes share one narrow bundle) keeps the graph narrow
+ * while every node stays visible (GitLens lane
+ * folding, JetBrains "long edges").
+ */
+export function lanePositions(rows: GraphRow[]): number[] {
+  const active = new Set<number>([0]);
+  let lanes = 1;
+  for (const row of rows) {
+    const seg = rowSegments(row);
+    lanes = Math.max(lanes, row.input.length, row.output.length, seg.circleIndex + 1);
+    active.add(seg.circleIndex);
+    // a lane shifting left does not need the room: its curve tightens to fit
+    for (const c of seg.converging) active.add(c.from);
+    for (const m of seg.mergesOut) active.add(m.to);
+  }
+  // a run of folded lanes between two active ones becomes one narrow bundle
+  const xs: number[] = [];
+  let x = 0;
+  for (let i = 0; i < lanes; ) {
+    if (active.has(i)) {
+      x += SWIMLANE_WIDTH;
+      xs.push(x);
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end < lanes && !active.has(end)) end++;
+    const step = Math.min(FOLDED_WIDTH, BUNDLE_WIDTH / (end - i));
+    for (; i < end; i++) {
+      x += step;
+      xs.push(x);
+    }
+  }
+  return internPositions(xs);
+}
+
+/** Same positions, same array: rows taking it as a prop do not re-render while it holds. */
+const interned = new Map<string, number[]>();
+function internPositions(xs: number[]) {
+  const key = xs.join(",");
+  const hit = interned.get(key);
+  if (hit) return hit;
+  if (interned.size > 64) interned.clear();
+  interned.set(key, xs);
+  return xs;
+}
+
+/**
+ * SVG geometry for one row (VS Code renderSCMHistoryItemGraph, as data), with
+ * lanes placed at `xs` (see lanePositions; without it, every lane full width).
+ */
+export function rowShape(row: GraphRow, xs?: number[]): GraphShape {
+  const H = SWIMLANE_HEIGHT;
+  const W = SWIMLANE_WIDTH;
+  const R = SWIMLANE_CURVE_RADIUS;
+  const mid = H / 2;
+  const xOf = (i: number) => xs?.[i] ?? (xs?.length ? xs[xs.length - 1] + W * (i - xs.length + 1) : W * (i + 1));
+  const folded = (i: number) => !!xs && xOf(i) - (i > 0 ? xOf(i - 1) : 0) < W;
+  const seg = rowSegments(row);
+  const cx = xOf(seg.circleIndex);
+  const paths: GraphShape["paths"] = [];
+
+  for (const s of seg.straight) paths.push({ color: s.color, d: `M ${xOf(s.i)} 0 V ${H}`, faint: folded(s.i) });
+  for (const s of seg.shifts) {
+    const x = xOf(s.from);
+    const x2 = xOf(s.to);
+    // folded lanes are close together: the curve tightens to the room there is
+    const r = Math.max(0.5, Math.min(R, (x - x2) / 2));
     paths.push({
-      color: output[p].color,
-      d: `M ${W * p} ${mid} A ${W} ${W} 0 0 1 ${W * (p + 1)} ${H} M ${W * p} ${mid} H ${W * (circleIndex + 1)}`,
+      color: s.color,
+      d: [`M ${x} 0`, `V ${mid - r}`, `A ${r} ${r} 0 0 1 ${x - r} ${mid}`, `H ${x2 + r}`, `A ${r} ${r} 0 0 0 ${x2} ${mid + r}`, `V ${H}`].join(" "),
+      faint: folded(s.from) && folded(s.to),
     });
   }
-
-  // | into the node, | out of the node
-  if (inputIndex !== -1) {
-    paths.push({ color: input[inputIndex].color, d: `M ${W * (circleIndex + 1)} 0 V ${mid}` });
+  for (const c of seg.converging) {
+    const x = xOf(c.from);
+    // (VS Code ends this arc at y=W because its rows are 2W tall; ours are taller)
+    paths.push({ color: c.color, d: `M ${x} 0 A ${W} ${W} 0 0 1 ${x - W} ${mid} H ${cx}` });
   }
-  if (commit.parents.length > 0) {
-    paths.push({ color: circleColor, d: `M ${W * (circleIndex + 1)} ${mid} V ${H}` });
+  for (const m of seg.mergesOut) {
+    const x = xOf(m.to);
+    paths.push({ color: m.color, d: `M ${x - W} ${mid} A ${W} ${W} 0 0 1 ${x} ${H} M ${x - W} ${mid} H ${cx}` });
   }
+  if (seg.into) paths.push({ color: seg.into, d: `M ${cx} 0 V ${mid}` });
+  if (seg.out) paths.push({ color: seg.out, d: `M ${cx} ${mid} V ${H}` });
 
+  const last = Math.max(row.input.length, row.output.length, 1) - 1;
   return {
-    width: W * (Math.max(input.length, output.length, 1) + 1),
+    width: Math.max(xOf(last), cx) + W,
     paths,
     circle: {
-      cx: W * (circleIndex + 1),
+      cx,
       cy: mid,
-      color: circleColor,
-      kind: row.isHead ? "head" : commit.parents.length > 1 ? "merge" : "node",
+      color: seg.circleColor,
+      kind: row.isHead ? "head" : row.commit.parents.length > 1 ? "merge" : "node",
     },
   };
 }

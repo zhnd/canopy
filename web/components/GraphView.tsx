@@ -12,7 +12,7 @@ import { api, keys, type LogScope } from "@/lib/api";
 import { parseLogQuery } from "@/lib/git-links";
 import { absTime, relTime } from "@/lib/time";
 import { updateGitView, useGitView } from "@/lib/state/git-view";
-import { type GraphRow } from "@/lib/graph";
+import { type GraphRow, lanePositions } from "@/lib/graph";
 import { useDebouncedInput } from "@/lib/use-debounced-input";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +65,11 @@ export function GraphView({
     overscan: 20,
   });
   const visible = virtual.getVirtualItems();
+  const firstIndex = visible[0]?.index ?? 0;
   const lastIndex = visible.at(-1)?.index ?? 0;
+  // lane positions shared by the rows on screen: lanes only passing by are folded
+  // (same positions give the same array, so rows re-render only when they change)
+  const laneXs = useMemo(() => lanePositions(rows.slice(firstIndex, lastIndex + 1)), [rows, firstIndex, lastIndex]);
   useEffect(() => {
     if (q.hasNextPage && !q.isFetchingNextPage && lastIndex >= rows.length - 40) q.fetchNextPage();
   }, [lastIndex, rows.length, q]);
@@ -146,6 +150,7 @@ export function GraphView({
                       <CommitRow
                         key={row.commit.sha}
                         row={row}
+                        xs={laneXs}
                         top={v.start}
                         selected={row.commit.sha === selected}
                         onSelect={setSelected}
@@ -212,12 +217,14 @@ function GraphSearch({ wt }: { wt: string }) {
  */
 const CommitRow = memo(function CommitRow({
   row,
+  xs,
   top,
   selected,
   onSelect,
   actions,
 }: {
   row: GraphRow;
+  xs: number[];
   top: number;
   selected: boolean;
   onSelect: (sha: string) => void;
@@ -238,15 +245,21 @@ const CommitRow = memo(function CommitRow({
       )}
       style={{ top, height: ROW }}
     >
-      <span className="flex min-w-0 items-center gap-1.5">
-        <GraphSvg row={row} />
-        <span className={cn("min-w-0 truncate", row.isHead && "font-bold")}>{c.subject}</span>
-        {c.refs.slice(0, 3).map((r) => (
-          <span key={`${r.kind}:${r.name}`} className="max-w-48 shrink-0">
-            <RefBadge r={r} short />
+      {/* Stays inside its column. When narrow, the ref badges give way first
+          (they shrink, then are cut off); the message keeps at least 6rem. */}
+      <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+        <GraphSvg row={row} xs={xs} />
+        <span className={cn("min-w-24 truncate", row.isHead && "font-bold")}>{c.subject}</span>
+        {c.refs.length > 0 && (
+          <span className="flex min-w-0 shrink-[999] items-center gap-1 overflow-hidden">
+            {c.refs.slice(0, 3).map((r) => (
+              <span key={`${r.kind}:${r.name}`} className="flex min-w-0 max-w-48">
+                <RefBadge r={r} short />
+              </span>
+            ))}
+            {c.refs.length > 3 && <span className="shrink-0 text-[11px] text-muted-foreground">+{c.refs.length - 3}</span>}
           </span>
-        ))}
-        {c.refs.length > 3 && <span className="shrink-0 text-[11px] text-muted-foreground">+{c.refs.length - 3}</span>}
+        )}
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
         <Avatar name={c.author} size={16} />
