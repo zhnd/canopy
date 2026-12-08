@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/canopy-core", "crates/canopy"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+canopy-core = { path = "crates/canopy-core" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+parking_lot = "0.13"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+futures-util = "0.3"
+axum = "0.8"
+tower-http = { version = "0.7", features = ["compression-br", "compression-gzip", "compression-zstd", "timeout", "trace"] }
+rust-embed = "8"
+mime_guess = "2"
+clap = { version = "4", features = ["derive", "env"] }
+dirs = "7"
+ignore = "0.4"
+grep-searcher = "0.1"
+grep-regex = "0.1"
+grep-matcher = "0.1"
+notify = "9"
+gix = { version = "0.91", default-features = false, features = ["sha1", "parallel", "pack-cache-lru-dynamic", "revision"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

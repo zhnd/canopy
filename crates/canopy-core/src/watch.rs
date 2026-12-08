@@ -1,0 +1,413 @@
+//! Filesystem watching, shared per worktree and only alive while someone listens.
+//!
+//! Design for big monorepos (1M+ files, mostly node_modules / build output):
+//! - plain `notify` watcher: no up-front scan of the tree (the old
+//!   debouncer-full FileIdMap cache walked every file before the first event);
+//! - every raw event is filtered *in the callback* against all `.gitignore`
+//!   levels, so build storms in ignored dirs cost a few hash lookups and never
+//!   reach the debounce queue;
+//! - our own debounce thread batches what is left (150 ms quiet, 1 s max).
+//!
+//! One `Arc<Watch>` per root; each SSE connection holds a clone, the hub only a
+//! `Weak`, so the watcher stops when the last viewer leaves. While alive it
+//! caches `git status` and the path list, invalidated by its own events.
+
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Weak};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use ignore::Match;
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
+use notify::event::ModifyKind;
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use parking_lot::Mutex;
+use serde::Serialize;
+use tokio::sync::broadcast;
+
+use crate::git::Change;
+use crate::pathlist::PathList;
+use crate::{Error, Result, paths};
+
+/// Emit after this much quiet...
+const DEBOUNCE: Duration = Duration::from_millis(150);
+/// ...but never hold a batch longer than this under a continuous stream.
+const MAX_BATCH_DELAY: Duration = Duration::from_secs(1);
+/// Above this many paths in one batch we just say "everything changed".
+const MAX_PATHS_PER_EVENT: usize = 256;
+const CHANNEL_CAPACITY: usize = 64;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChangeScope {
+    /// Working-tree files changed.
+    Files,
+    /// Git metadata changed (index / HEAD / refs): commit, checkout, add, ...
+    Git,
+    /// Receiver fell behind; refetch everything.
+    Resync,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChangeEvent {
+    pub scope: ChangeScope,
+    /// Root-relative paths; `None` means "unknown / too many".
+    pub paths: Option<Vec<String>>,
+}
+
+// ---- caches ----------------------------------------------------------------
+
+/// A cached value tagged with the change generation it was computed at, so a
+/// result computed while files were changing is never stored.
+struct Cached<T> {
+    generation: u64,
+    value: Option<Arc<T>>,
+}
+
+impl<T> Default for Cached<T> {
+    fn default() -> Self {
+        Self {
+            generation: 0,
+            value: None,
+        }
+    }
+}
+
+impl<T> Cached<T> {
+    fn invalidate(&mut self) {
+        self.value = None;
+        self.generation += 1;
+    }
+}
+
+#[derive(Default)]
+struct Caches {
+    /// Invalidated by any change.
+    status: Cached<Vec<Change>>,
+    /// Invalidated only by creates / removes / renames.
+    paths: Cached<PathList>,
+}
+
+pub struct Watch {
+    tx: broadcast::Sender<ChangeEvent>,
+    caches: Arc<Mutex<Caches>>,
+    /// Single-flight for `git status` (can take ~1 s in big repos): concurrent
+    /// requests wait for the one in progress instead of each spawning git.
+    pub(crate) status_flight: Mutex<()>,
+    pub(crate) paths_flight: Mutex<()>,
+    _watcher: RecommendedWatcher,
+}
+
+impl Watch {
+    pub fn subscribe(&self) -> broadcast::Receiver<ChangeEvent> {
+        self.tx.subscribe()
+    }
+
+    /// Cached status, or the generation to pass to [`Watch::store_status`].
+    pub(crate) fn cached_status(&self) -> Result<Arc<Vec<Change>>, u64> {
+        let c = &self.caches.lock().status;
+        c.value.clone().ok_or(c.generation)
+    }
+
+    /// Store a status computed at `generation`; dropped if files changed meanwhile.
+    pub(crate) fn store_status(&self, generation: u64, v: Arc<Vec<Change>>) {
+        let c = &mut self.caches.lock().status;
+        if c.generation == generation {
+            c.value = Some(v);
+        }
+    }
+
+    pub(crate) fn cached_paths(&self) -> Result<Arc<PathList>, u64> {
+        let c = &self.caches.lock().paths;
+        c.value.clone().ok_or(c.generation)
+    }
+
+    pub(crate) fn store_paths(&self, generation: u64, v: Arc<PathList>) {
+        let c = &mut self.caches.lock().paths;
+        if c.generation == generation {
+            c.value = Some(v);
+        }
+    }
+}
+
+// ---- hub -------------------------------------------------------------------
+
+#[derive(Default)]
+pub struct WatchHub {
+    watches: Mutex<HashMap<PathBuf, Weak<Watch>>>,
+}
+
+impl WatchHub {
+    pub fn get(&self, root: &Path) -> Option<Arc<Watch>> {
+        self.watches.lock().get(root).and_then(Weak::upgrade)
+    }
+
+    /// Get the live watch for `root`, starting one if needed. The hub lock is
+    /// never held while a watcher starts, so data requests never wait on it.
+    pub fn acquire(&self, root: &Path, git_dir: &Path) -> Result<Arc<Watch>> {
+        if let Some(w) = self.get(root) {
+            return Ok(w);
+        }
+        let fresh = Arc::new(start(root, git_dir)?);
+        let mut map = self.watches.lock();
+        if let Some(w) = map.get(root).and_then(Weak::upgrade) {
+            return Ok(w); // lost a race; `fresh` drops and stops its watcher
+        }
+        map.retain(|_, w| w.strong_count() > 0);
+        map.insert(root.to_path_buf(), Arc::downgrade(&fresh));
+        Ok(fresh)
+    }
+}
+
+// ---- watcher ---------------------------------------------------------------
+
+/// What survived filtering in one raw event.
+struct Hit {
+    rel: Option<String>,
+    git: bool,
+    structural: bool,
+}
+
+fn start(root: &Path, git_dir: &Path) -> Result<Watch> {
+    let started = Instant::now();
+    let (tx, _) = broadcast::channel(CHANNEL_CAPACITY);
+    let caches: Arc<Mutex<Caches>> = Arc::default();
+    let (hits_tx, hits_rx) = mpsc::channel::<Hit>();
+
+    // 1. raw events -> filtered hits (runs on notify's thread)
+    let mut ignores = IgnoreCache::new(root, git_dir);
+    let root_c = root.to_path_buf();
+    let git_dir_c = git_dir.to_path_buf();
+    let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        let Ok(ev) = res else { return };
+        if matches!(ev.kind, EventKind::Access(_)) {
+            return;
+        }
+        let structural = matches!(
+            ev.kind,
+            EventKind::Create(_)
+                | EventKind::Remove(_)
+                | EventKind::Modify(ModifyKind::Name(_))
+                | EventKind::Any
+        );
+        for p in &ev.paths {
+            if let Ok(inner) = p.strip_prefix(&git_dir_c) {
+                if is_git_state(inner) {
+                    let _ = hits_tx.send(Hit {
+                        rel: None,
+                        git: true,
+                        structural: false,
+                    });
+                }
+                continue;
+            }
+            let Ok(rel) = p.strip_prefix(&root_c) else {
+                continue;
+            };
+            if rel.as_os_str().is_empty() || rel.starts_with(".git") {
+                continue;
+            }
+            if rel.file_name().is_some_and(|n| n == ".gitignore") {
+                ignores.clear(); // rules changed: rebuild lazily
+            }
+            if ignores.is_ignored(rel, structural && p.is_dir()) {
+                continue;
+            }
+            let _ = hits_tx.send(Hit {
+                rel: paths::to_rel(&root_c, p),
+                git: false,
+                structural,
+            });
+        }
+    })
+    .map_err(|e| Error::Io(std::io::Error::other(e)))?;
+
+    watcher
+        .watch(root, RecursiveMode::Recursive)
+        .map_err(|e| Error::Io(std::io::Error::other(e)))?;
+    // A linked worktree's git dir lives in the main repo's .git/worktrees/<name>.
+    if !git_dir.starts_with(root) {
+        watcher
+            .watch(git_dir, RecursiveMode::Recursive)
+            .map_err(|e| Error::Io(std::io::Error::other(e)))?;
+    }
+
+    // 2. hits -> debounced batches. Ends when the watcher (and its sender) drops.
+    let tx_c = tx.clone();
+    let caches_c = caches.clone();
+    thread::Builder::new()
+        .name("canopy-debounce".into())
+        .spawn(move || debounce_loop(hits_rx, tx_c, caches_c))
+        .map_err(Error::Io)?;
+
+    tracing::info!(root = %root.display(), ms = started.elapsed().as_millis(), "watch started");
+    Ok(Watch {
+        tx,
+        caches,
+        status_flight: Mutex::new(()),
+        paths_flight: Mutex::new(()),
+        _watcher: watcher,
+    })
+}
+
+fn debounce_loop(
+    rx: mpsc::Receiver<Hit>,
+    tx: broadcast::Sender<ChangeEvent>,
+    caches: Arc<Mutex<Caches>>,
+) {
+    // block for the first hit of a batch
+    while let Ok(first) = rx.recv() {
+        let batch_start = Instant::now();
+        let mut files = BTreeSet::new();
+        let mut overflow = false;
+        let (mut git, mut structural) = (false, false);
+        let mut add = |h: Hit| {
+            git |= h.git;
+            structural |= h.structural;
+            if let Some(r) = h.rel {
+                if files.len() >= MAX_PATHS_PER_EVENT {
+                    overflow = true;
+                } else {
+                    files.insert(r);
+                }
+            }
+        };
+        add(first);
+        loop {
+            let left = MAX_BATCH_DELAY.saturating_sub(batch_start.elapsed());
+            match rx.recv_timeout(DEBOUNCE.min(left)) {
+                Ok(h) => add(h),
+                Err(RecvTimeoutError::Timeout) => break,
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+            if batch_start.elapsed() >= MAX_BATCH_DELAY {
+                break;
+            }
+        }
+
+        {
+            let mut c = caches.lock();
+            c.status.invalidate(); // any change can affect status
+            if structural || overflow {
+                c.paths.invalidate();
+            }
+        }
+        if !files.is_empty() || overflow {
+            let paths = (!overflow).then(|| files.into_iter().collect());
+            let _ = tx.send(ChangeEvent {
+                scope: ChangeScope::Files,
+                paths,
+            });
+        }
+        if git {
+            let _ = tx.send(ChangeEvent {
+                scope: ChangeScope::Git,
+                paths: None,
+            });
+        }
+    }
+}
+
+/// Paths inside the git dir that change what `status` / HEAD report.
+fn is_git_state(inner: &Path) -> bool {
+    inner == Path::new("index")
+        || inner == Path::new("HEAD")
+        || inner.starts_with("refs")
+        || inner.starts_with("logs")
+        || inner == Path::new("packed-refs")
+}
+
+// ---- gitignore, every level ------------------------------------------------
+
+/// Lazily loaded `.gitignore` matchers per directory, applied the way git
+/// does: a path is ignored if it, or any of its parent directories, is matched
+/// by the nearest `.gitignore` that has an opinion (deeper files win, `!`
+/// re-includes). `info/exclude` applies at the root.
+struct IgnoreCache {
+    root: PathBuf,
+    excludes: Vec<PathBuf>,
+    per_dir: HashMap<PathBuf, Gitignore>,
+}
+
+impl IgnoreCache {
+    fn new(root: &Path, git_dir: &Path) -> Self {
+        let mut excludes = vec![git_dir.join("info/exclude")];
+        // linked worktree: info/exclude is in the common dir (.git/worktrees/<n>/../..)
+        if git_dir.parent().is_some_and(|p| p.ends_with("worktrees"))
+            && let Some(common) = git_dir.parent().and_then(Path::parent)
+        {
+            excludes.push(common.join("info/exclude"));
+        }
+        Self {
+            root: root.to_path_buf(),
+            excludes,
+            per_dir: HashMap::new(),
+        }
+    }
+
+    fn clear(&mut self) {
+        self.per_dir.clear();
+    }
+
+    fn matcher(&mut self, dir_rel: &Path) -> &Gitignore {
+        if !self.per_dir.contains_key(dir_rel) {
+            let dir = self.root.join(dir_rel);
+            let mut b = GitignoreBuilder::new(&dir);
+            b.add(dir.join(".gitignore"));
+            if dir_rel.as_os_str().is_empty() {
+                for e in &self.excludes {
+                    b.add(e);
+                }
+            }
+            let gi = b.build().unwrap_or_else(|_| Gitignore::empty());
+            self.per_dir.insert(dir_rel.to_path_buf(), gi);
+        }
+        &self.per_dir[dir_rel]
+    }
+
+    fn is_ignored(&mut self, rel: &Path, is_dir: bool) -> bool {
+        let comps: Vec<_> = rel.components().collect();
+        let mut prefix = PathBuf::new();
+        for (i, c) in comps.iter().enumerate() {
+            prefix.push(c);
+            let last = i + 1 == comps.len();
+            let abs = self.root.join(&prefix);
+            // nearest .gitignore with an opinion about `prefix` decides
+            for depth in (0..=i).rev() {
+                let dir_rel: PathBuf = comps[..depth].iter().collect();
+                match self.matcher(&dir_rel).matched(&abs, !last || is_dir) {
+                    Match::Ignore(_) => return true, // a parent dir ignored => all inside
+                    Match::Whitelist(_) => break,
+                    Match::None => {}
+                }
+            }
+        }
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn nested_gitignore_levels() {
+        let root = std::env::temp_dir().join(format!("canopy-ign-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("apps/web/.next")).unwrap();
+        fs::create_dir_all(root.join(".git/info")).unwrap();
+        fs::write(root.join(".gitignore"), "node_modules\n*.log\n").unwrap();
+        fs::write(root.join("apps/web/.gitignore"), ".next/\n!keep.log\n").unwrap();
+        let mut ig = IgnoreCache::new(&root, &root.join(".git"));
+        assert!(ig.is_ignored(Path::new("node_modules/x/y.js"), false));
+        assert!(ig.is_ignored(Path::new("apps/web/node_modules/a.js"), false));
+        assert!(ig.is_ignored(Path::new("apps/web/.next/cache/a"), false));
+        assert!(ig.is_ignored(Path::new("apps/web/debug.log"), false));
+        assert!(!ig.is_ignored(Path::new("apps/web/keep.log"), false));
+        assert!(!ig.is_ignored(Path::new("apps/web/src/page.tsx"), false));
+        let _ = fs::remove_dir_all(&root);
+    }
+}

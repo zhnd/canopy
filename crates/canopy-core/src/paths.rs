@@ -1,0 +1,77 @@
+//! Path confinement. Every path that comes from a client goes through here.
+//!
+//! Rules: the relative path may only contain normal components (no `..`, no
+//! absolute prefix), and once symlinks are resolved it must still live under
+//! the worktree root. Roots are always stored canonicalized.
+
+use std::path::{Component, Path, PathBuf};
+
+use crate::{Error, Result};
+
+/// Validate `rel` lexically and join it to `root`. Does not touch the disk.
+pub fn join(root: &Path, rel: &str) -> Result<PathBuf> {
+    let rel = rel.trim_start_matches('/');
+    let rel_path = Path::new(rel);
+    for c in rel_path.components() {
+        match c {
+            Component::Normal(_) | Component::CurDir => {}
+            _ => return Err(Error::Forbidden(format!("illegal path: {rel}"))),
+        }
+    }
+    Ok(root.join(rel_path))
+}
+
+/// Join and resolve symlinks; the result must stay inside `root`.
+/// Returns `Ok(None)` when the path does not exist.
+pub fn resolve(root: &Path, rel: &str) -> Result<Option<PathBuf>> {
+    let joined = join(root, rel)?;
+    match joined.canonicalize() {
+        Ok(p) if p.starts_with(root) => Ok(Some(p)),
+        Ok(_) => Err(Error::Forbidden(format!("path escapes worktree: {rel}"))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Like [`resolve`] but a missing path is an error.
+pub fn resolve_existing(root: &Path, rel: &str) -> Result<PathBuf> {
+    resolve(root, rel)?.ok_or_else(|| Error::NotFound(rel.to_string()))
+}
+
+/// `root`-relative path with `/` separators, as sent to clients.
+pub fn to_rel(root: &Path, path: &Path) -> Option<String> {
+    let rel = path.strip_prefix(root).ok()?;
+    let mut out = String::new();
+    for (i, c) in rel.components().enumerate() {
+        if i > 0 {
+            out.push('/');
+        }
+        out.push_str(&c.as_os_str().to_string_lossy());
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_traversal() {
+        let root = Path::new("/repo");
+        assert!(join(root, "../etc/passwd").is_err());
+        assert!(join(root, "a/../../b").is_err());
+        assert!(join(root, "a/b.rs").is_ok());
+        // a leading slash is treated as root-relative, not absolute
+        assert_eq!(
+            join(root, "/src/main.rs").unwrap(),
+            Path::new("/repo/src/main.rs")
+        );
+    }
+
+    #[test]
+    fn rel_uses_forward_slashes() {
+        let root = Path::new("/repo");
+        assert_eq!(to_rel(root, Path::new("/repo/a/b.rs")).unwrap(), "a/b.rs");
+        assert_eq!(to_rel(root, Path::new("/other")), None);
+    }
+}

@@ -1,0 +1,194 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Canopy tokens. Values come from the Pierre themes the code view renders
+ * with, so chrome and code read as one surface:
+ *   canvas  = editor.background      chrome = sideBar.background
+ *   signal  = focusBorder (#009fff)  git-*  = gitDecoration.*
+ * State is carried by small marks (letters, dots, a 2px rule), never by
+ * tinted panels.
+ */
+
+@theme inline {
+  --font-sans: var(--font-quattro), "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --font-mono: var(--font-ia-mono), "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-duo), var(--font-quattro), "PingFang SC", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-canvas: var(--canvas);
+  --color-island: var(--island);
+  --color-chrome: var(--chrome);
+  --color-chrome-hover: var(--chrome-hover);
+  --color-chrome-active: var(--chrome-active);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-git-add: var(--git-add);
+  --color-git-mod: var(--git-mod);
+  --color-git-del: var(--git-del);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+
+:root {
+  --radius: 0.5rem;
+
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #fafafa;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --accent: #ececec;
+  --accent-foreground: #0a0a0a;
+  --destructive: #d52c36;
+  --border: #e5e5e5;
+  --input: #e0e0e0;
+  --ring: #009fff;
+
+  /* islands float on a cool grey canvas (not cream) */
+  --canvas: #efeff1;
+  --island: #ffffff;
+  --chrome: #ffffff;
+  --chrome-hover: #f2f2f4;
+  --chrome-active: #e9e9ec;
+  --signal: #009fff;
+  --signal-soft: #e6f2ff;
+  --git-add: #18a46c;
+  --git-mod: #009fff;
+  --git-del: #d52c36;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --card-foreground: #fafafa;
+  --popover: #171717;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --secondary: #1d1d1d;
+  --secondary-foreground: #fafafa;
+  --muted: #1d1d1d;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #fafafa;
+  --destructive: #ff2e3f;
+  --border: #232326;
+  --input: #2a2a2e;
+  --ring: #009fff;
+
+  --canvas: #141415;
+  --island: #0a0a0a;
+  --chrome: #0a0a0a;
+  --chrome-hover: #17171a;
+  --chrome-active: #1f1f23;
+  --signal: #009fff;
+  --signal-soft: #0f2238;
+  --git-add: #07c480;
+  --git-mod: #009fff;
+  --git-del: #ff2e3f;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    @apply h-full overflow-hidden bg-canvas font-sans text-foreground antialiased;
+    font-size: 13.5px;
+    font-feature-settings: "ss01";
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-1 outline-ring;
+  }
+}
+
+/* ---- @pierre/diffs & @pierre/trees: same fonts and surfaces ----------- */
+
+:root {
+  /* iA-style reading rhythm: generous line height, roomy gutters */
+  --diffs-font-family: var(--font-ia-mono), "SF Mono", Menlo, monospace;
+  --diffs-header-font-family: var(--font-quattro), system-ui, sans-serif;
+  --diffs-font-size: 13px;
+  --diffs-line-height: 22px; /* = LINE_HEIGHT in lib/highlight.tsx */
+  --diffs-gap-inline: 20px;
+  --diffs-light-bg: #ffffff;
+  --diffs-dark-bg: #0a0a0a;
+
+  --trees-font-family: var(--font-quattro), "PingFang SC", system-ui, sans-serif;
+  --trees-font-size: 13px;
+  --trees-level-gap: 10px;
+  --trees-bg-override: var(--island);
+  --trees-fg-override: var(--foreground);
+  --trees-fg-muted-override: var(--muted-foreground);
+  --trees-border-color-override: var(--border);
+  --trees-border-radius-override: 6px;
+  --trees-selected-bg: var(--signal-soft);
+  --trees-selected-fg: var(--foreground);
+  --trees-selected-focused-border-color: transparent;
+  --trees-focus-ring-color: var(--signal);
+  --trees-search-bg: var(--background);
+  --trees-input-bg: var(--background);
+  --trees-git-added-color: var(--git-add);
+  --trees-git-modified-color: var(--git-mod);
+  --trees-git-deleted-color: var(--git-del);
+  --trees-git-untracked-color: var(--git-add);
+  --trees-git-renamed-color: var(--git-mod);
+}
+
+/* the "live" mark: the agent just touched this file */
+@keyframes canopy-touch {
+  0% {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+  15% {
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.touch-dot {
+  animation: canopy-touch 12s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-dot {
+    animation: none;
+  }
+}

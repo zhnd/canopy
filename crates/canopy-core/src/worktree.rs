@@ -1,0 +1,96 @@
+//! Worktree discovery via `git worktree list --porcelain -z`.
+
+use std::path::{Path, PathBuf};
+
+use serde::Serialize;
+
+use crate::{Result, gitcli};
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Worktree {
+    /// Canonical absolute path; this is the worktree's identity in the API.
+    pub path: PathBuf,
+    pub head: Option<String>,
+    /// Short branch name (`main`, not `refs/heads/main`).
+    pub branch: Option<String>,
+    pub is_main: bool,
+    pub bare: bool,
+    pub detached: bool,
+    pub locked: bool,
+    pub prunable: bool,
+}
+
+pub fn list(repo: &Path) -> Result<Vec<Worktree>> {
+    let out = gitcli::run(repo, &["worktree", "list", "--porcelain", "-z"])?;
+    Ok(parse(&out))
+}
+
+/// Resolve any path inside a repository to the canonical path of its main worktree.
+pub fn main_root(any_path: &Path) -> Result<PathBuf> {
+    let wts = list(any_path)?;
+    let main = wts
+        .into_iter()
+        .next()
+        .ok_or_else(|| crate::Error::Git("no worktrees reported".into()))?;
+    Ok(main.path)
+}
+
+fn parse(out: &[u8]) -> Vec<Worktree> {
+    let mut result = Vec::new();
+    let mut cur: Option<Worktree> = None;
+    // -z: each attribute line ends in NUL, each record ends in an extra NUL
+    for field in out.split(|b| *b == 0) {
+        let line = String::from_utf8_lossy(field);
+        if line.is_empty() {
+            result.extend(cur.take());
+            continue;
+        }
+        let (key, val) = line.split_once(' ').unwrap_or((&line, ""));
+        if key == "worktree" {
+            result.extend(cur.take());
+            let raw = PathBuf::from(val);
+            cur = Some(Worktree {
+                path: raw.canonicalize().unwrap_or(raw),
+                head: None,
+                branch: None,
+                is_main: result.is_empty(),
+                bare: false,
+                detached: false,
+                locked: false,
+                prunable: false,
+            });
+            continue;
+        }
+        let Some(wt) = cur.as_mut() else { continue };
+        match key {
+            "HEAD" => wt.head = Some(val.to_string()),
+            "branch" => {
+                wt.branch = Some(val.strip_prefix("refs/heads/").unwrap_or(val).to_string())
+            }
+            "bare" => wt.bare = true,
+            "detached" => wt.detached = true,
+            "locked" => wt.locked = true,
+            "prunable" => wt.prunable = true,
+            _ => {}
+        }
+    }
+    result.extend(cur);
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_porcelain_z() {
+        let raw = b"worktree /nonexistent/main\0HEAD abc\0branch refs/heads/main\0\0\
+worktree /nonexistent/feat\0HEAD def\0detached\0locked agent\0\0";
+        let wts = parse(raw);
+        assert_eq!(wts.len(), 2);
+        assert!(wts[0].is_main);
+        assert_eq!(wts[0].branch.as_deref(), Some("main"));
+        assert!(!wts[1].is_main);
+        assert!(wts[1].detached && wts[1].locked);
+    }
+}
