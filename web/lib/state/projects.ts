@@ -51,3 +51,12 @@ export async function loadProjects(signal?: AbortSignal): Promise<Project[]> {
   useProjects.getState().setPaths(list.map((p) => p.path));
   return list;
 }
+
+/**
+ * Register the saved projects again and reload the list: the daemon forgets
+ * them when it restarts while the page stays open.
+ */
+export function reregisterProjects(): Promise<Project[]> {
+  registered = null;
+  return loadProjects();
+}

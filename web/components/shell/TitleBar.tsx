@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ago, useNow, useTouches } from "@/lib/activity";
 import { ApiError, api, keys, type Project, type UpstreamStatus, type Worktree } from "@/lib/api";
+import { useConnection } from "@/lib/state/connection";
 import { loadProjects } from "@/lib/state/projects";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,7 @@ export function TitleBar({ project, wt, changeCount, upstream, onProject, onWork
         </>
       )}
       <div className="flex-1" />
-      <LiveIndicator wt={wt} />
+      <ConnectionWarning />
     </header>
   );
 }
@@ -302,24 +302,19 @@ function WorktreeSwitcher({
   );
 }
 
-// ---- live ------------------------------------------------------------------
+// ---- connection ------------------------------------------------------------
 
-function LiveIndicator({ wt }: { wt: string | null }) {
-  const touches = useTouches(wt);
-  const now = useNow(5_000);
-  if (!wt) return null;
-  const last = touches[0];
-  const fresh = last && now - last.at < 15_000;
+/** Shown only while the change stream is down: the page is not updating. */
+function ConnectionWarning() {
+  const live = useConnection((s) => s.live);
+  if (live) return null;
   return (
     <div
       className="flex items-center gap-2 pr-1.5 text-muted-foreground"
-      title={last ? `最近改动：${last.path}（${ago(last.at, now)}）` : "正在监听这个工作区的文件变化"}
+      title="与 Canopy 服务的连接断开了，文件改动不会自动刷新。服务恢复后会自动重连"
     >
-      <span className="relative flex size-2">
-        {fresh && <span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-60" />}
-        <span className={cn("relative inline-flex size-2 rounded-full", fresh ? "bg-signal" : "bg-git-add")} />
-      </span>
-      <span className="text-xs">{fresh ? "正在改动" : "实时"}</span>
+      <span className="size-2 rounded-full bg-git-del" aria-hidden />
+      <span className="text-xs">已断开，正在重连</span>
     </div>
   );
 }

@@ -80,6 +80,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - Single-flight: `git status` takes 0.3–0.8s on a large repository; concurrent requests wait for the run in progress and then read its result.
 - A linked worktree's git directory lives in the main repository's `.git/worktrees/<name>` and is watched too, so commits and `git add` reach the page.
 - From an external file change to the refreshed diff on the page: about 200ms.
+- The page opens the stream only after it has registered its saved projects with the server; otherwise the server refuses it. The browser retries a dropped stream by itself but never a refused one, so when the server restarts and forgets the projects, the page registers them again and reconnects. After any gap, every query in use is refetched. The top bar says so only while the stream is down; when it is connected nothing is shown.
 
 **Never hang the page.** A browser opens at most 6 HTTP/1.1 connections per origin, so a few stuck requests freeze everything. Therefore:
 - Plain API routes time out after 30 seconds (504). Only SSE (`/events`), the folder dialog (`/pick-folder`) and `/reveal` are exempt.
@@ -152,6 +153,7 @@ State is split by where it comes from:
 | `git-view.ts` | `useGitViewStore` (`git-view`) | each worktree's Git side bar tab, main area (graph / compare), graph search and scope | yes |
 | `search.ts` | `useSearchStore` (`search`) | each worktree's content search: query and options | yes |
 | `line-blame.ts` | `useLineBlame` | the code line under the pointer (status bar blame) | no |
+| `connection.ts` | `useConnection` | whether the live change stream is connected (top bar warning) | no |
 
 Shared pieces:
 

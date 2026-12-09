@@ -97,7 +97,8 @@ function Workbench() {
     enabled: !!sel.wt,
   });
 
-  useWorktreeEvents(sel.wt);
+  // after the saved projects are registered again, or the server refuses the stream
+  useWorktreeEvents(projects.isSuccess ? sel.wt : null);
 
   // store actions (stable functions); the state itself is read where it is shown
   const remember = useSession((s) => s.remember);
@@ -605,7 +606,6 @@ function Workbench() {
 
       <StatusBar
         wt={sel.wt}
-        worktree={currentWorktree}
         onOpen={(path) => open(path)}
         // blame applies to the working file shown in the editor
         file={

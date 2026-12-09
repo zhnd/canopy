@@ -3,23 +3,21 @@
 import { ago, useNow, useTouches } from "@/lib/activity";
 import { useQuery } from "@tanstack/react-query";
 
-import { api, keys, type Worktree } from "@/lib/api";
+import { api, keys } from "@/lib/api";
 import { useLineBlame } from "@/lib/state/line-blame";
 import { relTime } from "@/lib/time";
 
 /**
  * Bottom strip: who last changed the line under the pointer (or the selected
- * line), else what the agent touched last; where HEAD is.
+ * line), else what the agent touched last.
  */
 export function StatusBar({
   wt,
-  worktree,
   file,
   onOpen,
   onOpenCommit,
 }: {
   wt: string | null;
-  worktree: Worktree | undefined;
   /** The working file shown in the editor and its selected line, if blame applies. */
   file: { path: string; line: number | null } | null;
   onOpen: (path: string) => void;
@@ -49,11 +47,6 @@ export function StatusBar({
       ) : null}
       <div className="ml-auto flex items-center gap-4">
         {touches.length > 1 && <span>本次会话改动了 {touches.length} 个文件</span>}
-        {worktree?.head && (
-          <span className="font-mono" title={worktree.head}>
-            HEAD {worktree.head.slice(0, 7)}
-          </span>
-        )}
       </div>
     </footer>
   );
