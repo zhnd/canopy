@@ -1,6 +1,7 @@
 "use client";
 
-import { CodeView } from "@pierre/diffs/react";
+import type { DiffLineAnnotation, FileDiffMetadata } from "@pierre/diffs";
+import { CodeView, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import { ArrowDown, ArrowUp, Columns2, Pilcrow, Rows2 } from "lucide-react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -22,7 +23,7 @@ const DIFF_SEGMENT =
   "h-5.5 rounded px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
 
 export function DiffViewer(props: Props) {
-  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch } = props;
+  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch, comments } = props;
   const {
     handle,
     setScroller,
@@ -37,6 +38,7 @@ export function DiffViewer(props: Props) {
     inline,
     q,
     items,
+    onGutterUtilityClick,
     reason,
     stops,
     stats,
@@ -116,12 +118,22 @@ export function DiffViewer(props: Props) {
           // CodeView's root is its own (virtualized) scroll container
           className="min-h-0 flex-1 overflow-auto outline-none focus-visible:outline-none"
           items={items}
+          // every item of this view is a diff, so each annotation comes with its file diff
+          renderAnnotation={
+            comments
+              ? (...[annotation, data]: CodeViewAnnotationArgs<undefined>) =>
+                  comments.render(annotation as DiffLineAnnotation, data as FileDiffMetadata)
+              : undefined
+          }
           options={{
             ...codeOptions,
             themeType,
             // keep the virtualizer's row height in sync with the CSS line height
             itemMetrics: { lineHeight },
             diffStyle: style,
+            // comments: a "+" beside the hovered line's number; drag it over lines to comment on several
+            enableGutterUtility: !!comments,
+            onGutterUtilityClick,
             overflow: wrap ? "wrap" : "scroll",
             disableFileHeader: true,
             lineHoverHighlight: "both",

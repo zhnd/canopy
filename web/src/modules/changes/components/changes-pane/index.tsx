@@ -10,6 +10,7 @@ import { FileViewToggle } from "@/modules/git/components/file-view-toggle";
 import { ChangeDirRow } from "../change-dir-row";
 import { ChangeRow } from "../change-row";
 import { ChangesFilter } from "../changes-filter";
+import { CommentsPanel } from "../comments-panel";
 import { ROW } from "./constants";
 import { useService } from "./use-service";
 
@@ -30,6 +31,7 @@ export function ChangesPane() {
     setFileView,
     reviewed,
     reviewedCount,
+    commentCounts,
     onToggleReviewed,
     onClearReviewed,
     toggleDir,
@@ -42,6 +44,7 @@ export function ChangesPane() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PaneHeader title="改动" hint={reviewedCount > 0 ? undefined : "相对 HEAD，含未跟踪"}>
+        <CommentsPanel />
         {reviewedCount > 0 ? (
           <>
             <span
@@ -104,6 +107,7 @@ export function ChangesPane() {
                           showDir={row.showDir}
                           selected={row.change.path === selected}
                           reviewed={reviewed.has(row.change.path)}
+                          comments={commentCounts.get(row.change.path) ?? 0}
                           touchedAt={touched.get(row.change.path)}
                           onOpen={onOpen}
                           onToggleReviewed={onToggleReviewed}

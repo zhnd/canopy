@@ -1,9 +1,10 @@
+import type { SelectedLineRange } from "@pierre/diffs";
 import type { CodeViewDiffItem } from "@pierre/diffs/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, type FileContent, keys } from "@/api";
-import { diffFiles, diffSignature, diffVersion, lineDiffType } from "@/lib/diff-options";
+import { diffFiles, diffSignature, lineDiffType } from "@/lib/diff-options";
 import { useCodeThemeType } from "@/lib/highlight";
 import { type Preferences, useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 
@@ -21,7 +22,7 @@ export function useDiffStyle() {
   return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
 }
 
-export function useService({ worktree, path, oldPath, source, inlineNav }: Props) {
+export function useService({ worktree, path, oldPath, source, inlineNav, comments }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
@@ -38,24 +39,43 @@ export function useService({ worktree, path, oldPath, source, inlineNav }: Props
     queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(worktree, path, oldPath, signal)),
   });
 
-  const items = useMemo((): CodeViewDiffItem[] => {
-    if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return [];
+  // the diff settings change the diff, so they are part of its cache keys
+  const signature = diffSignature({ diffIgnoreWhitespace: ignoreWhitespace, diffContext: context });
+  const fileDiff = useMemo(() => {
+    if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return undefined;
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
     const v = q.dataUpdatedAt;
-    // the diff settings change the diff, so they are part of its cache keys
-    const opts = { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context };
-    const sig = diffSignature(opts);
-    const fileDiff = diffFiles(
-      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}:${sig}` },
-      { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}:${sig}` },
-      opts,
+    return diffFiles(
+      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}:${signature}` },
+      { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}:${signature}` },
+      { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context },
     );
-    const version = diffVersion(v, opts);
-    return [{ id: path, type: "diff", fileDiff, version }];
-  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath, ignoreWhitespace, context]);
+  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath, signature, ignoreWhitespace, context]);
+
+  // CodeView keeps an item it shows until the item's version changes: count every
+  // change of the diff (new data, other diff settings) or of its comments
+  const contentKey = `${q.dataUpdatedAt}:${signature}:${comments?.signature ?? ""}`;
+  const [revision, setRevision] = useState({ key: contentKey, n: 1 });
+  if (revision.key !== contentKey) setRevision({ key: contentKey, n: revision.n + 1 });
+  const annotations = comments?.annotations;
+  const items = useMemo(
+    (): CodeViewDiffItem[] =>
+      fileDiff ? [{ id: path, type: "diff", fileDiff, annotations, version: revision.n }] : [],
+    [fileDiff, annotations, revision.n, path],
+  );
+
+  // The gutter "+" comments on the selected lines when there are some (a drag selects them),
+  // else on the hovered one. A comment's lines stay selected afterwards, so the next "+"
+  // would reuse them: clear the selection once the library is done with the click.
+  const onGutterUtilityClick =
+    comments && fileDiff
+      ? (range: SelectedLineRange) => {
+          comments.onAdd(range, fileDiff);
+          requestAnimationFrame(() => handle.current?.setSelectedLines(null));
+        }
+      : undefined;
 
   const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
-  const fileDiff = items[0]?.fileDiff;
   // computed and showable: a diff still loading, unviewable or failed has no change stops either
   const ready = !!fileDiff && !reason && !q.error;
   const stops = useMemo(() => changeStops(fileDiff), [fileDiff]);
@@ -123,6 +143,7 @@ export function useService({ worktree, path, oldPath, source, inlineNav }: Props
     inline,
     q,
     items,
+    onGutterUtilityClick,
     reason,
     stops,
     stats,

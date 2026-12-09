@@ -1,3 +1,5 @@
+import type { FileDiffMetadata } from "@pierre/diffs";
+
 import type { Change } from "@/api";
 
 import type { ChangeDir, ChangeRowItem } from "./types";
@@ -57,4 +59,10 @@ export function treeOrder(d: ChangeDir, out: Change[] = []) {
 /** Whether a folder row holds the file at `path` (a compacted folder is keyed by its deepest path). */
 export function holds(dirPath: string, path: string) {
   return path.startsWith(`${dirPath}/`);
+}
+
+/** Lines `start`..`end` (1-based, inclusive) of one side of a diff, with their newlines. */
+export function linesOf(fileDiff: FileDiffMetadata, side: "additions" | "deletions", start: number, end: number) {
+  const lines = side === "additions" ? fileDiff.additionLines : fileDiff.deletionLines;
+  return lines.slice(start - 1, end).join("");
 }

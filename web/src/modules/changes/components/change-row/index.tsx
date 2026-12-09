@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, MessageSquare } from "lucide-react";
 import { memo } from "react";
 
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ export const ChangeRow = memo(function ChangeRow({
   showDir = true,
   selected,
   reviewed,
+  comments,
   touchedAt: at,
   onOpen,
   onToggleReviewed,
@@ -53,6 +54,15 @@ export const ChangeRow = memo(function ChangeRow({
           )}
         </span>
       </button>
+      {comments > 0 && (
+        <span
+          className="mr-1 flex shrink-0 items-center gap-0.5 text-[11px] text-signal tabular-nums"
+          title={`${comments} 条评论`}
+        >
+          <MessageSquare className="size-3" />
+          {comments}
+        </span>
+      )}
       {at && (
         // keyed by time so a new touch restarts the fade
         <span

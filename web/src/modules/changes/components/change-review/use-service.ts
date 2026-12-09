@@ -6,6 +6,7 @@ import { useOpenWorktree } from "@/modules/workbench/worktree";
 import { useChangesView } from "../../changes-view-store";
 import { useReview, useReviewedPath } from "../../navigation";
 import { useReviewedPaths, useReviewedStore } from "../../reviewed-store";
+import { useReviewComments } from "../../use-review-comments";
 import { useVisibleChanges } from "../../use-visible-changes";
 
 export function useService() {
@@ -66,5 +67,18 @@ export function useService() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  return { worktree, changes: changes.data, index, current, count, isReviewed, toggleReviewed, go, onOpenFile };
+  const comments = useReviewComments(worktree, current?.path ?? "");
+
+  return {
+    worktree,
+    changes: changes.data,
+    index,
+    current,
+    count,
+    isReviewed,
+    toggleReviewed,
+    go,
+    onOpenFile,
+    comments,
+  };
 }

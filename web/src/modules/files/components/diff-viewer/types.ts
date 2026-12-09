@@ -1,3 +1,4 @@
+import type { DiffLineAnnotation, FileDiffMetadata, SelectedLineRange } from "@pierre/diffs";
 import type { ReactNode } from "react";
 
 import type { FileDiff } from "@/api";
@@ -6,6 +7,20 @@ import type { FileDiff } from "@/api";
 export type DiffSource = {
   queryKey: readonly unknown[];
   load: (signal: AbortSignal) => Promise<FileDiff>;
+};
+
+/**
+ * Comments on the diff's lines, from the view that owns them (the Changes
+ * view's review): drawn under their lines, and a "+" in the gutter adds one.
+ */
+export type DiffComments = {
+  /** The lines comments sit under (the owner draws what belongs there). */
+  annotations: DiffLineAnnotation[];
+  /** Changes whenever the annotations or what they show do: CodeView redraws an item only when its version changes. */
+  signature: string;
+  render: (annotation: DiffLineAnnotation, fileDiff: FileDiffMetadata) => ReactNode;
+  /** The gutter "+" was clicked (or dragged over lines). */
+  onAdd: (range: SelectedLineRange, fileDiff: FileDiffMetadata) => void;
 };
 
 export type Props = {
@@ -23,6 +38,8 @@ export type Props = {
   /** Keep hunk stepper + whitespace toggle inside the header (used inside modal dialogs where StatusBar is covered). */
   inlineNav?: boolean;
   modeSwitch?: ReactNode;
+  /** Line comments; without them the diff takes none. */
+  comments?: DiffComments;
 };
 
 /** One stop per change block, like VS Code's "Go to Next Difference". */

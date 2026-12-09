@@ -5,6 +5,7 @@ import { ApiError } from "@/api";
 import { useLocationStore } from "@/lib/state/location";
 import { usePreferences } from "@/lib/state/preferences";
 import { useHydrated } from "@/lib/state/storage";
+import { useCommentsStore } from "@/modules/changes/comments-store";
 import { useReviewedStore } from "@/modules/changes/reviewed-store";
 import { useEditorStore } from "@/modules/files/editor-store";
 import { useGitViewStore } from "@/modules/git/git-view-store";
@@ -42,6 +43,7 @@ export function useService() {
   const session = useHydrated(useSession);
   const editor = useHydrated(useEditorStore);
   const reviewed = useHydrated(useReviewedStore);
+  const comments = useHydrated(useCommentsStore);
   const gitView = useHydrated(useGitViewStore);
   const search = useHydrated(useSearchStore);
   const worktreeTabs = useHydrated(useWorktreeTabs);
@@ -52,6 +54,7 @@ export function useService() {
     session &&
     editor &&
     reviewed &&
+    comments &&
     gitView &&
     search &&
     worktreeTabs &&

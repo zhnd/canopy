@@ -6,6 +6,7 @@ import { type Preferences, usePreferences } from "@/lib/state/preferences";
 import { useTouches } from "@/modules/workbench/activity";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 import { useChangesView } from "../../changes-view-store";
+import { useComments } from "../../comments-store";
 import { flattenChangeTree } from "../../libs";
 import { useReview, useReviewedPath } from "../../navigation";
 import { useReviewedPaths, useReviewedStore } from "../../reviewed-store";
@@ -49,6 +50,14 @@ export function useService() {
     return m;
   }, [touches]);
 
+  const comments = useComments(worktree);
+  // review comments per file, a small mark on its row
+  const commentCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of comments) m.set(c.path, (m.get(c.path) ?? 0) + 1);
+    return m;
+  }, [comments]);
+
   const count = all.length;
   const reviewedCount = useMemo(() => all.filter((c) => reviewed.has(c.path)).length, [all, reviewed]);
 
@@ -83,6 +92,7 @@ export function useService() {
     setFileView,
     reviewed,
     reviewedCount,
+    commentCounts,
     onToggleReviewed,
     onClearReviewed,
     toggleDir,

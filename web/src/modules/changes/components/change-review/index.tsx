@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "@/modules/files/components/diff-viewer";
 
+import { CommentThread } from "../comment-thread";
 import { useService } from "./use-service";
 
 /**
@@ -17,7 +18,8 @@ import { useService } from "./use-service";
  * top header while hunk navigation anchors in the bottom status bar.
  */
 export function ChangeReview() {
-  const { worktree, changes, index, current, count, isReviewed, toggleReviewed, go, onOpenFile } = useService();
+  const { worktree, changes, index, current, count, isReviewed, toggleReviewed, go, onOpenFile, comments } =
+    useService();
 
   if (!changes) return <p className="p-4 text-sm text-muted-foreground">正在读取 git status…</p>;
   if (!current)
@@ -130,6 +132,18 @@ export function ChangeReview() {
       oldPath={current.old_path}
       leading={leading}
       actions={actions}
+      comments={{
+        ...comments,
+        render: (annotation, fileDiff) => (
+          <CommentThread
+            worktree={worktree}
+            path={current.path}
+            side={annotation.side}
+            line={annotation.lineNumber}
+            fileDiff={fileDiff}
+          />
+        ),
+      }}
     />
   );
 }
