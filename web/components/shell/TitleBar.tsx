@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronsUpDown, FolderGit2, GitBranch, Lock, Plus, X } from "lucide-react";
+import { ChevronsUpDown, FolderGit2, GitBranch, Lock, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,7 +15,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ManualPathForm, useAddProject } from "@/components/shell/AddProject";
+import { AddActionIcon, PathForm, useAddProject } from "@/components/shell/AddProject";
 import { api, keys, type Project, type UpstreamStatus, type Worktree } from "@/lib/api";
 import { useConnection } from "@/lib/state/connection";
 import { loadProjects } from "@/lib/state/projects";
@@ -121,7 +121,16 @@ function ProjectSwitcher({ project, onProject }: { project: string | null; onPro
           <ChevronsUpDown className="size-3 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0">
+      <PopoverContent
+        align="start"
+        className="w-80 p-0"
+        // while typing a path, Escape gives up the path, not the whole menu
+        onEscapeKeyDown={(e) => {
+          if (!adder.typing) return;
+          e.preventDefault();
+          adder.stopTyping();
+        }}
+      >
         <Command>
           <CommandInput placeholder="查找项目" />
           <CommandList>
@@ -159,15 +168,21 @@ function ProjectSwitcher({ project, onProject }: { project: string | null; onPro
               ))}
             </CommandGroup>
             <CommandSeparator />
+            {/* the same actions as the empty page; always shown, whatever the search */}
             <CommandGroup>
-              <CommandItem onSelect={adder.pick} disabled={adder.busy}>
-                <Plus className="size-3.5" />
-                {adder.label}
-              </CommandItem>
+              {adder.actions.map((a) => (
+                <CommandItem key={a.key} forceMount value={a.label} onSelect={a.run} disabled={a.disabled} className="whitespace-nowrap">
+                  <AddActionIcon action={a} className="text-muted-foreground" />
+                  <span>{a.label}</span>
+                  <span className="ml-auto min-w-0 truncate text-[11.5px] text-muted-foreground">{a.hint}</span>
+                </CommandItem>
+              ))}
             </CommandGroup>
           </CommandList>
         </Command>
-        {adder.manual && <ManualPathForm onSubmit={adder.addPath} busy={adder.busy} className="border-t p-2" />}
+        {adder.typing && (
+          <PathForm onSubmit={adder.addPath} onCancel={adder.stopTyping} busy={adder.busy} className="border-t p-2" />
+        )}
       </PopoverContent>
     </Popover>
   );

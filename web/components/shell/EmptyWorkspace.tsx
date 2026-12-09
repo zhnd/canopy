@@ -1,9 +1,8 @@
 "use client";
 
-import { FolderPlus, type LucideIcon, TextCursorInput } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { ManualPathForm, useAddProject } from "@/components/shell/AddProject";
+import { AddActionIcon, PathForm, useAddProject } from "@/components/shell/AddProject";
 import type { Project } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -52,17 +51,16 @@ export function EmptyWorkspace({
           )}
 
           <Group title={has ? "添加" : "开始"}>
-            <ActionRow onClick={adder.pick} disabled={adder.busy}>
-              <RowIcon icon={FolderPlus} />
-              <span className="font-medium">{adder.label}</span>
-              <span className="ml-auto text-[12.5px] text-muted-foreground">在系统窗口里选择文件夹</span>
-            </ActionRow>
-            <ActionRow onClick={adder.enterPath} disabled={adder.busy}>
-              <RowIcon icon={TextCursorInput} />
-              <span className="font-medium">输入路径…</span>
-              <span className="ml-auto text-[12.5px] text-muted-foreground">远程访问时用这个</span>
-            </ActionRow>
-            {adder.manual && <ManualPathForm onSubmit={adder.addPath} busy={adder.busy} className="mt-2 pl-2" />}
+            {adder.actions.map((a) => (
+              <ActionRow key={a.key} onClick={a.run} disabled={a.disabled}>
+                <AddActionIcon action={a} className="text-muted-foreground group-hover:text-foreground" />
+                <span className="shrink-0 font-medium">{a.label}</span>
+                <span className="ml-auto min-w-0 truncate pl-4 text-[12.5px] text-muted-foreground">{a.hint}</span>
+              </ActionRow>
+            ))}
+            {adder.typing && (
+              <PathForm onSubmit={adder.addPath} onCancel={adder.stopTyping} busy={adder.busy} className="mt-2 pl-2" />
+            )}
           </Group>
         </div>
 
@@ -98,15 +96,11 @@ function ActionRow({
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className="group flex h-9 items-center gap-3 rounded-lg px-2 text-left text-[14px] transition-colors hover:bg-chrome-hover focus-visible:bg-chrome-hover focus-visible:outline-none disabled:opacity-60"
+      className="group flex h-9 items-center gap-3 rounded-lg px-2 text-left text-[14px] whitespace-nowrap transition-colors hover:bg-chrome-hover focus-visible:bg-chrome-hover focus-visible:outline-none disabled:opacity-60"
     >
       {children}
     </button>
   );
-}
-
-function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <Icon className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" strokeWidth={1.75} />;
 }
 
 function ProjectInitial({ name }: { name: string }) {
