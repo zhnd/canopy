@@ -1,0 +1,13 @@
+{
+  "name": "canopy",
+  "private": true,
+  "scripts": {
+    "dev": "dekit",
+    "build": "pnpm --filter canopy-web build && cargo build --release",
+    "check": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && pnpm --filter canopy-web typecheck",
+    "test": "cargo test"
+  },
+  "devDependencies": {
+    "@dekit/cli": "^0.11.0"
+  }
+}

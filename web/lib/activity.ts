@@ -12,14 +12,12 @@ export type Touch = { path: string; at: number };
 const MAX = 200;
 const byWt = new Map<string, Touch[]>();
 const listeners = new Set<() => void>();
-let version = 0;
 
 export function recordTouches(wt: string, paths: string[]) {
   const now = Date.now();
   const prev = byWt.get(wt) ?? [];
   const fresh = new Set(paths);
   byWt.set(wt, [...paths.map((path) => ({ path, at: now })), ...prev.filter((t) => !fresh.has(t.path))].slice(0, MAX));
-  version++;
   listeners.forEach((l) => l());
 }
 
@@ -30,14 +28,17 @@ function subscribe(cb: () => void) {
 
 const EMPTY: Touch[] = [];
 
-/** Touches for a worktree; re-renders on every new event. */
+/**
+ * Touches for a worktree; re-renders when they change. The snapshot itself
+ * returns the list (a new array per event): reading the module-level map
+ * outside it would be memoized by the React Compiler and never update.
+ */
 export function useTouches(wt: string | null): Touch[] {
-  useSyncExternalStore(
+  return useSyncExternalStore(
     subscribe,
-    () => version,
-    () => 0,
+    () => (wt && byWt.get(wt)) || EMPTY,
+    () => EMPTY,
   );
-  return (wt && byWt.get(wt)) || EMPTY;
 }
 
 /** Re-render on an interval so relative times ("3 秒前") stay current. */

@@ -37,8 +37,8 @@ pub async fn serve(uri: Uri, headers: HeaderMap) -> Response {
     match Assets::get("index.html") {
         Some(file) => respond("index.html", file, &headers),
         None => Html(
-            "<h1>Canopy</h1><p>Web UI not built. Run <code>pnpm --dir web build</code> \
-             (or use <code>pnpm --dir web dev</code> during development).</p>",
+            "<h1>Canopy</h1><p>Web UI not built. Run <code>pnpm build</code> \
+             (or open the <code>pnpm dev</code> UI at http://127.0.0.1:3300 during development).</p>",
         )
         .into_response(),
     }

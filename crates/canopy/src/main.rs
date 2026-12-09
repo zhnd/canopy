@@ -40,11 +40,25 @@ async fn main() -> anyhow::Result<()> {
     // nothing is read from or written to disk: the page keeps all state
     let core = Arc::new(Canopy::default());
 
+    // `pnpm dev` runs us under watchexec, which holds the port across restarts
+    // and passes it in (listenfd): requests made while we rebuild wait instead of failing
+    let listener = match listenfd::ListenFd::from_env().take_tcp_listener(0)? {
+        Some(std) => {
+            std.set_nonblocking(true)?;
+            tokio::net::TcpListener::from_std(std)?
+        }
+        None => tokio::net::TcpListener::bind(args.bind)
+            .await
+            .with_context(|| format!("binding {}", args.bind))?,
+    };
+    let addr = listener.local_addr()?;
+
     let token = match args.token {
         Some(t) => Some(t),
-        None if !args.bind.ip().is_loopback() => Some(security::random_token()),
+        None if !addr.ip().is_loopback() => Some(security::random_token()),
         None => None,
     };
+
     let guard = security::Guard {
         token: token.clone().map(Into::into),
     };
@@ -57,10 +71,7 @@ async fn main() -> anyhow::Result<()> {
         .layer(CompressionLayer::new())
         .layer(middleware::from_fn_with_state(guard, security::guard));
 
-    let listener = tokio::net::TcpListener::bind(args.bind)
-        .await
-        .with_context(|| format!("binding {}", args.bind))?;
-    let mut url = format!("http://{}", listener.local_addr()?);
+    let mut url = format!("http://{addr}");
     if let Some(t) = &token {
         url.push_str(&format!("/?token={t}"));
     }

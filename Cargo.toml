@@ -25,6 +25,7 @@ tower-http = { version = "0.7", features = ["compression-br", "compression-gzip"
 rust-embed = "8"
 mime_guess = "2"
 clap = { version = "4", features = ["derive", "env"] }
+listenfd = "1"
 dirs = "7"
 ignore = "0.4"
 grep-searcher = "0.1"
@@ -32,6 +33,11 @@ grep-regex = "0.1"
 grep-matcher = "0.1"
 notify = "9"
 gix = { version = "0.91", default-features = false, features = ["sha1", "parallel", "pack-cache-lru-dynamic", "revision"] }
+
+# `pnpm dev` builds in debug; optimize dependencies (gix, ignore, grep, notify)
+# so a large repository stays fast, while our own crates still compile quickly
+[profile.dev.package."*"]
+opt-level = 3
 
 [profile.release]
 lto = "thin"

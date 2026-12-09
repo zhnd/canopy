@@ -21,7 +21,8 @@ Canopy ships as a single Rust binary; the UI is a static Next.js export embedded
 ## Usage
 
 ```sh
-make build                  # build the UI, then the release binary
+pnpm install
+pnpm build                  # build the UI, then the release binary
 ./target/release/canopy     # open http://127.0.0.1:7878
 ```
 
@@ -58,12 +59,15 @@ Canopy writes nothing to disk. The project list, preferences and each worktree's
 ## Development
 
 ```sh
-make dev-server   # terminal 1: Rust server on :7878
-make dev-web      # terminal 2: Next dev server on :3000, /api proxied to :7878
-make check        # fmt + clippy + tsc
-make test
+pnpm install
+pnpm dev                # UI with hot reload at http://127.0.0.1:3300, server on :7979
+pnpm exec dekit down    # stop the development stack
+pnpm check              # fmt + clippy + tsc
+pnpm test
 ```
 
-Requirements: Rust 1.85+ (edition 2024), Node 20+, pnpm, and `git` on the PATH.
+`pnpm dev` starts both halves with [dekit](https://dekit.run) (`dekit.yaml`) and opens its console; the stack keeps running after you close it, and `pnpm dev` reattaches. Editing the UI updates the open page in place. Editing the server rebuilds and restarts it: watchexec keeps the port open in the meantime, so requests made during the rebuild wait instead of failing, and the page registers its projects with the new server by itself. The development ports (3300 and 7979) stay clear of 3000 and of a release instance on 7878; the page at :3300 has its own saved state, separate from :7878.
+
+Requirements: Rust 1.85+ (edition 2024), Node 20+, pnpm, `git` on the PATH, and [watchexec](https://github.com/watchexec/watchexec) for `pnpm dev` (`brew install watchexec` or `cargo install watchexec-cli`).
 
 Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Notes for coding agents: [AGENTS.md](AGENTS.md).
