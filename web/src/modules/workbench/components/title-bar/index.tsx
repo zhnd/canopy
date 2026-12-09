@@ -1,6 +1,6 @@
 "use client";
 
-import { Settings } from "lucide-react";
+import { Search, Settings } from "lucide-react";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -12,9 +12,9 @@ import { WorktreeSwitcher } from "../worktree-switcher";
 import { WorktreeTabs } from "../worktree-tabs";
 import { useService } from "./use-service";
 
-/** The top bar: project switcher, open worktree tabs and the switcher to open more, ahead / behind the upstream, the connection state, the settings. */
+/** The top bar: project switcher, open worktree tabs and the switcher to open more, ahead / behind the upstream, the connection state, quick open and settings. */
 export function TitleBar() {
-  const { project, worktree, onProject, onWorktree, upstream, found, showSettings } = useService();
+  const { project, worktree, onProject, onWorktree, upstream, found, showQuickOpen, showSettings } = useService();
   return (
     <header className="title-bar flex h-12 shrink-0 items-center gap-1 px-3">
       <Wordmark />
@@ -37,6 +37,32 @@ export function TitleBar() {
       )}
       <div className="title-bar-spacer flex-1" />
       <ConnectionWarning />
+      {worktree && found && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label="快速打开文件"
+              onClick={showQuickOpen}
+              className="flex h-7 shrink-0 items-center gap-2 rounded-lg border border-border/80 bg-island/70 px-2.5 text-[12px] text-muted-foreground transition-colors hover:bg-island hover:text-foreground dark:bg-surface-raised/60 dark:hover:bg-surface-raised"
+            >
+              <Search className="size-3.5 stroke-[1.7]" />
+              <span className="hidden sm:inline">快速打开</span>
+              <KbdGroup className="hidden sm:inline-flex">
+                <Kbd className="h-4 min-w-4 px-1 text-[10px]">⌘</Kbd>
+                <Kbd className="h-4 min-w-4 px-1 text-[10px]">P</Kbd>
+              </KbdGroup>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="flex items-center gap-2">
+            快速打开文件
+            <KbdGroup>
+              <Kbd>⌘</Kbd>
+              <Kbd>P</Kbd>
+            </KbdGroup>
+          </TooltipContent>
+        </Tooltip>
+      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <button

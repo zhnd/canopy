@@ -5,10 +5,10 @@ import type { PaneHeaderProps, PaneMessageProps } from "./types";
 /** Title row of a side pane. */
 export function PaneHeader({ title, hint, children }: PaneHeaderProps) {
   return (
-    <div className="flex h-9 shrink-0 items-center gap-2 px-3.5">
+    <div className="flex h-10 shrink-0 items-center gap-2 px-3.5">
       <h2 className="text-[12.5px] font-semibold">{title}</h2>
       {hint && <span className="truncate text-[11.5px] text-muted-foreground">{hint}</span>}
-      <div className="ml-auto flex items-center gap-1">{children}</div>
+      <div className="ml-auto flex items-center gap-1.5">{children}</div>
     </div>
   );
 }

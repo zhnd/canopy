@@ -10,7 +10,7 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 export function ViewerHeader(props: Props) {
-  const { worktree, path, line, lines, hideBlame, modeSwitch, children } = props;
+  const { worktree, path, line, lines, hideBlame, hideWrap, wrapDisabledReason, leading, modeSwitch, children } = props;
   const {
     editor,
     reveal,
@@ -26,7 +26,13 @@ export function ViewerHeader(props: Props) {
     copy,
   } = useService(props);
   return (
-    <div className="flex h-9 shrink-0 items-center gap-1 border-b px-3">
+    <div className="flex h-10 shrink-0 items-center gap-1 border-b px-3">
+      {leading && (
+        <>
+          {leading}
+          <span className="mx-1 h-3.5 w-px shrink-0 bg-border" aria-hidden />
+        </>
+      )}
       <nav aria-label="文件路径" className="flex min-w-0 items-center text-[12.5px]">
         {parts.map((part, i) => {
           const last = i === parts.length - 1;
@@ -50,7 +56,7 @@ export function ViewerHeader(props: Props) {
       <IconAction label="复制相对路径" onClick={copy}>
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </IconAction>
-      <div className="ml-auto flex items-center gap-1.5">
+      <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {children}
         {lines && (
           <button
@@ -71,9 +77,17 @@ export function ViewerHeader(props: Props) {
         <IconAction label="文件历史" onClick={() => showFileHistory(path)}>
           <History className="size-3.5" />
         </IconAction>
-        <IconAction label="自动换行" keys="⌥Z" pressed={wrap} onClick={toggleWrap}>
-          <WrapText className="size-3.5" />
-        </IconAction>
+        {!hideWrap && (
+          <IconAction
+            label={wrapDisabledReason ?? "自动换行"}
+            keys="⌥Z"
+            pressed={wrap}
+            disabled={!!wrapDisabledReason}
+            onClick={toggleWrap}
+          >
+            <WrapText className="size-3.5" />
+          </IconAction>
+        )}
         {editor && (
           <IconAction label={editor.label} onClick={() => editor.open(`${worktree}/${path}`, line)}>
             <SquareArrowOutUpRight className="size-3.5" />

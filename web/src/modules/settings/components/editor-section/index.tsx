@@ -22,7 +22,7 @@ export function EditorSection() {
         <Switch id="setting-wrap" checked={wrap} onCheckedChange={setWrap} />
       </SettingRow>
       <SettingRow
-        label="行责任信息"
+        label="逐行追溯"
         description="在文件左侧显示每行最后由哪个提交修改"
         htmlFor="setting-blame"
         keys={["⌥", "B"]}

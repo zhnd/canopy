@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, type ChangeEvent, keys } from "@/api";
+import { useReviewedStore } from "@/modules/changes/reviewed-store";
 import { recordTouches } from "./activity";
 import { useConnection } from "./connection-store";
 
@@ -22,7 +23,11 @@ export function useWorktreeEvents(worktree: string | null) {
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
+    // Changes the stream did not name one by one may touch reviewed files: drop their marks.
+    const clearReviewed = () => useReviewedStore.getState().clear(worktree);
+
     const invalidateAll = () => {
+      clearReviewed();
       for (const k of ["paths", "file", "changes", "diff", "search"]) {
         qc.invalidateQueries({ queryKey: [k, worktree] });
       }
@@ -66,6 +71,7 @@ export function useWorktreeEvents(worktree: string | null) {
         }
 
         recordTouches(worktree, ev.paths);
+        useReviewedStore.getState().unmarkPaths(worktree, ev.paths);
         qc.invalidateQueries({ queryKey: ["compare", worktree] }); // worktree side of a compare moved
         qc.invalidateQueries({ queryKey: keys.changes(worktree) });
         qc.invalidateQueries({ queryKey: keys.paths(worktree) }); // server-cached unless files appeared/vanished
@@ -80,7 +86,10 @@ export function useWorktreeEvents(worktree: string | null) {
       es.addEventListener("ready", () => {
         setLive(true);
         // anything may have changed in the gap, git included; only active queries refetch
-        if (connected) qc.invalidateQueries();
+        if (connected) {
+          clearReviewed();
+          qc.invalidateQueries();
+        }
         connected = true;
       });
     };

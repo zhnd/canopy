@@ -1,8 +1,14 @@
 "use client";
 
+import { PanelRight } from "lucide-react";
+
 import { PaneMessage } from "@/components/pane";
+import { Button } from "@/components/ui/button";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VirtualList } from "@/components/virtual-list";
+import { cn } from "@/lib/utils";
 
 import { BasePicker } from "../base-picker";
 import { ChangedFiles } from "../changed-files";
@@ -15,12 +21,16 @@ import { useService } from "./use-service";
  * "What did this branch change since it forked from X?" — the question you
  * ask when reviewing an agent's worktree (GitLens Search & Compare, WebStorm
  * Compare with Branch). Diff runs from the merge base, so other people's work
- * landing on X afterwards does not show up. Fills the Git view's main area:
- * changed files on the left, the commits on the right; both open in the
- * detail dialog.
+ * landing on X afterwards does not show up. Changed files on the left, commits
+ * in a resizable collapsible panel on the right.
  */
 export function CompareView() {
   const {
+    layout,
+    commitsPanel,
+    commitsCollapsed,
+    setCommitsCollapsed,
+    toggleCommits,
     worktree,
     actions,
     selectedPath,
@@ -41,10 +51,10 @@ export function CompareView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-11 shrink-0 items-center gap-3 border-b px-3 text-[12.5px]">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-3 text-[12.5px]">
         <GitMainSwitch />
         <span className="shrink-0 text-muted-foreground">基准</span>
-        <div className="flex w-72 min-w-0">
+        <div className="flex w-56 min-w-0 sm:w-64">
           <BasePicker worktree={worktree} value={base} suggestions={suggestions} onChange={onBaseChange} />
         </div>
         <label htmlFor="compare-with-uncommitted" className="flex shrink-0 items-center gap-2 text-muted-foreground">
@@ -56,20 +66,46 @@ export function CompareView() {
           />
           包含未提交的改动
         </label>
-        {d && (
-          <span className="ml-auto truncate text-muted-foreground">
-            领先 <span className="text-foreground tabular-nums">{d.ahead}</span>，落后{" "}
-            <span className="text-foreground tabular-nums">{d.behind}</span>，从分叉点{" "}
-            <button
-              type="button"
-              className="font-mono text-signal hover:underline"
-              onClick={() => actions.openCommit(d.merge_base)}
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          {d && (
+            // narrow windows cut the words, never the merge-base commit: it is the only way to open it here
+            <span
+              className="flex min-w-0 items-center gap-1 text-muted-foreground"
+              title={`领先 ${d.ahead}，落后 ${d.behind}，从分叉点 ${d.merge_base.slice(0, 7)} 算起`}
             >
-              {d.merge_base.slice(0, 7)}
-            </button>{" "}
-            算起
-          </span>
-        )}
+              <span className="min-w-0 truncate">
+                领先 <span className="text-foreground tabular-nums">{d.ahead}</span>，落后{" "}
+                <span className="text-foreground tabular-nums">{d.behind}</span>，从分叉点
+              </span>
+              <button
+                type="button"
+                className="shrink-0 font-mono text-signal hover:underline"
+                onClick={() => actions.openCommit(d.merge_base)}
+              >
+                {d.merge_base.slice(0, 7)}
+              </button>
+              <span className="shrink-0">算起</span>
+            </span>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={commitsCollapsed ? "显示提交列表" : "隐藏提交列表"}
+                aria-pressed={!commitsCollapsed}
+                onClick={toggleCommits}
+                className={cn(
+                  "size-7 shrink-0 text-muted-foreground",
+                  !commitsCollapsed && "bg-chrome-active text-foreground",
+                )}
+              >
+                <PanelRight className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{commitsCollapsed ? "显示提交列表" : "隐藏提交列表"}</TooltipContent>
+          </Tooltip>
+        </div>
       </div>
 
       {!base ? (
@@ -79,55 +115,70 @@ export function CompareView() {
       ) : !d ? (
         <PaneMessage>对比中…</PaneMessage>
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex shrink-0 items-center gap-2 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
-              <span>{d.files.length} 个文件</span>
-              <span className="font-mono text-[11.5px] font-normal">
-                <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
-              </span>
-              {withUncommitted && <span className="font-normal">（含未提交的改动，蓝点标出）</span>}
-              <span className="ml-auto">
-                <FileViewToggle view={view} onChange={setView} />
-              </span>
+        <ResizablePanelGroup className="min-h-0 flex-1" {...layout}>
+          <ResizablePanel id="files" minSize="280px">
+            <div className="flex h-full min-w-0 flex-col">
+              <div className="flex shrink-0 items-center gap-2 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
+                <span>{d.files.length} 个文件</span>
+                <span className="font-mono text-[11.5px] font-normal">
+                  <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
+                </span>
+                {withUncommitted && <span className="truncate font-normal">（含未提交的改动，蓝点标出）</span>}
+                <span className="ml-auto shrink-0">
+                  <FileViewToggle view={view} onChange={setView} />
+                </span>
+              </div>
+              {d.files.length === 0 ? (
+                <PaneMessage>和 {d.base} 没有差别</PaneMessage>
+              ) : (
+                <ChangedFiles
+                  className="px-1.5 py-1.5"
+                  files={d.files}
+                  view={view}
+                  selectedPath={selectedPath}
+                  onOpen={(f) => onOpenFile(d.base, f.path)}
+                  mark={(f) =>
+                    /^0+$/.test(f.new_oid) && f.status !== "D" ? (
+                      <span className="size-1.5 shrink-0 rounded-full bg-signal" title="含未提交的改动" />
+                    ) : null
+                  }
+                />
+              )}
             </div>
-            {d.files.length === 0 ? (
-              <PaneMessage>和 {d.base} 没有差别</PaneMessage>
-            ) : (
-              <ChangedFiles
-                className="px-1.5 py-1.5"
-                files={d.files}
-                view={view}
-                selectedPath={selectedPath}
-                onOpen={(f) => onOpenFile(d.base, f.path)}
-                mark={(f) =>
-                  /^0+$/.test(f.new_oid) && f.status !== "D" ? (
-                    <span className="size-1.5 shrink-0 rounded-full bg-signal" title="含未提交的改动" />
-                  ) : null
-                }
-              />
-            )}
-          </div>
-          <aside className="flex w-[24rem] shrink-0 flex-col border-l" aria-label="对比的提交">
-            <div className="shrink-0 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
-              {d.commits.length}
-              {d.commits_truncated ? "+" : ""} 个提交
-            </div>
-            {d.commits.length === 0 ? (
-              <PaneMessage>没有新提交，改动都还没提交</PaneMessage>
-            ) : (
-              <VirtualList
-                className="px-1.5 py-1.5"
-                items={d.commits}
-                getKey={(c) => c.sha}
-                estimateSize={56}
-                renderItem={(c) => (
-                  <HistoryItem commit={c} note={null} selected={false} onClick={() => actions.openCommit(c.sha)} />
-                )}
-              />
-            )}
-          </aside>
-        </div>
+          </ResizablePanel>
+          <ResizableHandle className="bg-border" />
+          <ResizablePanel
+            id="commits"
+            panelRef={commitsPanel}
+            collapsible
+            collapsedSize="0px"
+            defaultSize="340px"
+            minSize="240px"
+            maxSize="48%"
+            groupResizeBehavior="preserve-pixel-size"
+            onResize={(size) => setCommitsCollapsed(size.inPixels === 0)}
+          >
+            <aside className="flex h-full flex-col" aria-label="对比的提交">
+              <div className="shrink-0 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
+                {d.commits.length}
+                {d.commits_truncated ? "+" : ""} 个提交
+              </div>
+              {d.commits.length === 0 ? (
+                <PaneMessage>没有新提交，改动都还没提交</PaneMessage>
+              ) : (
+                <VirtualList
+                  className="px-1.5 py-1.5"
+                  items={d.commits}
+                  getKey={(c) => c.sha}
+                  estimateSize={56}
+                  renderItem={(c) => (
+                    <HistoryItem commit={c} note={null} selected={false} onClick={() => actions.openCommit(c.sha)} />
+                  )}
+                />
+              )}
+            </aside>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       )}
     </div>
   );

@@ -43,6 +43,8 @@
   --color-chrome: var(--chrome);
   --color-chrome-hover: var(--chrome-hover);
   --color-chrome-active: var(--chrome-active);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-raised-border: var(--surface-raised-border);
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
   --color-git-add: var(--git-add);
@@ -83,6 +85,8 @@
   --chrome: #ffffff;
   --chrome-hover: #f2f2f4;
   --chrome-active: #e9e9ec;
+  --surface-raised: #ffffff;
+  --surface-raised-border: #e5e5e5;
   --signal: #009fff;
   --signal-soft: #e6f2ff;
   --git-add: #18a46c;
@@ -114,7 +118,9 @@
   --island: #0a0a0a;
   --chrome: #0a0a0a;
   --chrome-hover: #17171a;
-  --chrome-active: #1f1f23;
+  --chrome-active: #1b1b1f;
+  --surface-raised: #27272c;
+  --surface-raised-border: rgb(255 255 255 / 0.11);
   --signal: #009fff;
   --signal-soft: #0f2238;
   --git-add: #07c480;

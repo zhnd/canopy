@@ -42,6 +42,7 @@ export function CodeViewer(props: Props) {
         line={lines?.start}
         lines={source ? null : lines}
         hideBlame={!!source}
+        wrapDisabledReason={blameOn ? "开启逐行追溯时暂不支持自动换行" : undefined}
         modeSwitch={modeSwitch}
       >
         {q.data && (

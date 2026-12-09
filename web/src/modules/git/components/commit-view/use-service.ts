@@ -2,16 +2,19 @@ import { type FileDiffMetadata, parsePatchFiles } from "@pierre/diffs";
 import type { CodeViewDiffItem } from "@pierre/diffs/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { type PanelImperativeHandle, useDefaultLayout } from "react-resizable-panels";
 
 import { api, keys } from "@/api";
 import { diffSignature, diffVersion, lineDiffType } from "@/lib/diff-options";
 import { useCodeThemeType } from "@/lib/highlight";
-import { useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
+import { layoutStorage, useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 import { useDiffStyle } from "@/modules/files/components/diff-viewer";
 import { useOpenFile } from "@/modules/files/navigation";
 import { useFindShortcut, type ViewerHandle } from "@/modules/files/viewer";
 
+import { diffStats } from "../../libs";
 import { useCloseDetail, useOpenCommit } from "../../navigation";
+import { useFileView } from "../../use-file-view";
 import type { Props } from "./types";
 
 export function useService({ worktree, sha, focusPath }: Props) {
@@ -31,6 +34,8 @@ export function useService({ worktree, sha, focusPath }: Props) {
   });
   // the diff settings: git computes this patch, so it is asked for them
   const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
+  const setPreference = usePreferences((s) => s.set);
+  const toggleIgnoreWhitespace = () => setPreference("diffIgnoreWhitespace", !ignoreWhitespace);
   const context = usePreferences((s) => s.diffContext);
   const inline = lineDiffType(usePreferences((s) => s.diffInline));
   const opts = { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context };
@@ -82,8 +87,23 @@ export function useService({ worktree, sha, focusPath }: Props) {
     };
   }, [worktree]);
 
-  const scrollToFile = (path: string) =>
+  const [activeFile, setActiveFile] = useState<string | null>(focusPath ?? null);
+  const [fileView, setFileView] = useFileView();
+  const layout = useDefaultLayout({ id: "commit-dialog", storage: layoutStorage, onlySaveAfterUserInteractions: true });
+  const filesPanel = useRef<PanelImperativeHandle | null>(null);
+  const [filesCollapsed, setFilesCollapsed] = useState(false);
+  const toggleFiles = () => {
+    const p = filesPanel.current;
+    if (!p) return;
+    if (p.isCollapsed()) p.expand();
+    else p.collapse();
+  };
+  const { add, del } = diffStats(detail.data?.files ?? []);
+
+  const scrollToFile = (path: string) => {
+    setActiveFile(path);
     handle.current?.scrollTo({ type: "item", id: path, align: "start", behavior: "smooth" });
+  };
 
   const lineHeight = useCodeLineHeight();
   const themeType = useCodeThemeType();
@@ -98,6 +118,8 @@ export function useService({ worktree, sha, focusPath }: Props) {
     onClose,
     wrap,
     toggleWrap,
+    ignoreWhitespace,
+    toggleIgnoreWhitespace,
     detail,
     patch,
     style,
@@ -105,5 +127,15 @@ export function useService({ worktree, sha, focusPath }: Props) {
     items,
     loadDiffFiles,
     scrollToFile,
+    activeFile,
+    fileView,
+    setFileView,
+    layout,
+    filesPanel,
+    filesCollapsed,
+    setFilesCollapsed,
+    toggleFiles,
+    add,
+    del,
   };
 }

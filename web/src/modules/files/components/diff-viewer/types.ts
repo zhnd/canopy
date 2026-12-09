@@ -16,6 +16,12 @@ export type Props = {
   source?: DiffSource;
   /** Shown above the path header (e.g. which commit this diff belongs to). */
   banner?: ReactNode;
+  /** Placed before the path breadcrumb inside the single-row header. */
+  leading?: ReactNode;
+  /** Extra action controls placed at the end of the header. */
+  actions?: ReactNode;
+  /** Keep hunk stepper + whitespace toggle inside the header (used inside modal dialogs where StatusBar is covered). */
+  inlineNav?: boolean;
   modeSwitch?: ReactNode;
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, GitCompareArrows, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, GitCompareArrows, X } from "lucide-react";
 
 import { DiffViewer } from "@/modules/files/components/diff-viewer";
 
@@ -40,13 +40,13 @@ export function CompareFileDiff(props: Props) {
         {files.length > 1 && index >= 0 && (
           <>
             <StripButton label="上一个文件" onClick={() => step(-1)} disabled={index === 0}>
-              <ArrowUp className="size-3.5" />
+              <ChevronLeft className="size-3.5" />
             </StripButton>
-            <span className="min-w-16 text-center text-[11.5px] text-muted-foreground tabular-nums">
-              第 {index + 1}/{files.length} 个文件
+            <span className="min-w-14 text-center text-[11.5px] text-muted-foreground tabular-nums">
+              {index + 1} / {files.length}
             </span>
             <StripButton label="下一个文件" onClick={() => step(1)} disabled={index === files.length - 1}>
-              <ArrowDown className="size-3.5" />
+              <ChevronRight className="size-3.5" />
             </StripButton>
           </>
         )}
@@ -58,6 +58,13 @@ export function CompareFileDiff(props: Props) {
   );
 
   return (
-    <DiffViewer worktree={worktree} path={path} oldPath={file?.old_path ?? null} source={source} banner={banner} />
+    <DiffViewer
+      worktree={worktree}
+      path={path}
+      oldPath={file?.old_path ?? null}
+      source={source}
+      banner={banner}
+      inlineNav
+    />
   );
 }

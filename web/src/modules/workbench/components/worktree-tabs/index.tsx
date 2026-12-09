@@ -43,19 +43,18 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                   "group flex h-8 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-lg pl-2.5 font-mono text-[12.5px] text-muted-foreground transition-colors select-none hover:bg-black/[0.045] hover:text-foreground dark:hover:bg-white/[0.06]",
                   closable ? "pr-1" : "pr-2.5",
                   isActive &&
-                    "bg-island text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)] hover:bg-island dark:hover:bg-island",
+                    "bg-surface-raised text-foreground shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-surface-raised dark:hover:bg-surface-raised",
                 )}
               >
                 <span className={cn("truncate", w.gone && "line-through decoration-muted-foreground/60")}>{label}</span>
-                {w.main && <span className="shrink-0 font-sans text-[11px] text-muted-foreground">主</span>}
+                {w.main && (
+                  <span className="shrink-0 rounded border px-1 font-sans text-[10.5px] leading-4 text-muted-foreground">
+                    主
+                  </span>
+                )}
                 {w.locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="已锁定" />}
                 {isActive && changeCount > 0 && (
-                  <span
-                    className="shrink-0 rounded-full bg-git-mod/12 px-1.5 font-sans text-[11px] leading-[18px] text-git-mod tabular-nums"
-                    title={`${changeCount} 个文件有改动`}
-                  >
-                    {changeCount}
-                  </span>
+                  <span className="size-1.5 shrink-0 rounded-full bg-git-mod" title={`${changeCount} 个文件有改动`} />
                 )}
                 {closable && (
                   <button

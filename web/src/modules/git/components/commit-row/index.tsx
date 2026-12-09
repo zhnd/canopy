@@ -51,14 +51,14 @@ export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSel
           </span>
         )}
       </span>
-      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+      <span className="hidden min-w-0 items-center gap-1.5 text-muted-foreground @[560px]:flex">
         <Avatar name={c.author} size={16} />
         <span className="truncate" title={c.email}>
           {c.author}
         </span>
       </span>
-      <TimeLabel sec={c.time} className="truncate text-muted-foreground tabular-nums" />
-      <span className="font-mono text-[12px] text-muted-foreground">{c.sha.slice(0, 7)}</span>
+      <TimeLabel sec={c.time} className="hidden truncate text-muted-foreground tabular-nums @[420px]:block" />
+      <span className="hidden font-mono text-[12px] text-muted-foreground @[680px]:inline">{c.sha.slice(0, 7)}</span>
     </div>
   );
 });

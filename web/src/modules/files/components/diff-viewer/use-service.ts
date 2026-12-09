@@ -8,6 +8,7 @@ import { useCodeThemeType } from "@/lib/highlight";
 import { type Preferences, useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 
 import { useGoToDefinition } from "../../definition";
+import { useDiffNav } from "../../diff-nav-store";
 import { unrenderable } from "../../libs";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
 import { changeStops } from "./libs";
@@ -20,7 +21,7 @@ export function useDiffStyle() {
   return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
 }
 
-export function useService({ worktree, path, oldPath, source }: Props) {
+export function useService({ worktree, path, oldPath, source, inlineNav }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
@@ -28,6 +29,8 @@ export function useService({ worktree, path, oldPath, source }: Props) {
   const [style, setStyle] = useDiffStyle();
   const wrap = usePreferences((s) => s.wrap);
   const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
+  const setPreference = usePreferences((s) => s.set);
+  const toggleIgnoreWhitespace = () => setPreference("diffIgnoreWhitespace", !ignoreWhitespace);
   const context = usePreferences((s) => s.diffContext);
   const inline = lineDiffType(usePreferences((s) => s.diffInline));
   const q = useQuery({
@@ -53,6 +56,8 @@ export function useService({ worktree, path, oldPath, source }: Props) {
 
   const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   const fileDiff = items[0]?.fileDiff;
+  // computed and showable: a diff still loading, unviewable or failed has no change stops either
+  const ready = !!fileDiff && !reason && !q.error;
   const stops = useMemo(() => changeStops(fileDiff), [fileDiff]);
   const stats = useMemo(() => {
     if (!fileDiff) return null;
@@ -94,6 +99,14 @@ export function useService({ worktree, path, oldPath, source }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
+  // Publish hunk stepper to the bottom status bar when rendered in the main island.
+  useEffect(() => {
+    if (inlineNav) return;
+    const { setNav, clearNav } = useDiffNav.getState();
+    setNav({ at, total: stops.length, ready: ready, go });
+    return () => clearNav(go);
+  }, [inlineNav, at, stops.length, ready, go]);
+
   const lineHeight = useCodeLineHeight();
   const themeType = useCodeThemeType();
   return {
@@ -103,6 +116,8 @@ export function useService({ worktree, path, oldPath, source }: Props) {
     style,
     setStyle,
     wrap,
+    ignoreWhitespace,
+    toggleIgnoreWhitespace,
     lineHeight,
     themeType,
     inline,

@@ -1,23 +1,45 @@
-import { useQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { Change } from "@/api";
-import { queries } from "@/api";
+import { type Preferences, usePreferences } from "@/lib/state/preferences";
 import { useTouches } from "@/modules/workbench/activity";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
-
+import { useChangesView } from "../../changes-view-store";
+import { flattenChangeTree } from "../../libs";
 import { useReview, useReviewedPath } from "../../navigation";
-import { FRESH_MS, NONE, ROW } from "./constants";
+import { useReviewedPaths, useReviewedStore } from "../../reviewed-store";
+import type { ChangeRowItem } from "../../types";
+import { useVisibleChanges } from "../../use-visible-changes";
+import { FRESH_MS, ROW } from "./constants";
 
 export function useService() {
   const worktree = useOpenWorktree();
-  const changes = useQuery(queries.changes(worktree));
   const review = useReview();
-  const onOpen = (change: Change) => review(change.path);
-  // the file under review: the one in the URL, else the first
-  const selected = useReviewedPath() ?? changes.data?.[0]?.path ?? null;
+  const onOpen = useCallback((change: Change) => review(change.path), [review]);
+  const { changes, all, filter, closed, view: fileView, tree, filtered, files } = useVisibleChanges(worktree);
+  // the file under review: the one in the URL, else the first the side bar shows
+  const selected = useReviewedPath() ?? files[0]?.path ?? null;
   const touches = useTouches(worktree);
+
+  const setPreference = usePreferences((s) => s.set);
+  const setFileView = (v: Preferences["fileView"]) => setPreference("fileView", v);
+
+  const setFilterAction = useChangesView((s) => s.setFilter);
+  const toggleDirAction = useChangesView((s) => s.toggleDir);
+  const setFilter = useCallback((f: string) => setFilterAction(worktree, f), [setFilterAction, worktree]);
+  const toggleDir = useCallback((path: string) => toggleDirAction(worktree, path), [toggleDirAction, worktree]);
+  const closedSet = useMemo(() => new Set(closed), [closed]);
+
+  const reviewedList = useReviewedPaths(worktree);
+  const reviewed = useMemo(() => new Set(reviewedList), [reviewedList]);
+  const toggleReviewedAction = useReviewedStore((s) => s.toggle);
+  const clearReviewedAction = useReviewedStore((s) => s.clear);
+  const onToggleReviewed = useCallback(
+    (path: string) => toggleReviewedAction(worktree, path),
+    [toggleReviewedAction, worktree],
+  );
+  const onClearReviewed = useCallback(() => clearReviewedAction(worktree), [clearReviewedAction, worktree]);
 
   // path -> touch time, for files touched recently
   const touched = useMemo(() => {
@@ -27,21 +49,46 @@ export function useService() {
     return m;
   }, [touches]);
 
-  const list = changes.data ?? NONE;
-  const count = list.length;
+  const count = all.length;
+  const reviewedCount = useMemo(() => all.filter((c) => reviewed.has(c.path)).length, [all, reviewed]);
+
+  const rows = useMemo((): ChangeRowItem[] => {
+    if (!tree) return filtered.map((change) => ({ kind: "file", key: change.path, change, depth: 0, showDir: true }));
+    return flattenChangeTree(tree, 0, closedSet, []);
+  }, [tree, filtered, closedSet]);
+
   const scroller = useRef<HTMLDivElement>(null);
   const virtual = useVirtualizer({
-    count,
+    count: rows.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => ROW,
-    getItemKey: (i) => list[i].path,
+    getItemKey: (i) => rows[i].key,
     overscan: 12,
   });
   // keep the reviewed file in view when it is stepped to from the main area
-  const selectedIndex = list.findIndex((c) => c.path === selected);
+  const selectedIndex = rows.findIndex((r) => r.kind === "file" && r.change.path === selected);
   useEffect(() => {
     if (selectedIndex >= 0) virtual.scrollToIndex(selectedIndex, { align: "auto" });
   }, [selectedIndex, virtual]);
 
-  return { changes, onOpen, selected, touched, list, count, scroller, virtual };
+  return {
+    changes,
+    onOpen,
+    selected,
+    touched,
+    count,
+    filter,
+    setFilter,
+    fileView,
+    setFileView,
+    reviewed,
+    reviewedCount,
+    onToggleReviewed,
+    onClearReviewed,
+    toggleDir,
+    rows,
+    scroller,
+    totalSize: virtual.getTotalSize(),
+    items: virtual.getVirtualItems(),
+  };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerDownLeft, FileCode2 } from "lucide-react";
+import { Clock, CornerDownLeft, FileCode2, FileDiff } from "lucide-react";
 
 import {
   Command,
@@ -18,8 +18,22 @@ import { useService } from "./use-service";
 
 /** Cmd/Ctrl+P. Fuzzy file finder; `name:42` opens at a line, `:42` jumps in the current file. */
 export function QuickOpen() {
-  const { currentPath, open, onOpen, paths, input, setInput, query, line, gotoLineOnly, hits, close, onInputKeyDown } =
-    useService();
+  const {
+    currentPath,
+    open,
+    onOpen,
+    paths,
+    recent,
+    recentChanged,
+    input,
+    setInput,
+    query,
+    line,
+    gotoLineOnly,
+    hits,
+    close,
+    onInputKeyDown,
+  } = useService();
 
   return (
     <CommandDialog
@@ -27,7 +41,8 @@ export function QuickOpen() {
       onOpenChange={close}
       title="快速打开文件"
       description="按文件名查找"
-      className="sm:max-w-2xl"
+      // anchored near the top so the input box never jumps as result counts change
+      className="top-[14vh] translate-y-0 sm:max-w-2xl"
     >
       <Command shouldFilter={false} loop>
         <CommandInput
@@ -48,9 +63,39 @@ export function QuickOpen() {
           ) : !paths ? (
             <div className="py-6 text-center text-sm text-muted-foreground">正在读取文件列表…</div>
           ) : !query ? (
-            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-              输入文件名的一部分，比如 <span className="font-mono text-foreground">btn</span> 能找到 button.tsx
-            </div>
+            recent.length > 0 || recentChanged.length > 0 ? (
+              <>
+                {recent.length > 0 && (
+                  <CommandGroup heading="最近打开">
+                    {recent.map((p) => (
+                      <CommandItem key={p} value={p} onSelect={() => onOpen(p, line)} className="gap-2.5">
+                        <Clock className="size-3.5 text-muted-foreground" />
+                        <HighlightedPath path={p} positions={[]} />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {recentChanged.length > 0 && (
+                  <CommandGroup heading="当前改动">
+                    {recentChanged.map((c) => (
+                      <CommandItem
+                        key={c.path}
+                        value={c.path}
+                        onSelect={() => onOpen(c.path, line)}
+                        className="gap-2.5"
+                      >
+                        <FileDiff className="size-3.5 text-git-mod" />
+                        <HighlightedPath path={c.path} positions={[]} />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+              </>
+            ) : (
+              <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                输入文件名的一部分，比如 <span className="font-mono text-foreground">btn</span> 能找到 button.tsx
+              </div>
+            )
           ) : (
             <>
               <CommandEmpty>没有匹配的文件</CommandEmpty>

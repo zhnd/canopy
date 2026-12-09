@@ -4,9 +4,12 @@ import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useState } fr
 import { queries } from "@/api";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
+import { useEditorStore } from "../../editor-store";
 import { fuzzyFilter, splitLineSuffix } from "../../fuzzy";
 import { useFileParams, useOpenFile } from "../../navigation";
 import { useQuickOpenStore } from "../../quick-open-store";
+
+const EMPTY_RECENT: string[] = [];
 
 export function useService() {
   const worktree = useOpenWorktree();
@@ -20,6 +23,8 @@ export function useService() {
     openFile(path, line);
   };
   const paths = useQuery(queries.paths(worktree));
+  const changes = useQuery(queries.changes(worktree));
+  const recent = useEditorStore((s) => s.byWorktree[worktree]?.recent ?? EMPTY_RECENT);
   const [input, setInput] = useState("");
   const deferred = useDeferredValue(input);
   useEffect(() => {
@@ -36,6 +41,13 @@ export function useService() {
     () => (paths.data && query ? fuzzyFilter(paths.data.paths, query, 60) : []),
     [paths.data, query],
   );
+
+  // When the input is empty, show recently opened files first, then changed files.
+  const recentChanged = useMemo(() => {
+    if (query || !changes.data) return [];
+    const seen = new Set(recent);
+    return changes.data.filter((c) => c.kind !== "deleted" && !seen.has(c.path)).slice(0, 8);
+  }, [query, changes.data, recent]);
 
   const close = (next: boolean) => {
     onOpenChange(next);
@@ -57,6 +69,8 @@ export function useService() {
     open,
     onOpen,
     paths: paths.data,
+    recent,
+    recentChanged,
     input,
     setInput,
     query,

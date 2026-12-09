@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 
 import {
   ContextMenu,
@@ -9,15 +9,23 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { MARK } from "./constants";
 import type { Props } from "./types";
 
 /**
- * Open files, VS Code style: the preview tab is italic and gets replaced by
- * the next file you open; double-click pins it. Middle-click closes; names
- * that collide show their folder.
+ * Open files, VS Code style: single-row horizontal strip so many open files
+ * never crowd the code area; the preview tab is italic and gets replaced by
+ * the next file opened; double-click pins it; middle-click closes.
  */
 export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, onCloseOthers, onCloseAll }: Props) {
   if (tabs.length === 0) return null;
@@ -26,69 +34,112 @@ export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, on
   const dup = (name: string) => names.filter((n) => n === name).length > 1;
 
   return (
-    <div
-      role="tablist"
-      aria-label="打开的文件"
-      // wraps onto more rows instead of hiding tabs off-screen (VS Code "wrapTabs")
-      className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-canvas/50 px-2 py-1.5"
-    >
-      {tabs.map(({ path, preview }, i) => {
-        const name = names[i];
-        const kind = changed.get(path);
-        const isActive = path === active;
-        const parent = path.split("/").slice(-2, -1)[0];
-        return (
-          <ContextMenu key={path}>
-            <ContextMenuTrigger asChild>
-              <div
-                role="tab"
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                title={preview ? `${path}（预览，双击保持打开）` : path}
-                onClick={() => onSelect(path)}
-                onDoubleClick={() => onPin(path)}
-                onKeyDown={(e) => e.key === "Enter" && onSelect(path)}
-                onAuxClick={(e) => e.button === 1 && onClose(path)}
-                className={cn(
-                  // inactive: just text; active: lifts onto the island surface
-                  "group relative flex h-7 max-w-72 min-w-0 cursor-default items-center gap-1.5 rounded-md pr-1 pl-2.5 text-[13px] text-muted-foreground transition-colors select-none hover:bg-foreground/[0.045] hover:text-foreground",
-                  isActive &&
-                    "bg-island text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)] hover:bg-island",
-                )}
-              >
-                <span className={cn("truncate", preview && "italic")}>{name}</span>
-                {dup(name) && parent && <span className="truncate text-[11.5px] text-muted-foreground">{parent}</span>}
-                {kind && (
-                  <span className={cn("font-mono text-[10.5px] font-bold", MARK[kind][1])} title="有改动">
-                    {MARK[kind][0]}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  aria-label={`关闭 ${name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onClose(path);
-                  }}
+    <div className="flex h-10 shrink-0 items-center border-b bg-canvas/50">
+      <div
+        role="tablist"
+        aria-label="打开的文件"
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]"
+      >
+        {tabs.map(({ path, preview }, i) => {
+          const name = names[i];
+          const kind = changed.get(path);
+          const isActive = path === active;
+          const parent = path.split("/").slice(-2, -1)[0];
+          return (
+            <ContextMenu key={path}>
+              <ContextMenuTrigger asChild>
+                <div
+                  role="tab"
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  title={preview ? `${path}（预览，双击保持打开）` : path}
+                  onClick={() => onSelect(path)}
+                  onDoubleClick={() => onPin(path)}
+                  onKeyDown={(e) => e.key === "Enter" && onSelect(path)}
+                  onAuxClick={(e) => e.button === 1 && onClose(path)}
                   className={cn(
-                    "flex size-5 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-chrome-active hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100",
-                    isActive && "opacity-100",
+                    // inactive: just text; active: lifts onto the raised surface in both themes
+                    "group relative flex h-7 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-md pr-1 pl-2.5 text-[13px] text-muted-foreground transition-colors select-none hover:bg-foreground/[0.045] hover:text-foreground",
+                    isActive &&
+                      "bg-surface-raised text-foreground shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-surface-raised",
                   )}
                 >
-                  <X className="size-3" />
-                </button>
-              </div>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              {preview && <ContextMenuItem onSelect={() => onPin(path)}>保持打开</ContextMenuItem>}
-              <ContextMenuItem onSelect={() => onClose(path)}>关闭</ContextMenuItem>
-              <ContextMenuItem onSelect={() => onCloseOthers(path)}>关闭其他</ContextMenuItem>
-              <ContextMenuSeparator />
-              <ContextMenuItem onSelect={onCloseAll}>全部关闭</ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenu>
-        );
-      })}
+                  <span className={cn("truncate", preview && "italic")}>{name}</span>
+                  {dup(name) && parent && (
+                    <span className="truncate text-[11.5px] text-muted-foreground">{parent}</span>
+                  )}
+                  {kind && (
+                    <span className={cn("font-mono text-[10.5px] font-bold", MARK[kind][1])} title="有改动">
+                      {MARK[kind][0]}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`关闭 ${name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onClose(path);
+                    }}
+                    className={cn(
+                      "flex size-5 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-chrome-active hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100",
+                      isActive && "opacity-100",
+                    )}
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent>
+                {preview && <ContextMenuItem onSelect={() => onPin(path)}>保持打开</ContextMenuItem>}
+                <ContextMenuItem onSelect={() => onClose(path)}>关闭</ContextMenuItem>
+                <ContextMenuItem onSelect={() => onCloseOthers(path)}>关闭其他</ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={onCloseAll}>全部关闭</ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          );
+        })}
+      </div>
+      {tabs.length > 1 && (
+        <div className="flex shrink-0 items-center border-l px-1.5">
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="已打开的标签"
+                    className="flex h-6 items-center gap-0.5 rounded px-1.5 text-[11.5px] text-muted-foreground tabular-nums hover:bg-foreground/[0.06] hover:text-foreground"
+                  >
+                    <span>{tabs.length}</span>
+                    <ChevronDown className="size-3" />
+                  </button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>已打开的标签</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end" className="max-h-72 w-64 overflow-y-auto">
+              {tabs.map(({ path, preview }, i) => {
+                const name = names[i];
+                const isActive = path === active;
+                const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+                return (
+                  <DropdownMenuItem
+                    key={path}
+                    onSelect={() => onSelect(path)}
+                    className={cn("flex items-center gap-2", isActive && "font-semibold")}
+                  >
+                    <span className={cn("truncate", preview && "italic")}>{name}</span>
+                    {dir && <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{dir}</span>}
+                  </DropdownMenuItem>
+                );
+              })}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={onCloseAll}>全部关闭</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
     </div>
   );
 }

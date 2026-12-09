@@ -1,22 +1,73 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, RotateCcw } from "lucide-react";
 
 import { PaneHeader, PaneMessage } from "@/components/pane";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { FileViewToggle } from "@/modules/git/components/file-view-toggle";
 
+import { ChangeDirRow } from "../change-dir-row";
 import { ChangeRow } from "../change-row";
+import { ChangesFilter } from "../changes-filter";
 import { ROW } from "./constants";
 import { useService } from "./use-service";
 
-/** Uncommitted changes, as a virtual list: a repo can have tens of thousands of untracked files. */
+/**
+ * Uncommitted changes, virtualized as a flat list or compacted directory tree
+ * with path filtering and per-file reviewed checkmarks.
+ */
 export function ChangesPane() {
-  const { changes, onOpen, selected, touched, list, count, scroller, virtual } = useService();
+  const {
+    changes,
+    onOpen,
+    selected,
+    touched,
+    count,
+    filter,
+    setFilter,
+    fileView,
+    setFileView,
+    reviewed,
+    reviewedCount,
+    onToggleReviewed,
+    onClearReviewed,
+    toggleDir,
+    rows,
+    scroller,
+    totalSize,
+    items,
+  } = useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PaneHeader title="改动" hint="相对 HEAD，含未跟踪文件">
-        {count > 0 && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+      <PaneHeader title="改动" hint={reviewedCount > 0 ? undefined : "相对 HEAD，含未跟踪"}>
+        {reviewedCount > 0 ? (
+          <>
+            <span
+              className="text-[11.5px] text-git-add tabular-nums"
+              title={`已审阅 ${reviewedCount} / ${count} 个文件`}
+            >
+              已阅 {reviewedCount}/{count}
+            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="重置已审阅标记"
+                  onClick={onClearReviewed}
+                  className="rounded p-0.5 text-muted-foreground hover:bg-chrome-active hover:text-foreground"
+                >
+                  <RotateCcw className="size-3" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>重置已审阅标记</TooltipContent>
+            </Tooltip>
+          </>
+        ) : (
+          count > 0 && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+        )}
+        {count > 0 && <FileViewToggle view={fileView} onChange={setFileView} />}
       </PaneHeader>
       {changes.error ? (
         <PaneMessage tone="error">读取改动失败：{changes.error.message}</PaneMessage>
@@ -33,23 +84,38 @@ export function ChangesPane() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
-          <div className="relative" role="listbox" aria-label="改动的文件" style={{ height: virtual.getTotalSize() }}>
-            {virtual.getVirtualItems().map((v) => {
-              const c = list[v.index];
-              return (
-                <li key={v.key} className="absolute inset-x-0" style={{ top: v.start, height: ROW }}>
-                  <ChangeRow
-                    change={c}
-                    selected={c.path === selected}
-                    touchedAt={touched.get(c.path)}
-                    onOpen={onOpen}
-                  />
-                </li>
-              );
-            })}
-          </div>
-        </div>
+        <>
+          <ChangesFilter value={filter} onChange={setFilter} />
+          {rows.length === 0 ? (
+            <PaneMessage>没有匹配的改动文件</PaneMessage>
+          ) : (
+            <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+              <div className="relative" role="listbox" aria-label="改动的文件" style={{ height: totalSize }}>
+                {items.map((v) => {
+                  const row = rows[v.index];
+                  return (
+                    <div key={v.key} className="absolute inset-x-0" style={{ top: v.start, height: ROW }}>
+                      {row.kind === "dir" ? (
+                        <ChangeDirRow dir={row.dir} depth={row.depth} open={row.open} onToggle={toggleDir} />
+                      ) : (
+                        <ChangeRow
+                          change={row.change}
+                          depth={row.depth}
+                          showDir={row.showDir}
+                          selected={row.change.path === selected}
+                          reviewed={reviewed.has(row.change.path)}
+                          touchedAt={touched.get(row.change.path)}
+                          onOpen={onOpen}
+                          onToggleReviewed={onToggleReviewed}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

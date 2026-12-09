@@ -21,6 +21,8 @@ export function GitDetailDialog() {
         showCloseButton={false}
         className="flex h-[88vh] w-[min(1440px,94vw)] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-none"
         aria-describedby={undefined}
+        // keep focus on the dialog itself so the first toolbar button's tooltip does not pop on open
+        onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogTitle className="sr-only">{commit ? "提交详情" : revision ? "历史版本" : "对比文件"}</DialogTitle>
         {!worktree ? null : commit && detailPath ? (

@@ -28,7 +28,7 @@ export function FilePreview(props: Props) {
 
   return (
     <>
-      <ViewerHeader worktree={worktree} path={path} hideBlame modeSwitch={modeSwitch}>
+      <ViewerHeader worktree={worktree} path={path} hideBlame hideWrap modeSwitch={modeSwitch}>
         {q.data && (
           <span className="mr-1 flex items-center gap-2 text-[11.5px] text-muted-foreground tabular-nums">
             {image && size && (

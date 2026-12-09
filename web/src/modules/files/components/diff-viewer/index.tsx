@@ -1,9 +1,10 @@
 "use client";
 
 import { CodeView } from "@pierre/diffs/react";
-import { ArrowDown, ArrowUp, Columns2, Rows2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Columns2, Pilcrow, Rows2 } from "lucide-react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { codeOptions } from "@/lib/highlight";
 import type { Preferences } from "@/lib/state/preferences";
 
@@ -17,8 +18,11 @@ import { useService } from "./use-service";
 export type { DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
 
+const DIFF_SEGMENT =
+  "h-5.5 rounded px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
+
 export function DiffViewer(props: Props) {
-  const { path, worktree, banner, modeSwitch } = props;
+  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch } = props;
   const {
     handle,
     setScroller,
@@ -26,6 +30,8 @@ export function DiffViewer(props: Props) {
     style,
     setStyle,
     wrap,
+    ignoreWhitespace,
+    toggleIgnoreWhitespace,
     lineHeight,
     themeType,
     inline,
@@ -41,7 +47,7 @@ export function DiffViewer(props: Props) {
   return (
     <>
       {banner}
-      <ViewerHeader worktree={worktree} path={path} hideBlame modeSwitch={modeSwitch}>
+      <ViewerHeader worktree={worktree} path={path} hideBlame leading={leading} modeSwitch={modeSwitch}>
         {stats && (
           <span className="flex items-center gap-2 font-mono text-[11.5px] tabular-nums">
             {stats.created && <span className="font-sans text-muted-foreground">新文件</span>}
@@ -50,34 +56,52 @@ export function DiffViewer(props: Props) {
             <span className="text-git-del">−{stats.del}</span>
           </span>
         )}
-        {stops.length > 0 && (
-          <span className="ml-1 flex items-center">
-            <IconAction label="上一处改动" keys="⇧F7" onClick={() => go(-1)}>
-              <ArrowUp className="size-3.5" />
+        {inlineNav && (
+          <>
+            {stops.length > 0 && (
+              <span className="ml-1 flex items-center">
+                <IconAction label="上一处改动" keys="⇧F7" onClick={() => go(-1)}>
+                  <ArrowUp className="size-3.5" />
+                </IconAction>
+                <span className="min-w-10 text-center text-[11.5px] text-muted-foreground tabular-nums">
+                  {at < 0 ? stops.length : `${at + 1}/${stops.length}`}
+                </span>
+                <IconAction label="下一处改动" keys="F7" onClick={() => go(1)}>
+                  <ArrowDown className="size-3.5" />
+                </IconAction>
+              </span>
+            )}
+            <IconAction label="忽略空白（git diff -w）" pressed={ignoreWhitespace} onClick={toggleIgnoreWhitespace}>
+              <Pilcrow className="size-3.5" />
             </IconAction>
-            <span className="min-w-10 text-center text-[11.5px] text-muted-foreground tabular-nums">
-              {at < 0 ? stops.length : `${at + 1}/${stops.length}`}
-            </span>
-            <IconAction label="下一处改动" keys="F7" onClick={() => go(1)}>
-              <ArrowDown className="size-3.5" />
-            </IconAction>
-          </span>
+          </>
         )}
         <ToggleGroup
           type="single"
           size="sm"
           value={style}
           onValueChange={(v) => v && setStyle(v as Preferences["diffStyle"])}
-          aria-label="diff 布局"
-          className="h-6"
+          aria-label="对比布局"
+          className="h-6.5 gap-0 rounded-md bg-chrome-active p-0.5"
         >
-          <ToggleGroupItem value="split" aria-label="左右对比" className="h-6 px-1.5">
-            <Columns2 className="size-3.5" />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="unified" aria-label="上下合并" className="h-6 px-1.5">
-            <Rows2 className="size-3.5" />
-          </ToggleGroupItem>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <ToggleGroupItem value="split" aria-label="左右对比" className={DIFF_SEGMENT}>
+                <Columns2 className="size-3.5" />
+              </ToggleGroupItem>
+            </TooltipTrigger>
+            <TooltipContent>左右对比</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <ToggleGroupItem value="unified" aria-label="上下合并" className={DIFF_SEGMENT}>
+                <Rows2 className="size-3.5" />
+              </ToggleGroupItem>
+            </TooltipTrigger>
+            <TooltipContent>上下合并</TooltipContent>
+          </Tooltip>
         </ToggleGroup>
+        {actions}
       </ViewerHeader>
       {q.error ? (
         <Unviewable title="读取 diff 失败" detail={q.error.message} />

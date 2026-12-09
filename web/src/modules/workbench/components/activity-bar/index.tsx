@@ -33,7 +33,7 @@ export function ActivityBar() {
                 className={cn(
                   "relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-black/[0.045] hover:text-foreground dark:hover:bg-white/[0.06]",
                   active &&
-                    "bg-island text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-border hover:bg-island dark:hover:bg-island",
+                    "bg-surface-raised text-foreground shadow-[0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-surface-raised-border hover:bg-surface-raised dark:hover:bg-surface-raised",
                 )}
               >
                 <Icon className="size-[18px] stroke-[1.6]" />

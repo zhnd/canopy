@@ -1,7 +1,9 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type PanelImperativeHandle, useDefaultLayout } from "react-resizable-panels";
+
 import type { LogScope } from "@/api";
-import { usePreferences } from "@/lib/state/preferences";
+import { layoutStorage, usePreferences } from "@/lib/state/preferences";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { GRAPH_DATE_COL, GRAPH_ROW_HEIGHT } from "../../constants";
@@ -66,9 +68,24 @@ export function useService() {
 
   const onScopeChange = (v: string) => updateGitView(worktree, { logScope: v as LogScope });
 
+  const layout = useDefaultLayout({ id: "git-graph", storage: layoutStorage, onlySaveAfterUserInteractions: true });
+  const detailsPanel = useRef<PanelImperativeHandle | null>(null);
+  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
+  const toggleDetails = () => {
+    const p = detailsPanel.current;
+    if (!p) return;
+    if (p.isCollapsed()) p.expand();
+    else p.collapse();
+  };
+
   const dateCol = GRAPH_DATE_COL[usePreferences((s) => s.timeFormat)];
   return {
     dateCol,
+    layout,
+    detailsPanel,
+    detailsCollapsed,
+    setDetailsCollapsed,
+    toggleDetails,
     worktree,
     actions,
     openCommit,

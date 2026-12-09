@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { queries } from "@/api";
+import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { useGoTo } from "../../navigation";
@@ -16,6 +17,16 @@ export function useService() {
   // a project the server could not find has no worktrees to list
   const found = !!entry && !entry.error;
   const upstream = useQuery({ ...queries.repo(worktree ?? ""), enabled: !!worktree }).data?.upstream ?? null;
+  const showQuickOpen = useQuickOpenStore((s) => s.show);
   const showSettings = useSettingsStore((s) => s.show);
-  return { project, worktree, onProject, onWorktree, upstream, found, showSettings: () => showSettings() };
+  return {
+    project,
+    worktree,
+    onProject,
+    onWorktree,
+    upstream,
+    found,
+    showQuickOpen: () => showQuickOpen(),
+    showSettings: () => showSettings(),
+  };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUpDown, FolderGit2, X } from "lucide-react";
+import { Check, ChevronsUpDown, FolderGit2, X } from "lucide-react";
 
 import {
   Command,
@@ -54,6 +54,7 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
                     </span>
                     <span className="truncate font-mono text-[11px] text-muted-foreground">{p.path}</span>
                   </div>
+                  {p.id === project && <Check className="size-3.5 shrink-0 text-foreground" aria-label="当前项目" />}
                   <button
                     type="button"
                     aria-label={`从 Canopy 移除 ${p.name}`}

@@ -35,8 +35,8 @@ export function GitPane() {
               <span className="font-sans">已与上游同步</span>
             ) : (
               <>
-                <span className={upstream.ahead ? "text-foreground" : ""}>↑{upstream.ahead}</span>
-                <span className={upstream.behind ? "text-foreground" : ""}>↓{upstream.behind}</span>
+                {upstream.ahead > 0 && <span className="text-foreground">↑{upstream.ahead}</span>}
+                {upstream.behind > 0 && <span className="text-foreground">↓{upstream.behind}</span>}
               </>
             )}
           </span>

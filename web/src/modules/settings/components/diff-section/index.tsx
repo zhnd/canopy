@@ -52,7 +52,7 @@ export function DiffSection() {
       <SettingRow label="行内差异" description="改动的行里，标出具体改了哪些词或字符">
         <Segmented label="行内差异" value={inline} options={INLINE_OPTIONS} onChange={setInline} />
       </SettingRow>
-      <SettingRow label="改动文件列表" description="提交详情和分支对比里的改动文件，按路径平铺或按目录成树">
+      <SettingRow label="改动文件列表" description="改动视图、提交详情和分支对比里的改动文件，按路径平铺或按目录成树">
         <Segmented label="改动文件列表" value={fileView} options={FILE_VIEW_OPTIONS} onChange={setFileView} />
       </SettingRow>
     </SettingsSection>

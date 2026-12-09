@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { type PanelImperativeHandle, useDefaultLayout } from "react-resizable-panels";
 
 import { api, keys, queries } from "@/api";
 import { useNavigate } from "@/lib/state/location";
+import { layoutStorage } from "@/lib/state/preferences";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { diffStats } from "../../libs";
@@ -35,7 +38,22 @@ export function useService() {
   const onBaseChange = (b: string) => onCompare({ ...compare, base: b });
   const onWithUncommittedChange = (on: boolean) => onCompare({ ...compare, base, committedOnly: !on });
 
+  const layout = useDefaultLayout({ id: "git-compare", storage: layoutStorage, onlySaveAfterUserInteractions: true });
+  const commitsPanel = useRef<PanelImperativeHandle | null>(null);
+  const [commitsCollapsed, setCommitsCollapsed] = useState(false);
+  const toggleCommits = () => {
+    const p = commitsPanel.current;
+    if (!p) return;
+    if (p.isCollapsed()) p.expand();
+    else p.collapse();
+  };
+
   return {
+    layout,
+    commitsPanel,
+    commitsCollapsed,
+    setCommitsCollapsed,
+    toggleCommits,
     worktree,
     actions,
     selectedPath,

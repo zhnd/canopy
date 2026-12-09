@@ -11,11 +11,11 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 export function CommitHeader(props: Props) {
-  const { c, truncated, loadingPatch, onOpenCommit, onFile, onOpenFile } = props;
+  const { c, truncated, loadingPatch, showFiles = true, onOpenCommit, onFile, onOpenFile } = props;
   const { copied, stash, body, add, del, copy } = useService(props);
 
   return (
-    <header className="mx-auto max-w-4xl px-8 pt-8 pb-6">
+    <header className="mx-auto max-w-4xl px-8 pt-6 pb-5">
       {c.refs.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-1.5">
           {c.refs.map((r) => (
@@ -23,10 +23,10 @@ export function CommitHeader(props: Props) {
           ))}
         </div>
       )}
-      <h1 className="font-heading text-[23px] leading-snug font-bold tracking-[-0.005em]">{c.subject}</h1>
-      {body && <p className="mt-3 text-[14.5px] leading-[1.75] whitespace-pre-wrap text-foreground/80">{body}</p>}
+      <h1 className="font-heading text-[22px] leading-snug font-bold tracking-[-0.005em]">{c.subject}</h1>
+      {body && <p className="mt-2.5 text-[14px] leading-[1.7] whitespace-pre-wrap text-foreground/80">{body}</p>}
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
         <span className="flex items-center gap-2" title={c.email}>
           <Initials name={c.author} />
           <span className="font-bold">{c.author}</span>
@@ -61,25 +61,33 @@ export function CommitHeader(props: Props) {
         )}
       </div>
 
-      <section className="mt-7">
-        <h2 className="mb-2 flex items-baseline gap-3 text-[13px] font-bold text-muted-foreground">
-          <span>{c.files.length} 个文件改动</span>
-          <span className="font-mono text-[12px] font-normal">
-            <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
-          </span>
-          {c.parents.length > 1 && !stash && <span className="font-normal">相对第一个父提交</span>}
-          {stash && <span className="font-normal">相对保存时所在的提交</span>}
-        </h2>
-        <ul className="rounded-lg border">
-          {c.files.map((f) => (
-            <CommitFileRow key={f.path} f={f} onClick={() => onFile(f.path)} onOpen={() => onOpenFile(f.path)} />
-          ))}
-        </ul>
-        {loadingPatch && <p className="mt-3 text-[12.5px] text-muted-foreground">正在读取 diff…</p>}
-        {truncated && (
-          <p className="mt-3 text-[12.5px] text-muted-foreground">这个提交的改动太大，只显示了前一部分文件的 diff</p>
-        )}
-      </section>
+      {showFiles ? (
+        <section className="mt-6">
+          <h2 className="mb-2 flex items-baseline gap-3 text-[13px] font-bold text-muted-foreground">
+            <span>{c.files.length} 个文件改动</span>
+            <span className="font-mono text-[12px] font-normal">
+              <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
+            </span>
+            {c.parents.length > 1 && !stash && <span className="font-normal">相对第一个父提交</span>}
+            {stash && <span className="font-normal">相对保存时所在的提交</span>}
+          </h2>
+          <ul className="rounded-lg border">
+            {c.files.map((f) => (
+              <CommitFileRow key={f.path} f={f} onClick={() => onFile(f.path)} onOpen={() => onOpenFile(f.path)} />
+            ))}
+          </ul>
+        </section>
+      ) : (
+        (c.parents.length > 1 || stash) && (
+          <p className="mt-3 text-[12px] text-muted-foreground">
+            {stash ? "相对保存时所在的提交" : "相对第一个父提交"}
+          </p>
+        )
+      )}
+      {loadingPatch && <p className="mt-3 text-[12.5px] text-muted-foreground">正在读取 diff…</p>}
+      {truncated && (
+        <p className="mt-3 text-[12.5px] text-muted-foreground">这个提交的改动太大，只显示了前一部分文件的 diff</p>
+      )}
     </header>
   );
 }
