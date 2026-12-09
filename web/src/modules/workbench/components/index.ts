@@ -10,6 +10,7 @@ export { PathForm } from "./path-form";
 export { ProjectAvatar } from "./project-avatar";
 export { ProjectInitial } from "./project-initial";
 export { ProjectSwitcher } from "./project-switcher";
+export { ServerWaiting } from "./server-waiting";
 export { Shell } from "./shell";
 export { StatusBar } from "./status-bar";
 export { Tip } from "./tip";

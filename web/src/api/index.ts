@@ -46,7 +46,7 @@ export type { StashInfo } from "@/generated/StashInfo";
 export type { TagInfo } from "@/generated/TagInfo";
 export type { UpstreamStatus } from "@/generated/UpstreamStatus";
 export type { Worktree } from "@/generated/Worktree";
-export { ApiError } from "./client";
+export { ApiError, isUnreachable } from "./client";
 export { keys } from "./keys";
 export { queries } from "./queries";
 export type { SearchOptions } from "./search";

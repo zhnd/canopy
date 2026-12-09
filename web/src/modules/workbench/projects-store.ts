@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { api, keys, type Project } from "@/api";
+import { api, isUnreachable, keys, type Project } from "@/api";
 
 import { storage } from "@/lib/state/storage";
 
@@ -37,17 +37,32 @@ let registered: Promise<void> | null = null;
  * Query function for `keys.projects`: on first use registers the saved
  * projects with the daemon (one at a time, keeping their order), then saves
  * the daemon's list, which includes projects just added or removed.
+ *
+ * A project the server refuses (its folder is gone, it is no longer a git
+ * repository) drops out of the list. A server that cannot be reached is
+ * different: the registration is not done, so it throws and runs again on
+ * the next try. Taking the list of a server that never got the projects
+ * would save an empty list over the user's projects.
  */
 export async function loadProjects(signal?: AbortSignal): Promise<Project[]> {
   registered ??= useProjects
     .getState()
     .paths.reduce<Promise<unknown>>(
-      // a project whose folder is gone simply drops out of the list
-      (chain, path) => chain.then(() => api.addProject(path).catch(() => undefined)),
+      (chain, path) =>
+        chain.then(() =>
+          api.addProject(path).catch((e) => {
+            if (isUnreachable(e)) throw e;
+          }),
+        ),
       Promise.resolve(),
     )
     .then(() => undefined);
-  await registered;
+  try {
+    await registered;
+  } catch (e) {
+    registered = null;
+    throw e;
+  }
   const list = await api.projects(signal);
   useProjects.getState().setPaths(list.map((p) => p.path));
   return list;
@@ -62,5 +77,14 @@ export function reregisterProjects(): Promise<Project[]> {
   return loadProjects();
 }
 
-/** The project list, after the saved projects are registered with the server. */
-export const projectsQuery = queryOptions({ queryKey: keys.projects, queryFn: ({ signal }) => loadProjects(signal) });
+/**
+ * The project list, after the saved projects are registered with the
+ * server. While the server cannot be reached (it is starting or being
+ * rebuilt) it keeps trying, every 5 seconds at most; the workbench waits.
+ */
+export const projectsQuery = queryOptions({
+  queryKey: keys.projects,
+  queryFn: ({ signal }) => loadProjects(signal),
+  retry: (_, error) => isUnreachable(error),
+  retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 5_000),
+});

@@ -31,7 +31,13 @@ export function useService() {
   if (quickOpen && !quickOpenLoaded) setQuickOpenLoaded(true);
   const definition = useDefinitionStore((s) => s.name !== null);
 
-  return { worktree, projects: projects.data, onProject, quickOpenLoaded, definition };
+  // views ask the server about the worktree, which it refuses until its project is registered
+  const ready = projects.isSuccess;
+  // nothing while the first try runs (a few milliseconds); a message once it failed
+  const waiting = !ready && (projects.isError || projects.failureCount > 0);
+  const error = projects.isError ? projects.error.message : null;
+
+  return { worktree, projects: projects.data, onProject, quickOpenLoaded, definition, ready, waiting, error };
 }
 
 /** Remember each worktree's page, so a reload, a bare address or switching back lands there. */
@@ -54,7 +60,7 @@ function useDefaultWorktree() {
   const pathname = usePathname();
   const { project, worktree } = useWorktree();
   const projects = useQuery(projectsQuery);
-  const worktrees = useQuery({ ...queries.worktrees(project ?? ""), enabled: !!project });
+  const worktrees = useQuery({ ...queries.worktrees(project ?? ""), enabled: !!project && projects.isSuccess });
 
   useEffect(() => {
     const list = projects.data;

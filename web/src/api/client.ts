@@ -20,10 +20,19 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** No JSON error body: the answer came from something in front of the server (the dev proxy), not from Canopy. */
+    public unreachable = false,
   ) {
     super(message);
   }
 }
+
+/**
+ * Whether a request failed because the Canopy server could not be reached
+ * (stopped, restarting, rebuilding), as opposed to the server refusing it:
+ * a network error, or an answer without Canopy's JSON error body.
+ */
+export const isUnreachable = (e: unknown) => e instanceof TypeError || (e instanceof ApiError && e.unreachable);
 
 /** `signal` comes from TanStack Query: leaving a view aborts its requests, so
  * nothing slow keeps one of the browser's 6 connections to this host busy. */
@@ -38,11 +47,12 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (!res.ok) {
-    let msg = res.statusText;
-    try {
-      msg = (await res.json()).error ?? msg;
-    } catch {}
-    throw new ApiError(res.status, msg);
+    // the server always answers errors as {"error": "..."}
+    const error = await res
+      .json()
+      .then((body) => body?.error as string | undefined)
+      .catch(() => undefined);
+    throw new ApiError(res.status, error ?? res.statusText, error === undefined);
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }
