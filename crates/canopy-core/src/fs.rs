@@ -7,7 +7,7 @@ use std::path::Path;
 use ignore::WalkBuilder;
 use serde::Serialize;
 
-use crate::{Result, paths};
+use crate::{Error, Result, paths};
 
 /// Files larger than this are not sent to the browser.
 pub const MAX_TEXT_BYTES: u64 = 4 * 1024 * 1024;
@@ -84,6 +84,25 @@ pub fn list_dir(root: &Path, rel: &str) -> Result<Vec<DirEntry>> {
             .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
     Ok(entries)
+}
+
+/// Largest file served as is for a preview (images, PDFs).
+pub const MAX_RAW_BYTES: u64 = 50 * 1024 * 1024;
+
+/// A file's bytes, for previews; refused past [`MAX_RAW_BYTES`].
+pub fn read_raw(root: &Path, rel: &str) -> Result<Vec<u8>> {
+    let path = paths::resolve_existing(root, rel)?;
+    let meta = fs::metadata(&path)?;
+    if !meta.is_file() {
+        return Err(Error::BadRequest(format!("not a file: {rel}")));
+    }
+    if meta.len() > MAX_RAW_BYTES {
+        return Err(Error::BadRequest(format!(
+            "too large to preview: {} bytes (limit {MAX_RAW_BYTES})",
+            meta.len()
+        )));
+    }
+    Ok(fs::read(&path)?)
 }
 
 pub fn read_file(root: &Path, rel: &str) -> Result<FileContent> {

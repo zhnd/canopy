@@ -99,6 +99,11 @@ impl Canopy {
         fs::read_file(root, rel)
     }
 
+    /// A file's bytes, for previews (images, PDFs).
+    pub fn read_raw(&self, root: &Path, rel: &str) -> Result<Vec<u8>> {
+        fs::read_raw(root, rel)
+    }
+
     /// Every non-ignored path in the worktree, presorted for @pierre/trees.
     /// Cached while the worktree is watched; only creates/removes invalidate it.
     pub fn all_paths(&self, root: &Path) -> Result<Arc<pathlist::PathList>> {

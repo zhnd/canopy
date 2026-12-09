@@ -4,6 +4,8 @@
 use std::sync::Arc;
 
 use axum::extract::{Query, State};
+use axum::http::{HeaderValue, header};
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 
@@ -15,6 +17,7 @@ pub fn routes() -> Router<AppState> {
         .route("/tree", get(tree))
         .route("/paths", get(all_paths))
         .route("/file", get(file))
+        .route("/raw", get(raw))
         .route("/changes", get(changes))
         .route("/diff", get(diff))
 }
@@ -43,6 +46,47 @@ async fn file(
         })
         .await?,
     ))
+}
+
+/// A file's bytes, for the previews (`<img>`, the PDF viewer). The type
+/// comes from the extension, and only image and PDF types are served as
+/// such; anything else is a download. Never sniffed, and an SVG (which can
+/// hold scripts) is sandboxed should it be opened on its own.
+async fn raw(State(c): State<AppState>, Query(q): Query<WorktreePathQuery>) -> ApiResult<Response> {
+    let path = q.path.clone();
+    let bytes = blocking(move || {
+        let root = c.authorize(&q.worktree)?;
+        c.read_raw(&root, &q.path)
+    })
+    .await?;
+    let mime = mime_guess::from_path(&path).first_or_octet_stream();
+    let previewable =
+        mime.type_() == mime_guess::mime::IMAGE || mime.essence_str() == "application/pdf";
+    let content_type = if previewable {
+        mime.essence_str().to_string()
+    } else {
+        "application/octet-stream".into()
+    };
+    let mut res = (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff".into()),
+            // files change under agents: always revalidate
+            (header::CACHE_CONTROL, "no-cache".into()),
+        ],
+        bytes,
+    )
+        .into_response();
+    // the PDF viewer is a plugin, which a sandbox would block; nothing else needs to run
+    if mime.essence_str() != "application/pdf" {
+        res.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(
+                "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+            ),
+        );
+    }
+    Ok(res)
 }
 
 async fn all_paths(

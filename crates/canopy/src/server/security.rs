@@ -58,12 +58,36 @@ fn has_token(req: &Request, token: &str) -> bool {
     if bearer.is_some_and(|b| constant_eq(b, token)) {
         return true;
     }
+    // the page builds query strings with URLSearchParams, which percent-encodes
+    // `+ / = &` and spaces: compare the decoded value
     req.uri()
         .query()
         .into_iter()
         .flat_map(|q| q.split('&'))
         .filter_map(|kv| kv.strip_prefix("token="))
-        .any(|v| constant_eq(v, token))
+        .filter_map(form_decode)
+        .any(|v| constant_eq(&v, token))
+}
+
+/// Decode an `application/x-www-form-urlencoded` value (`+` is a space,
+/// `%XX` a byte); None when it is not valid percent-encoded UTF-8.
+fn form_decode(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'+' => out.push(b' '),
+            b'%' => {
+                let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                i += 2;
+            }
+            b => out.push(b),
+        }
+        i += 1;
+    }
+    String::from_utf8(out).ok()
 }
 
 fn constant_eq(a: &str, b: &str) -> bool {
@@ -78,4 +102,25 @@ pub fn random_token() -> String {
     let mut buf = [0u8; 18];
     getrandom::fill(&mut buf).expect("os rng");
     buf.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::form_decode;
+
+    #[test]
+    fn decodes_what_url_search_params_encodes() {
+        assert_eq!(form_decode("a%2Bb%2Fc%3D").as_deref(), Some("a+b/c="));
+        assert_eq!(form_decode("x+y").as_deref(), Some("x y"));
+        assert_eq!(form_decode("plain123").as_deref(), Some("plain123"));
+        assert_eq!(form_decode("%E4%BD%A0").as_deref(), Some("你"));
+    }
+
+    #[test]
+    fn refuses_broken_encoding() {
+        assert_eq!(form_decode("abc%"), None);
+        assert_eq!(form_decode("abc%2"), None);
+        assert_eq!(form_decode("%zz"), None);
+        assert_eq!(form_decode("%FF"), None);
+    }
 }

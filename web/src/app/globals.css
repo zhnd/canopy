@@ -192,3 +192,158 @@
     animation: none;
   }
 }
+
+/* Behind image previews: shows transparency */
+.checkerboard {
+  background-color: var(--island);
+  background-image:
+    linear-gradient(45deg, var(--muted) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--muted) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--muted) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--muted) 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+/* Rendered Markdown (files/components/markdown-preview): document type, like the welcome page */
+.md-preview {
+  @apply text-[15px] leading-[1.75] text-foreground;
+  overflow-wrap: anywhere;
+}
+.md-preview > :first-child {
+  @apply mt-0;
+}
+.md-preview :is(h1, h2, h3, h4, h5, h6) {
+  @apply mt-8 mb-3 font-heading font-bold tracking-tight;
+  line-height: 1.3;
+}
+.md-preview h1 {
+  @apply border-b pb-2 text-[28px];
+}
+.md-preview h2 {
+  @apply border-b pb-1.5 text-[22px];
+}
+.md-preview h3 {
+  @apply text-[18px];
+}
+.md-preview :is(h4, h5, h6) {
+  @apply text-[15px];
+}
+.md-preview :is(p, ul, ol, blockquote, pre, table) {
+  @apply my-4;
+}
+.md-preview ul {
+  @apply list-disc pl-6;
+}
+.md-preview ol {
+  @apply list-decimal pl-6;
+}
+.md-preview li + li,
+.md-preview li > :is(ul, ol) {
+  @apply mt-1;
+}
+.md-preview li > :is(ul, ol) {
+  @apply my-0;
+}
+.md-preview li.task-list-item {
+  @apply list-none;
+}
+.md-preview li.task-list-item input {
+  @apply mr-1.5 -ml-5 align-middle;
+}
+.md-preview a {
+  @apply text-signal underline decoration-signal/30 underline-offset-2 hover:decoration-signal;
+}
+.md-preview strong {
+  @apply font-bold;
+}
+.md-preview code {
+  @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.86em];
+}
+.md-preview pre {
+  @apply overflow-x-auto rounded-lg bg-muted px-4 py-3 text-[13px] leading-[1.6];
+}
+.md-preview pre code {
+  @apply bg-transparent p-0 text-inherit;
+}
+.md-preview blockquote {
+  @apply border-l-2 pl-4 text-muted-foreground;
+}
+.md-preview hr {
+  @apply my-8 border-border;
+}
+.md-preview img {
+  @apply inline-block max-w-full;
+}
+.md-preview table {
+  @apply block w-max max-w-full overflow-x-auto border-collapse text-[14px];
+}
+.md-preview :is(th, td) {
+  @apply border px-3 py-1.5 text-left;
+}
+.md-preview th {
+  @apply bg-muted font-bold;
+}
+.md-preview pre.md-front-matter {
+  @apply mt-0 mb-6 bg-transparent px-0 py-0 text-[12px] whitespace-pre-wrap text-muted-foreground;
+}
+/* code blocks: the source view's highlighting (@pierre/diffs File), in a muted box */
+.md-preview .md-code {
+  @apply my-4 overflow-hidden rounded-lg border py-2 text-[13px];
+}
+.md-preview .md-mermaid {
+  @apply my-4 flex justify-center overflow-x-auto;
+}
+.md-preview .md-mermaid svg {
+  @apply h-auto max-w-full;
+}
+.md-preview .md-mermaid-error {
+  @apply my-4;
+}
+/* GitHub alerts: a thin coloured rule and title, no tinted block */
+.md-preview .md-alert {
+  @apply my-4 border-l-2 pl-4;
+}
+.md-preview .md-alert > :not(.md-alert-title) {
+  @apply my-1;
+}
+.md-preview .md-alert-title {
+  @apply mb-1 text-[13px] font-bold;
+}
+.md-preview .md-alert[data-alert="note"] {
+  @apply border-signal;
+}
+.md-preview .md-alert[data-alert="note"] .md-alert-title {
+  @apply text-signal;
+}
+.md-preview .md-alert[data-alert="tip"] {
+  @apply border-git-add;
+}
+.md-preview .md-alert[data-alert="tip"] .md-alert-title {
+  @apply text-git-add;
+}
+.md-preview .md-alert[data-alert="important"] {
+  border-color: #8b5cf6;
+}
+.md-preview .md-alert[data-alert="important"] .md-alert-title {
+  color: #8b5cf6;
+}
+.md-preview .md-alert[data-alert="warning"] {
+  border-color: #d97706;
+}
+.md-preview .md-alert[data-alert="warning"] .md-alert-title {
+  color: #d97706;
+}
+.md-preview .md-alert[data-alert="caution"] {
+  @apply border-git-del;
+}
+.md-preview .md-alert[data-alert="caution"] .md-alert-title {
+  @apply text-git-del;
+}
+.md-preview .katex-display {
+  @apply my-4 overflow-x-auto overflow-y-hidden;
+}

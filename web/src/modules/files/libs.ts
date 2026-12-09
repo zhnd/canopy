@@ -15,6 +15,53 @@ export function unrenderable(c: FileContent | null): string | null {
   return `文件过大（${formatSize(c.size)}，上限 ${formatSize(c.limit)}）`;
 }
 
+/** How a file can be shown besides its source: images and PDFs as such, Markdown rendered. */
+export type PreviewKind = "image" | "svg" | "pdf" | "markdown";
+
+export function previewKind(path: string): PreviewKind | null {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  // no extension (`notes/md`), or only a leading dot (`.png`)
+  if (dot <= 0) return null;
+  const ext = name.slice(dot + 1).toLowerCase();
+  if (["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico"].includes(ext)) return "image";
+  if (ext === "svg") return "svg";
+  if (ext === "pdf") return "pdf";
+  if (ext === "md" || ext === "markdown") return "markdown";
+  return null;
+}
+
+/** Whether a preview kind is also text, with a source to switch to. */
+export const hasSource = (kind: PreviewKind) => kind === "svg" || kind === "markdown";
+
+/** `decodeURIComponent`, or the text as written when it is not valid percent-encoding (`100%.md`). */
+export function safeDecode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * A link or image path in a file, as a worktree-relative path: relative to
+ * the file's folder, or to the worktree root when it starts with `/` (as on
+ * GitHub). Null for a link that leaves the worktree or names nothing.
+ */
+export function resolveRelative(fromFile: string, target: string): string | null {
+  const clean = safeDecode(target.split(/[?#]/)[0]);
+  if (!clean) return null;
+  const parts = clean.startsWith("/") ? [] : fromFile.split("/").slice(0, -1);
+  for (const seg of clean.split("/")) {
+    if (seg === "" || seg === ".") continue;
+    if (seg === "..") {
+      if (parts.length === 0) return null;
+      parts.pop();
+    } else parts.push(seg);
+  }
+  return parts.length ? parts.join("/") : null;
+}
+
 export function tokenClickOption(path: string, onJump: (token: string, fromPath: string) => void) {
   return (props: TokenEventBase, event: MouseEvent) => {
     if (!(event.metaKey || event.ctrlKey)) return;

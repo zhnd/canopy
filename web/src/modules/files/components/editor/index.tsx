@@ -5,11 +5,13 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CodeViewer } from "../code-viewer";
 import { DiffViewer } from "../diff-viewer";
 import { EditorTabs } from "../editor-tabs";
+import { FilePreview } from "../file-preview";
 import { Welcome } from "../welcome";
-import { SEGMENT } from "./constants";
+import { MODE_LABEL, SEGMENT } from "./constants";
+import type { Mode } from "./types";
 import { useService } from "./use-service";
 
-/** The main area of the files and search views: tabs, then the open file (source or diff) or the welcome page. */
+/** The main area of the files and search views: tabs, then the open file (preview, source or diff) or the welcome page. */
 export function Editor() {
   const {
     worktree,
@@ -18,8 +20,10 @@ export function Editor() {
     oldPath,
     changes,
     changed,
-    change,
-    showDiff,
+    kind,
+    mode,
+    modes,
+    setMode,
     tabs,
     openFile,
     openDiff,
@@ -28,22 +32,21 @@ export function Editor() {
     selectLines,
   } = useService();
 
-  // a changed working file can show its source or its change against HEAD
-  const modeSwitch = change && path && (
+  // a file that previews, or a changed one, switches between what it can show
+  const modeSwitch = modes.length > 1 && (
     <ToggleGroup
       type="single"
       size="sm"
-      value={showDiff ? "diff" : "source"}
-      onValueChange={(v) => v && (v === "diff" ? openDiff(path, change.old_path) : openFile(path))}
-      aria-label="查看源码或改动"
+      value={mode}
+      onValueChange={(v) => v && setMode(v as Mode)}
+      aria-label="查看方式"
       className="ml-1.5 h-7 gap-0 rounded-lg bg-chrome-active p-0.5"
     >
-      <ToggleGroupItem value="source" className={SEGMENT}>
-        源码
-      </ToggleGroupItem>
-      <ToggleGroupItem value="diff" className={SEGMENT}>
-        改动
-      </ToggleGroupItem>
+      {modes.map((m) => (
+        <ToggleGroupItem key={m} value={m} className={SEGMENT}>
+          {MODE_LABEL[m]}
+        </ToggleGroupItem>
+      ))}
     </ToggleGroup>
   );
 
@@ -60,12 +63,20 @@ export function Editor() {
         onCloseAll={closeAll}
       />
       {path ? (
-        showDiff ? (
+        mode === "diff" ? (
           <DiffViewer
             key={`${worktree}:${path}:diff`}
             worktree={worktree}
             path={path}
             oldPath={oldPath}
+            modeSwitch={modeSwitch}
+          />
+        ) : mode === "preview" && kind ? (
+          <FilePreview
+            key={`${worktree}:${path}:preview`}
+            worktree={worktree}
+            path={path}
+            kind={kind}
             modeSwitch={modeSwitch}
           />
         ) : (

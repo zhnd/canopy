@@ -5,10 +5,17 @@ import type { FileContent } from "@/generated/FileContent";
 import type { FileDiff } from "@/generated/FileDiff";
 import type { PathList } from "@/generated/PathList";
 
-import { qs, request } from "./client";
+import { qs, request, token } from "./client";
 
 export const filesApi = {
   paths: (worktree: string, signal?: AbortSignal) => request<PathList>(`/paths?${qs({ worktree })}`, { signal }),
+  /**
+   * A file's bytes as a URL, for `<img>` and the PDF viewer (they cannot send
+   * headers, hence the token in the query). `version` changes the URL when
+   * the file changed, so the browser loads it again.
+   */
+  rawUrl: (worktree: string, path: string, version?: number) =>
+    `/api/raw?${qs({ worktree, path, v: version ? String(version) : null, token: token() })}`,
   file: (worktree: string, path: string, signal?: AbortSignal) =>
     request<FileContent>(`/file?${qs({ worktree, path })}`, { signal }),
   changes: (worktree: string, signal?: AbortSignal) => request<Change[]>(`/changes?${qs({ worktree })}`, { signal }),

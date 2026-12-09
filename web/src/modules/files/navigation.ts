@@ -8,19 +8,21 @@ import { useLocationParam, useNavigate } from "@/lib/state/location";
 
 /**
  * The files view's location: `path` (the open file), `line` (`10` or `10-20`),
- * `diff=1` (its change against HEAD), `oldPath` (its name before a rename).
+ * `diff=1` (its change against HEAD), `oldPath` (its name before a rename),
+ * `source=1` (the source of a file that previews by default: Markdown, SVG).
  */
 export function useFileParams() {
   const path = useLocationParam("path");
   const lineParam = useLocationParam("line");
   const oldPath = useLocationParam("oldPath");
   const diff = useLocationParam("diff") === "1";
+  const source = useLocationParam("source") === "1";
   const lines = useMemo(() => {
     const [a, b] = (lineParam ?? "").split("-").map(Number);
     if (!Number.isInteger(a) || a < 1) return null;
     return { start: a, end: Number.isInteger(b) && b > a ? b : a };
   }, [lineParam]);
-  return { path, lines, oldPath, diff };
+  return { path, lines, oldPath, diff, source };
 }
 
 /** A line range as the `line` parameter. */
@@ -42,7 +44,10 @@ export function useOpenFile() {
   const route = useEditorRoute();
   return useCallback(
     (path: string, line: number | null = null) =>
-      navigate({ path, line: line ? String(line) : null, oldPath: null, diff: null, ...CLOSE_DETAIL }, route),
+      navigate(
+        { path, line: line ? String(line) : null, oldPath: null, diff: null, source: null, ...CLOSE_DETAIL },
+        route,
+      ),
     [navigate, route],
   );
 }
@@ -53,7 +58,7 @@ export function useOpenDiff() {
   const route = useEditorRoute();
   return useCallback(
     (path: string, oldPath: string | null = null) =>
-      navigate({ path, oldPath, diff: "1", line: null, ...CLOSE_DETAIL }, route),
+      navigate({ path, oldPath, diff: "1", line: null, source: null, ...CLOSE_DETAIL }, route),
     [navigate, route],
   );
 }
