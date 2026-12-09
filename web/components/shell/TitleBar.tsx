@@ -5,7 +5,6 @@ import { ChevronsUpDown, FolderGit2, GitBranch, Lock, Plus, X } from "lucide-rea
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -15,9 +14,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ApiError, api, keys, type Project, type UpstreamStatus, type Worktree } from "@/lib/api";
+import { ManualPathForm, useAddProject } from "@/components/shell/AddProject";
+import { api, keys, type Project, type UpstreamStatus, type Worktree } from "@/lib/api";
 import { useConnection } from "@/lib/state/connection";
 import { loadProjects } from "@/lib/state/projects";
 import { cn } from "@/lib/utils";
@@ -97,32 +96,11 @@ function ProjectAvatar({ name }: { name: string }) {
 function ProjectSwitcher({ project, onProject }: { project: string | null; onProject: (id: string | null) => void }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [manual, setManual] = useState(false);
-  const [manualPath, setManualPath] = useState("");
   const projects = useQuery({ queryKey: keys.projects, queryFn: ({ signal }) => loadProjects(signal) });
   const current = projects.data?.find((p) => p.id === project);
-
-  const add = useMutation({
-    mutationFn: (path: string) => api.addProject(path),
-    onSuccess: (p) => {
-      qc.invalidateQueries({ queryKey: keys.projects });
-      onProject(p.id);
-      setManual(false);
-      setManualPath("");
-      setOpen(false);
-      toast.success(`已添加 ${p.name}`);
-    },
-    onError: (e) => toast.error("添加仓库失败", { description: e.message }),
-  });
-
-  // The server opens the OS folder dialog: a browser can't reveal absolute paths.
-  const pick = useMutation({
-    mutationFn: api.pickFolder,
-    onSuccess: ({ path }) => path && add.mutate(path),
-    onError: (e) => {
-      if (e instanceof ApiError && e.status === 501) setManual(true);
-      else toast.error("无法打开文件夹选择框", { description: e.message });
-    },
+  const adder = useAddProject((p) => {
+    onProject(p.id);
+    setOpen(false);
   });
 
   const remove = useMutation({
@@ -182,34 +160,14 @@ function ProjectSwitcher({ project, onProject }: { project: string | null; onPro
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup>
-              <CommandItem onSelect={() => pick.mutate()} disabled={pick.isPending || add.isPending}>
+              <CommandItem onSelect={adder.pick} disabled={adder.busy}>
                 <Plus className="size-3.5" />
-                {pick.isPending ? "在弹出的窗口中选择文件夹…" : add.isPending ? "添加中…" : "添加仓库…"}
+                {adder.label}
               </CommandItem>
             </CommandGroup>
           </CommandList>
         </Command>
-        {manual && (
-          <form
-            className="flex gap-2 border-t p-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (manualPath.trim()) add.mutate(manualPath.trim());
-            }}
-          >
-            <Input
-              autoFocus
-              value={manualPath}
-              onChange={(e) => setManualPath(e.target.value)}
-              placeholder="无法弹出选择框，请输入仓库路径"
-              className="h-8 font-mono text-xs"
-              spellCheck={false}
-            />
-            <Button type="submit" size="sm" disabled={!manualPath.trim() || add.isPending}>
-              添加
-            </Button>
-          </form>
-        )}
+        {adder.manual && <ManualPathForm onSubmit={adder.addPath} busy={adder.busy} className="border-t p-2" />}
       </PopoverContent>
     </Popover>
   );

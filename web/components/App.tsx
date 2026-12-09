@@ -20,6 +20,7 @@ import { savedPage, useSession } from "@/lib/state/session";
 import { useHydrated } from "@/lib/state/storage";
 
 import { ActivityBar } from "@/components/shell/ActivityBar";
+import { EmptyWorkspace } from "@/components/shell/EmptyWorkspace";
 import { StatusBar } from "@/components/shell/StatusBar";
 import { TitleBar } from "@/components/shell/TitleBar";
 import { EditorTabs } from "@/components/shell/EditorTabs";
@@ -541,9 +542,9 @@ function Workbench() {
             </ResizablePanelGroup>
           </>
         ) : (
-          <div className="flex min-h-0 flex-1 pb-0 pl-2.5">
-            <section className={ISLAND}>
-              <NoWorkspace hasProjects={(projects.data?.length ?? 0) > 0} loading={!projects.data} />
+          <div className="flex min-h-0 flex-1 pl-2.5">
+            <section className={cn(ISLAND, "flex-1")}>
+              <EmptyWorkspace projects={projects.data} onProject={(project) => goTo({ project })} />
             </section>
           </div>
         )}
@@ -797,20 +798,3 @@ function WelcomeRow({ path, onClick, children }: { path: string; onClick: () => 
   );
 }
 
-function NoWorkspace({ hasProjects, loading }: { hasProjects: boolean; loading: boolean }) {
-  if (loading) return <div className="flex-1" />;
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <article className="mx-auto max-w-[36rem] px-10 pt-[16vh]">
-        <h1 className="font-heading text-[34px] leading-tight font-bold">
-          {hasProjects ? "选一个工作区" : "从一个仓库开始"}
-        </h1>
-        <p className="mt-6 text-[16px] leading-[1.8] text-foreground/80">
-          {hasProjects
-            ? "在顶栏切换项目和工作区。每个 git worktree 都可以单独打开，各自显示 agent 的改动。"
-            : "点顶栏左侧的「添加仓库」，选一个 git 仓库的文件夹。Canopy 只读不写：代码交给 agent 改，你在这里看。"}
-        </p>
-      </article>
-    </div>
-  );
-}
