@@ -43,7 +43,7 @@ Inspired by WebStorm's New UI (islands), modern VS Code (tabs, breadcrumbs, one 
   - The window background is a grey canvas (`--canvas`); the navigation panel and the main area are rounded "islands" (`--island`) floating on it; the resize handle between them is shadcn's `ResizableHandle` with its line made transparent, so only the gap shows.
   - The top bar, the activity bar on the left and the status bar sit directly on the canvas, without borders.
   - In the Files view the main area is the editor: tabs (kept per worktree in IndexedDB), then the path breadcrumb, then the code. The Changes and Git views own the main area themselves (see below).
-- **Type**: iA Writer Quattro for the UI, iA Writer Mono for code, iA Writer Duo for headings. All three are SIL OFL 1.1, bundled as is in `web/app/fonts` (license included) and loaded with `next/font/local`, so no network is needed. Code lines are 22px high with generous side padding.
+- **Type**: iA Writer Quattro for the UI, iA Writer Mono for code, iA Writer Duo for headings. All three are SIL OFL 1.1, bundled as is in `web/src/app/fonts` (license included; the Next.js docs' place for local fonts) and loaded with `next/font/local`, so no network is needed. Code lines are 22px high with generous side padding.
 - **Welcome page**: typography instead of cards. The project name as the title, a sentence on the worktree's state, then changes, recent files and shortcuts, left-aligned like a document.
 - **Color**: neutral greys with Pierre's `#009fff` as the accent, Pierre's semantic colors for git status. Light mode: islands `#fff`, canvas `#efeff1`; dark mode: islands `#0a0a0a` (matching pierre-dark's code area), canvas `#141415`. State is shown with small marks only: letters, dots, the 2px line on top of a tab.
 - **Components**: shadcn/ui (Radix flavor) in `web/src/components/ui`, used as installed; the app's own in `web/src/modules` (see Front-end structure).
@@ -135,7 +135,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 
 **Diffs are computed in the browser.** The server returns both sides (HEAD and the working tree); `@pierre/diffs` computes the diff and highlights it in workers.
 
-**Front-end structure.** Everything is under `web/src`. `app` holds only routes; the code lives outside it (the Next.js docs' "store project files outside of `app`"), split into modules by feature. The conventions follow [lumo](https://github.com/zhnd/lumo), a similar Rust daemon with a Next.js static UI.
+**Front-end structure.** Everything is under `web/src`. `app` holds the routes, plus what the root layout loads (`globals.css`, the local fonts in `fonts/`); the code lives outside it (the Next.js docs' "store project files outside of `app`"), split into modules by feature. The conventions follow [lumo](https://github.com/zhnd/lumo), a similar Rust daemon with a Next.js static UI.
 
 ```
 web/src/app/(workbench)/    layout.tsx → the workbench; page.tsx (/), changes/, search/, git/ → each module
