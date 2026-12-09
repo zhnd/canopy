@@ -15,8 +15,14 @@ pub enum Picked {
 
 pub fn pick_folder(prompt: &str) -> Picked {
     if cfg!(target_os = "macos") {
+        // The dialog must come to the front, over the browser. AppleScript's
+        // own `activate` turns osascript into a foreground app and takes ~2s;
+        // asking AppKit directly takes ~0.3s and needs no Automation permission
+        // (telling another app, such as SystemUIServer, would).
         let script = format!(
-            "activate\nPOSIX path of (choose folder with prompt \"{}\")",
+            "use framework \"AppKit\"\nuse scripting additions\n\
+             current application's NSApplication's sharedApplication()'s activateIgnoringOtherApps:true\n\
+             POSIX path of (choose folder with prompt \"{}\")",
             prompt.replace('"', "'")
         );
         return run(
