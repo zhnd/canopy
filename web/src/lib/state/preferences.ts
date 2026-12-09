@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 
-import { indexedDbStorage } from "./storage";
+import { sharedStorage } from "./storage";
 
 /** Display preferences, the same in every worktree. */
 export type Preferences = {
@@ -25,19 +25,8 @@ type PreferencesStore = Preferences & {
   toggleRepoSection: (section: string) => void;
 };
 
-/**
- * Settings apply to every window (like VS Code's): after a window saves
- * them it tells the others, which re-read the record. Only this store is
- * shared this way; the rest is per window.
- */
-const channel = new BroadcastChannel("canopy-preferences");
-const storage = createJSONStorage(() => ({
-  ...indexedDbStorage,
-  setItem: async (name, value) => {
-    await indexedDbStorage.setItem(name, value);
-    channel.postMessage(name);
-  },
-}));
+/** Settings apply to every window (like VS Code's). */
+const shared = sharedStorage("preferences");
 
 export const usePreferences = create<PreferencesStore>()(
   persist(
@@ -61,11 +50,11 @@ export const usePreferences = create<PreferencesStore>()(
             : [...s.repoSections, section],
         })),
     }),
-    { name: "preferences", version: 1, storage },
+    { name: "preferences", version: 1, storage: shared.storage },
   ),
 );
 
-channel.onmessage = () => void usePreferences.persist.rehydrate();
+shared.listen(usePreferences);
 
 /** Storage for react-resizable-panels' `useDefaultLayout`: layouts kept with the preferences. */
 export const layoutStorage = {

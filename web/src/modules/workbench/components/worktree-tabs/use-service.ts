@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { queries } from "@/api";
 
 import { useGoTo } from "../../navigation";
-import { useSession } from "../../session-store";
 import { useWorktree } from "../../worktree";
+import { useWorktreeTabs } from "../../worktree-tabs-store";
 import type { WorktreeTabsProps } from "./types";
 
 const NONE: string[] = [];
@@ -13,14 +13,22 @@ const NONE: string[] = [];
 export function useService({ project }: WorktreeTabsProps) {
   const { wt } = useWorktree();
   const goTo = useGoTo();
-  const open = useSession((s) => s.openWts[project] ?? NONE);
-  const close = useSession((s) => s.close);
+  const open = useWorktreeTabs((s) => s.open[project] ?? NONE);
+  const add = useWorktreeTabs((s) => s.add);
+  const close = useWorktreeTabs((s) => s.close);
   // the worktree switcher refetches this list: agents add and remove worktrees out of band
   const worktrees = useQuery(queries.worktrees(project));
   const changeCount = useQuery({ ...queries.changes(wt ?? ""), enabled: !!wt }).data?.length ?? 0;
 
   const byPath = new Map(worktrees.data?.filter((w) => !w.bare).map((w) => [w.path, w]));
-  const tabs = worktrees.data ? open.flatMap((path) => byPath.get(path) ?? []) : [];
+  // the shown worktree always has a tab, even just after another window closed it
+  const paths = wt && !open.includes(wt) ? [...open, wt] : open;
+  const tabs = worktrees.data ? paths.flatMap((path) => byPath.get(path) ?? []) : [];
+
+  // showing a worktree opens its tab
+  useEffect(() => {
+    if (wt) add(project, wt);
+  }, [wt, add, project]);
 
   // a worktree removed outside Canopy loses its tab
   const gone = worktrees.data ? open.filter((path) => !byPath.has(path)) : NONE;
@@ -29,8 +37,8 @@ export function useService({ project }: WorktreeTabsProps) {
   }, [gone, close, project]);
 
   /** Close tabs; when the open one goes, show its right neighbour, else the left. */
-  const closeTabs = (paths: string[], keep = false) => {
-    const closing = (path: string) => paths.includes(path) !== keep;
+  const closeTabs = (targets: string[], keep = false) => {
+    const closing = (path: string) => targets.includes(path) !== keep;
     const remaining = tabs.filter((t) => !closing(t.path));
     if (remaining.length === 0) return;
     if (wt && closing(wt)) {
@@ -38,7 +46,7 @@ export function useService({ project }: WorktreeTabsProps) {
       const next = tabs.slice(i + 1).find((t) => !closing(t.path)) ?? remaining[remaining.length - 1];
       goTo({ project, wt: next.path });
     }
-    close(project, paths, keep);
+    close(project, targets, keep);
   };
 
   return {

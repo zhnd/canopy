@@ -9,6 +9,7 @@ import { useSearchStore } from "@/modules/search/search-store";
 
 import { useProjects } from "./projects-store";
 import { useSession } from "./session-store";
+import { useWorktreeTabs } from "./worktree-tabs-store";
 
 export function useService() {
   const [client] = useState(
@@ -32,6 +33,7 @@ export function useService() {
   const editor = useHydrated(useEditorStore);
   const gitView = useHydrated(useGitViewStore);
   const search = useHydrated(useSearchStore);
-  const hydrated = !!(preferences && projects && session && editor && gitView && search);
+  const worktreeTabs = useHydrated(useWorktreeTabs);
+  const hydrated = !!(preferences && projects && session && editor && gitView && search && worktreeTabs);
   return { client, hydrated };
 }

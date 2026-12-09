@@ -65,7 +65,7 @@ Never import another module's component internals (`use-service.ts`, `libs.ts`, 
 - persist's `set` writes storage on every call: actions check with `get()` first and call `set` only when something changed.
 - The component that shows a piece of state subscribes to it with a selector; do not collect state in the workbench and pass it down. During render, get actions with `useXxx((s) => s.action)`; use `useXxx.getState()` only inside event handlers.
 - With the React Compiler on, a hook that reads module-level data must return it from `useSyncExternalStore`'s snapshot; data read beside the call is memoized and never updates (the status bar's "recent change" once never appeared).
-- Only `preferences` is synced between windows; the other stores are "what this window is looking at".
+- `preferences` and `worktree-tabs` are shared by every window (`sharedStorage` in `lib/state/storage.ts`: a write tells the other windows, which re-read the record); the other stores are "what this window is looking at". Anything the user expects to change everywhere at once must use `sharedStorage`: persist writes the whole record, so a window holding a stale copy undoes another window's change on its next write.
 
 ## Components
 

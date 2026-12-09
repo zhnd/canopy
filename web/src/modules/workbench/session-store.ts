@@ -10,12 +10,8 @@ type SessionStore = {
   lastWtByProject: Record<string, string>;
   /** URL (route and query) of the page last shown in each worktree. */
   pages: ByWorktree<{ url: string | null }>;
-  /** Worktrees open as title bar tabs, per project id, in tab order. */
-  openWts: Record<string, string[]>;
-  /** Record the page now shown in a worktree; showing one opens its tab. */
+  /** Record the page now shown in a worktree. */
   remember: (project: string | null, wt: string, url: string) => void;
-  /** Close tabs: `keep` true closes every tab but these. */
-  close: (project: string, wts: string[], keep?: boolean) => void;
 };
 
 /**
@@ -29,22 +25,14 @@ export const useSession = create<SessionStore>()(
       lastWt: null,
       lastWtByProject: {},
       pages: {},
-      openWts: {},
       // every `set` is a storage write: only call it when something changed
       remember: (project, wt, url) => {
         const s = get();
         const pages = patchWorktree(s.pages, wt, { url: null }, { url }) ?? s.pages;
         const byProject =
           project && s.lastWtByProject[project] !== wt ? { ...s.lastWtByProject, [project]: wt } : s.lastWtByProject;
-        const tabs = project ? (s.openWts[project] ?? []) : [];
-        const openWts = project && !tabs.includes(wt) ? { ...s.openWts, [project]: [...tabs, wt] } : s.openWts;
-        if (pages !== s.pages || byProject !== s.lastWtByProject || s.lastWt !== wt || openWts !== s.openWts)
-          set({ pages, lastWt: wt, lastWtByProject: byProject, openWts });
-      },
-      close: (project, wts, keep = false) => {
-        const tabs = get().openWts[project] ?? [];
-        const next = tabs.filter((t) => wts.includes(t) === keep);
-        if (next.length !== tabs.length) set({ openWts: { ...get().openWts, [project]: next } });
+        if (pages !== s.pages || byProject !== s.lastWtByProject || s.lastWt !== wt)
+          set({ pages, lastWt: wt, lastWtByProject: byProject });
       },
     }),
     {

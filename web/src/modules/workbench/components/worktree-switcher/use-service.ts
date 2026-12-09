@@ -3,7 +3,7 @@ import { useState } from "react";
 
 import { queries } from "@/api";
 
-import { useSession } from "../../session-store";
+import { useWorktreeTabs } from "../../worktree-tabs-store";
 
 import type { WorktreeSwitcherProps } from "./types";
 
@@ -12,7 +12,7 @@ export function useService({ project, onWorktree }: WorktreeSwitcherProps) {
   // agents add / remove worktrees out of band
   const worktrees = useQuery({ ...queries.worktrees(project), refetchInterval: 10_000 });
   const list = worktrees.data?.filter((w) => !w.bare) ?? [];
-  const openTabs = useSession((s) => s.openWts[project]);
+  const openTabs = useWorktreeTabs((s) => s.open[project]);
   const isOpen = (path: string) => openTabs?.includes(path) ?? false;
   const select = (path: string) => {
     onWorktree(path);

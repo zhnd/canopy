@@ -30,6 +30,29 @@ export const storage = createJSONStorage(() => indexedDbStorage);
 type PersistedStore<T> = Mutate<StoreApi<T>, [["zustand/persist", unknown]]>;
 
 /**
+ * Storage for a store shared by every window: after a window saves the
+ * record it tells the others, which re-read it. Without this each window
+ * keeps the copy it loaded, and its next write (persist writes the whole
+ * record) undoes what another window saved meanwhile. Call `listen` with
+ * the store once it is created.
+ */
+export function sharedStorage(name: string) {
+  const channel = new BroadcastChannel(`canopy-${name}`);
+  return {
+    storage: createJSONStorage(() => ({
+      ...indexedDbStorage,
+      setItem: async (key: string, value: string) => {
+        await indexedDbStorage.setItem(key, value);
+        channel.postMessage(key);
+      },
+    })),
+    listen: <T>(store: PersistedStore<T>) => {
+      channel.onmessage = () => void store.persist.rehydrate();
+    },
+  };
+}
+
+/**
  * Whether a store has loaded its record the first time (the zustand docs'
  * `useHydration`). IndexedDB is asynchronous, so a store is not hydrated at
  * the first render. Later re-reads (settings changed in another window) must
