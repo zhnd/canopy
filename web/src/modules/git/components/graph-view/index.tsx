@@ -46,7 +46,7 @@ export function GraphView() {
           <SelectTrigger size="sm" className="h-7 w-auto gap-1 border-0 bg-transparent px-2 text-[12.5px] shadow-none">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent position="popper" align="start">
             <SelectItem value="current">当前分支</SelectItem>
             <SelectItem value="local">本地分支</SelectItem>
             <SelectItem value="all">全部分支</SelectItem>

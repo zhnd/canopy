@@ -30,7 +30,7 @@ export function TitleBar() {
           )}
         </>
       )}
-      <div className="flex-1" />
+      <div className="title-bar-spacer flex-1" />
       <ConnectionWarning />
     </header>
   );

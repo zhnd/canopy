@@ -29,8 +29,9 @@ pub async fn serve(uri: Uri, headers: HeaderMap) -> Response {
             return respond(name, file, &headers);
         }
     }
-    // Hashed build assets never fall back: a miss is a real 404.
-    if path.starts_with("_next/") {
+    // Hashed build assets and file-like paths (favicon.ico, icons/*, missing
+    // route .txt payloads) never fall back to the HTML shell.
+    if should_not_fallback(path) {
         return StatusCode::NOT_FOUND.into_response();
     }
     // Client-side routes fall back to the shell.
@@ -42,6 +43,15 @@ pub async fn serve(uri: Uri, headers: HeaderMap) -> Response {
         )
         .into_response(),
     }
+}
+
+/// Any path whose last segment has a dot counts as a file. This holds because
+/// routes keep the project and worktree in the query string: a route that put
+/// a file path in the URL path (say `/files/src/main.rs`) would get a 404 on
+/// reload, and this rule would have to change.
+fn should_not_fallback(path: &str) -> bool {
+    let last = path.rsplit('/').next().unwrap_or("");
+    path.starts_with("_next/") || path.starts_with("icons/") || last.contains('.')
 }
 
 fn respond(name: &str, file: rust_embed::EmbeddedFile, req: &HeaderMap) -> Response {
@@ -75,4 +85,30 @@ fn respond(name: &str, file: rust_embed::EmbeddedFile, req: &HeaderMap) -> Respo
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_static_assets_do_not_fallback() {
+        assert!(should_not_fallback("_next/static/chunks/missing.js"));
+        assert!(should_not_fallback("favicon.ico"));
+        assert!(should_not_fallback("icons/missing.png"));
+        assert!(should_not_fallback("icons/missing"));
+        assert!(should_not_fallback("manifest.webmanifest"));
+        assert!(should_not_fallback("git.txt"));
+
+        assert!(!should_not_fallback(""));
+        assert!(!should_not_fallback("git"));
+        assert!(!should_not_fallback("changes"));
+        assert!(!should_not_fallback("search"));
+    }
+
+    #[tokio::test]
+    async fn missing_favicon_returns_404() {
+        let res = serve(Uri::from_static("/favicon.ico"), HeaderMap::new()).await;
+        assert_eq!(res.status(), StatusCode::NOT_FOUND);
+    }
 }

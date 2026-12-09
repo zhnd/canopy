@@ -382,15 +382,20 @@
   }
   .title-bar {
     /* as tall as the system's title bar area, so its content lines up with the window buttons */
-    height: max(env(titlebar-area-height, 0px), 2.25rem);
+    height: max(env(titlebar-area-height, 0px), 36px);
     padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
     padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem);
     -webkit-app-region: drag;
     app-region: drag;
   }
-  .title-bar :is(button, a, input, [role="tab"], [title]),
+  /* Keep a drag handle on the right even when worktree tabs fill the bar */
+  .title-bar-spacer {
+    min-width: 1.5rem;
+  }
+  .title-bar :is(button, a, input, [role="tab"], [title], [data-slot="tooltip-trigger"]),
   [data-slot="dialog-overlay"],
   [data-slot="dialog-content"],
+  [data-slot="select-content"],
   [data-radix-popper-content-wrapper] {
     -webkit-app-region: no-drag;
     app-region: no-drag;

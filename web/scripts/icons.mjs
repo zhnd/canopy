@@ -5,6 +5,8 @@
 // - maskable.svg: full bleed, for platforms that crop to their own shape
 //   (manifest "maskable") and for the Apple touch icon.
 
+import { mkdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
@@ -20,10 +22,12 @@ const outputs = [
 ];
 
 for (const [source, size, target] of outputs) {
+  const out = join(web, target);
+  await mkdir(dirname(out), { recursive: true });
   // rasterize at 4x the target size (the sources are 512 units wide), then scale down
-  await sharp(`${web}/${source}`, { density: (72 * size * 4) / 512 })
+  await sharp(join(web, source), { density: (72 * size * 4) / 512 })
     .resize(size, size)
     .png({ compressionLevel: 9 })
-    .toFile(`${web}/${target}`);
+    .toFile(out);
   console.log(`${target} (${size}px)`);
 }
