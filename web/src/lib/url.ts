@@ -10,7 +10,7 @@ export type QueryChanges = Record<string, string | null | undefined>;
  * The current URL with some query parameters changed, optionally on another
  * route: the Next.js docs' `createQueryString` pattern (useSearchParams), for
  * `<Link href>`, `router.push` and `router.replace`. Parameters not named
- * (the project `p`, the worktree `wt`, ...) are kept.
+ * (the project `project`, the worktree `worktree`, ...) are kept.
  */
 export function useUrl() {
   const pathname = usePathname();

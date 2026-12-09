@@ -12,11 +12,11 @@ import { reregisterProjects } from "./projects-store";
  * queries an event can affect. Only *active* queries refetch, so a change to a
  * file you are not looking at costs one small `changes` request.
  */
-export function useWorktreeEvents(wt: string | null) {
+export function useWorktreeEvents(worktree: string | null) {
   const qc = useQueryClient();
 
   useEffect(() => {
-    if (!wt) return;
+    if (!worktree) return;
     const { setLive } = useConnection.getState();
     setLive(true);
     let es: EventSource;
@@ -25,7 +25,7 @@ export function useWorktreeEvents(wt: string | null) {
 
     const invalidateAll = () => {
       for (const k of ["paths", "file", "changes", "diff", "search"]) {
-        qc.invalidateQueries({ queryKey: [k, wt] });
+        qc.invalidateQueries({ queryKey: [k, worktree] });
       }
     };
 
@@ -34,7 +34,7 @@ export function useWorktreeEvents(wt: string | null) {
     let connected = false;
 
     const connect = () => {
-      es = new EventSource(api.eventsUrl(wt));
+      es = new EventSource(api.eventsUrl(worktree));
       es.onerror = () => {
         setLive(false);
         // The browser retries a dropped stream but not a refused one: the
@@ -53,30 +53,30 @@ export function useWorktreeEvents(wt: string | null) {
 
         if (ev.scope === "git") {
           // commit / add / checkout: status and HEAD-side of diffs move
-          qc.invalidateQueries({ queryKey: keys.changes(wt) });
-          qc.invalidateQueries({ queryKey: ["diff", wt] });
+          qc.invalidateQueries({ queryKey: keys.changes(worktree) });
+          qc.invalidateQueries({ queryKey: ["diff", worktree] });
           // new commits / moved refs
-          qc.invalidateQueries({ queryKey: ["log", wt] });
-          qc.invalidateQueries({ queryKey: ["compare", wt] });
-          qc.invalidateQueries({ queryKey: ["repo", wt] }); // ahead / behind upstream
+          qc.invalidateQueries({ queryKey: ["log", worktree] });
+          qc.invalidateQueries({ queryKey: ["compare", worktree] });
+          qc.invalidateQueries({ queryKey: ["repo", worktree] }); // ahead / behind upstream
           for (const k of ["branches", "remoteBranches", "tags", "stashes", "contributors"]) {
-            qc.invalidateQueries({ queryKey: [k, wt] });
+            qc.invalidateQueries({ queryKey: [k, worktree] });
           }
-          qc.invalidateQueries({ queryKey: ["lineHistory", wt] });
-          qc.invalidateQueries({ queryKey: ["fileHistory", wt] });
-          qc.invalidateQueries({ queryKey: ["blame", wt] });
+          qc.invalidateQueries({ queryKey: ["lineHistory", worktree] });
+          qc.invalidateQueries({ queryKey: ["fileHistory", worktree] });
+          qc.invalidateQueries({ queryKey: ["blame", worktree] });
           return;
         }
 
-        recordTouches(wt, ev.paths);
-        qc.invalidateQueries({ queryKey: ["compare", wt] }); // worktree side of a compare moved
-        qc.invalidateQueries({ queryKey: keys.changes(wt) });
-        qc.invalidateQueries({ queryKey: keys.paths(wt) }); // server-cached unless files appeared/vanished
-        qc.invalidateQueries({ queryKey: ["search", wt] });
+        recordTouches(worktree, ev.paths);
+        qc.invalidateQueries({ queryKey: ["compare", worktree] }); // worktree side of a compare moved
+        qc.invalidateQueries({ queryKey: keys.changes(worktree) });
+        qc.invalidateQueries({ queryKey: keys.paths(worktree) }); // server-cached unless files appeared/vanished
+        qc.invalidateQueries({ queryKey: ["search", worktree] });
         for (const p of ev.paths) {
-          qc.invalidateQueries({ queryKey: keys.file(wt, p) });
-          qc.invalidateQueries({ queryKey: keys.diff(wt, p) });
-          qc.invalidateQueries({ queryKey: keys.blame(wt, p) });
+          qc.invalidateQueries({ queryKey: keys.file(worktree, p) });
+          qc.invalidateQueries({ queryKey: keys.diff(worktree, p) });
+          qc.invalidateQueries({ queryKey: keys.blame(worktree, p) });
         }
       });
 
@@ -95,5 +95,5 @@ export function useWorktreeEvents(wt: string | null) {
       es.close();
       setLive(true);
     };
-  }, [wt, qc]);
+  }, [worktree, qc]);
 }

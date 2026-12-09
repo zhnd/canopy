@@ -6,10 +6,10 @@ import { api, keys, type LogFilter, type LogScope } from "@/api";
 import { layoutPages, REF_COLOR, REMOTE_REF_COLOR } from "./graph";
 
 /** Log pages for a scope + filter, laid out as graph rows. */
-export function useGraphRows(wt: string, scope: LogScope, filter: LogFilter) {
+export function useGraphRows(worktree: string, scope: LogScope, filter: LogFilter) {
   const q = useInfiniteQuery({
-    queryKey: keys.log(wt, scope, filter),
-    queryFn: ({ pageParam, signal }) => api.log(wt, scope, pageParam, filter, signal),
+    queryKey: keys.log(worktree, scope, filter),
+    queryFn: ({ pageParam, signal }) => api.log(worktree, scope, pageParam, filter, signal),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.more ? all.reduce((n, p) => n + p.commits.length, 0) : undefined),
   });

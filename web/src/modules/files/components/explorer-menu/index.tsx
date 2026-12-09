@@ -9,10 +9,10 @@ import { clean, copy } from "./libs";
 import type { Props } from "./types";
 
 /** Right-click menu, mirroring VS Code's explorer context menu. */
-export function ExplorerMenu({ item, ctx, wt, changed, actions }: Props) {
+export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
   const path = clean(item.path);
   const isDir = item.kind === "directory";
-  const abs = `${wt}/${path}`;
+  const abs = `${worktree}/${path}`;
   const run = (fn: () => void) => () => {
     ctx.close({ restoreFocus: false });
     fn();
@@ -36,7 +36,7 @@ export function ExplorerMenu({ item, ctx, wt, changed, actions }: Props) {
       <MenuSep />
       <MenuItem
         onSelect={run(() => {
-          api.reveal(wt, path).catch((e) => toast.error("无法在 Finder 中显示", { description: e.message }));
+          api.reveal(worktree, path).catch((e) => toast.error("无法在 Finder 中显示", { description: e.message }));
         })}
       >
         在 Finder 中显示

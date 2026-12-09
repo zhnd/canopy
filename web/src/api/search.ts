@@ -14,10 +14,10 @@ export type SearchOptions = {
 };
 
 export const searchApi = {
-  search: (wt: string, q: string, o: SearchOptions, signal?: AbortSignal) =>
+  search: (worktree: string, q: string, o: SearchOptions, signal?: AbortSignal) =>
     request<SearchResult>(
       `/search?${qs({
-        wt,
+        worktree,
         q,
         regex: String(o.regex),
         case_sensitive: String(o.case_sensitive),

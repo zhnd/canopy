@@ -13,11 +13,14 @@ export function useGoTo() {
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
-    (target: { project: string; wt?: string } | null) => {
+    (target: { project: string; worktree?: string } | null) => {
       if (!target) return router.push("/", { scroll: false });
-      const saved = savedPage(target.wt ? { wt: target.wt } : { project: target.project });
+      const saved = savedPage(target.worktree ? { worktree: target.worktree } : { project: target.project });
       if (saved) return router.push(saved, { scroll: false });
-      const params = new URLSearchParams({ p: target.project, ...(target.wt ? { wt: target.wt } : {}) });
+      const params = new URLSearchParams({
+        project: target.project,
+        ...(target.worktree ? { worktree: target.worktree } : {}),
+      });
       router.push(`${pathname}?${params}`, { scroll: false });
     },
     [router, pathname],

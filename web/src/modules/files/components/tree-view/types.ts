@@ -3,7 +3,7 @@ import type { Change, PathList } from "@/api";
 import type { ExplorerActions } from "../file-tree-pane/types";
 
 export type Props = {
-  wt: string;
+  worktree: string;
   list: PathList;
   changes: Change[] | undefined;
   selected: string | null;

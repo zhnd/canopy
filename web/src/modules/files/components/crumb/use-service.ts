@@ -6,8 +6,8 @@ import { queries } from "@/api";
 import type { Props } from "./types";
 
 /** Children of a folder from the worktree path list, tree order, folders first. */
-function useFolderChildren(wt: string, dir: string, enabled: boolean) {
-  const paths = useQuery({ ...queries.paths(wt), enabled });
+function useFolderChildren(worktree: string, dir: string, enabled: boolean) {
+  const paths = useQuery({ ...queries.paths(worktree), enabled });
   return useMemo(() => {
     if (!enabled || !paths.data) return null;
     const prefix = dir ? `${dir}/` : "";
@@ -24,8 +24,8 @@ function useFolderChildren(wt: string, dir: string, enabled: boolean) {
   }, [paths.data, dir, enabled]);
 }
 
-export function useService({ wt, dir }: Props) {
+export function useService({ worktree, dir }: Props) {
   const [open, setOpen] = useState(false);
-  const children = useFolderChildren(wt, dir, open);
+  const children = useFolderChildren(worktree, dir, open);
   return { open, setOpen, children };
 }

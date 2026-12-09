@@ -7,8 +7,12 @@ import { useService } from "./use-service";
 
 /** Route `/git`: repository and file history beside the commit graph or a branch compare. */
 export function Git() {
-  const { wt, main } = useService();
+  const { worktree, main } = useService();
   return (
-    <Panels side={<GitPane />} main={main === "compare" ? <CompareView /> : <GraphView key={wt} />} mainLabel="Git" />
+    <Panels
+      side={<GitPane />}
+      main={main === "compare" ? <CompareView /> : <GraphView key={worktree} />}
+      mainLabel="Git"
+    />
   );
 }

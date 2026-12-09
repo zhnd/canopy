@@ -12,7 +12,7 @@ import { useService } from "./use-service";
 /** The main area of the files and search views: tabs, then the open file (source or diff) or the welcome page. */
 export function Editor() {
   const {
-    wt,
+    worktree,
     path,
     lines,
     oldPath,
@@ -61,11 +61,17 @@ export function Editor() {
       />
       {path ? (
         showDiff ? (
-          <DiffViewer key={`${wt}:${path}:diff`} wt={wt} path={path} oldPath={oldPath} modeSwitch={modeSwitch} />
+          <DiffViewer
+            key={`${worktree}:${path}:diff`}
+            worktree={worktree}
+            path={path}
+            oldPath={oldPath}
+            modeSwitch={modeSwitch}
+          />
         ) : (
           <CodeViewer
-            key={`${wt}:${path}`}
-            wt={wt}
+            key={`${worktree}:${path}`}
+            worktree={worktree}
             path={path}
             lines={lines}
             modeSwitch={modeSwitch}

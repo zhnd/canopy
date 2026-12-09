@@ -1,1 +1,1 @@
-export type QueryInputProps = { wt: string };
+export type QueryInputProps = { worktree: string };

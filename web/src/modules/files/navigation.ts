@@ -8,13 +8,13 @@ import { useUrl } from "@/lib/url";
 
 /**
  * The files view's URL: `path` (the open file), `line` (`10` or `10-20`),
- * `diff=1` (its change against HEAD), `old` (its name before a rename).
+ * `diff=1` (its change against HEAD), `oldPath` (its name before a rename).
  */
 export function useFileParams() {
   const params = useSearchParams();
   const path = params.get("path");
   const lineParam = params.get("line");
-  const oldPath = params.get("old");
+  const oldPath = params.get("oldPath");
   const diff = params.get("diff") === "1";
   const lines = useMemo(() => {
     const [a, b] = (lineParam ?? "").split("-").map(Number);
@@ -29,7 +29,7 @@ export const lineParam = (r: { start: number; end: number } | null) =>
   r ? (r.end > r.start ? `${r.start}-${r.end}` : String(r.start)) : null;
 
 /** What a file opening clears: the dialog and the other side of a diff. */
-const CLOSE_DETAIL = { commit: null, cpath: null, rev: null };
+const CLOSE_DETAIL = { commit: null, detailPath: null, revision: null };
 
 /** Where a file opens: the search view keeps its results beside the editor; anywhere else, the explorer. */
 function useEditorRoute() {
@@ -44,7 +44,7 @@ export function useOpenFile() {
   const route = useEditorRoute();
   return useCallback(
     (path: string, line: number | null = null) =>
-      router.push(url({ path, line: line ? String(line) : null, old: null, diff: null, ...CLOSE_DETAIL }, route), {
+      router.push(url({ path, line: line ? String(line) : null, oldPath: null, diff: null, ...CLOSE_DETAIL }, route), {
         scroll: false,
       }),
     [router, url, route],
@@ -58,7 +58,7 @@ export function useOpenDiff() {
   const route = useEditorRoute();
   return useCallback(
     (path: string, oldPath: string | null = null) =>
-      router.push(url({ path, old: oldPath, diff: "1", line: null, ...CLOSE_DETAIL }, route), { scroll: false }),
+      router.push(url({ path, oldPath: oldPath, diff: "1", line: null, ...CLOSE_DETAIL }, route), { scroll: false }),
     [router, url, route],
   );
 }

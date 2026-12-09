@@ -15,7 +15,7 @@ import { useService } from "./use-service";
  * Middle-click closes; the last tab cannot be closed.
  */
 export function WorktreeTabs(props: WorktreeTabsProps) {
-  const { tabs, wt, changeCount, select, closeTab, closeOthers } = useService(props);
+  const { tabs, worktree, changeCount, select, closeTab, closeOthers } = useService(props);
   const closable = tabs.length > 1;
 
   return (
@@ -26,7 +26,7 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
     >
       {tabs.map((w) => {
         const label = worktreeLabel(w);
-        const isActive = w.path === wt;
+        const isActive = w.path === worktree;
         return (
           <ContextMenu key={w.path}>
             <ContextMenuTrigger asChild>

@@ -18,14 +18,14 @@ export type { DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
 
 export function DiffViewer(props: Props) {
-  const { path, wt, banner, modeSwitch } = props;
+  const { path, worktree, banner, modeSwitch } = props;
   const { handle, setScroller, goToDefinition, style, setStyle, wrap, q, items, reason, stops, stats, at, go } =
     useService(props);
 
   return (
     <>
       {banner}
-      <ViewerHeader wt={wt} path={path} hideBlame modeSwitch={modeSwitch}>
+      <ViewerHeader worktree={worktree} path={path} hideBlame modeSwitch={modeSwitch}>
         {stats && (
           <span className="flex items-center gap-2 font-mono text-[11.5px] tabular-nums">
             {stats.created && <span className="font-sans text-muted-foreground">新文件</span>}

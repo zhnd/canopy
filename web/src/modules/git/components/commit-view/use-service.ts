@@ -12,7 +12,7 @@ import { useFindShortcut, type ViewerHandle } from "@/modules/files/viewer";
 import { useCloseDetail, useOpenCommit } from "../../navigation";
 import type { Props } from "./types";
 
-export function useService({ wt, sha, focusPath }: Props) {
+export function useService({ worktree, sha, focusPath }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
@@ -23,8 +23,14 @@ export function useService({ wt, sha, focusPath }: Props) {
   const onClose = useCloseDetail();
   const wrap = usePreferences((s) => s.wrap);
   const toggleWrap = usePreferences((s) => s.toggleWrap);
-  const detail = useQuery({ queryKey: keys.commit(wt, sha), queryFn: ({ signal }) => api.commit(wt, sha, signal) });
-  const patch = useQuery({ queryKey: keys.patch(wt, sha), queryFn: ({ signal }) => api.patch(wt, sha, signal) });
+  const detail = useQuery({
+    queryKey: keys.commit(worktree, sha),
+    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+  });
+  const patch = useQuery({
+    queryKey: keys.patch(worktree, sha),
+    queryFn: ({ signal }) => api.patch(worktree, sha, signal),
+  });
   // same preference as every other diff: two columns unless the reader chose unified
   const [style, setStyle] = useDiffStyle();
   const onStyleChange = (v: string) => {
@@ -34,11 +40,11 @@ export function useService({ wt, sha, focusPath }: Props) {
 
   const items = useMemo((): CodeViewDiffItem[] => {
     if (!patch.data) return [];
-    const files = parsePatchFiles(patch.data.patch, { cacheKeyPrefix: `${wt}:${sha}` }).flatMap((p) => p.files);
+    const files = parsePatchFiles(patch.data.patch, { cacheKeyPrefix: `${worktree}:${sha}` }).flatMap((p) => p.files);
     // big commits: start collapsed so the page opens instantly
     const collapse = files.length > 30;
     return files.map((fileDiff) => ({ id: fileDiff.name, type: "diff", fileDiff, collapsed: collapse }));
-  }, [patch.data, wt, sha]);
+  }, [patch.data, worktree, sha]);
 
   // focus a file (from file history) once its diff exists
   useEffect(() => {
@@ -52,17 +58,17 @@ export function useService({ wt, sha, focusPath }: Props) {
   const loadDiffFiles = useMemo(() => {
     const text = async (oid: string | undefined) => {
       if (!oid || /^0+$/.test(oid)) return "";
-      const c = await api.blob(wt, oid);
+      const c = await api.blob(worktree, oid);
       return c.kind === "text" ? c.content : "";
     };
     return async (d: FileDiffMetadata) => {
       const [oldText, newText] = await Promise.all([text(d.prevObjectId), text(d.newObjectId)]);
       return {
-        oldFile: { name: d.prevName ?? d.name, contents: oldText, cacheKey: `${wt}:blob:${d.prevObjectId}` },
-        newFile: { name: d.name, contents: newText, cacheKey: `${wt}:blob:${d.newObjectId}` },
+        oldFile: { name: d.prevName ?? d.name, contents: oldText, cacheKey: `${worktree}:blob:${d.prevObjectId}` },
+        newFile: { name: d.name, contents: newText, cacheKey: `${worktree}:blob:${d.newObjectId}` },
       };
     };
-  }, [wt]);
+  }, [worktree]);
 
   const scrollToFile = (path: string) =>
     handle.current?.scrollTo({ type: "item", id: path, align: "start", behavior: "smooth" });

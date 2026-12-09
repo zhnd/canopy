@@ -10,24 +10,24 @@ import { useDetailParams, useGitActions } from "../../navigation";
 import { useFileView } from "../../use-file-view";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const actions = useGitActions();
   const router = useRouter();
   const url = useUrl();
   const detail = useDetailParams();
-  // the base and "committed only" are in the URL (`cmp`, `cmpc`), with the file open from it (`cpath`)
+  // the base and "committed only" are in the URL (`compare`, `committedOnly`), with the file open from it (`detailPath`)
   const compare = { base: detail.compare, committedOnly: detail.committedOnly };
   const onCompare = (c: { base: string | null; committedOnly: boolean }) =>
-    router.replace(url({ cmp: c.base, cmpc: c.committedOnly ? "1" : null }), { scroll: false });
-  const selectedPath = detail.compare && !detail.commit ? detail.cpath : null;
+    router.replace(url({ compare: c.base, committedOnly: c.committedOnly ? "1" : null }), { scroll: false });
+  const selectedPath = detail.compare && !detail.commit ? detail.detailPath : null;
   const onOpenFile = (base: string, path: string) =>
-    router.push(url({ cmp: base, cpath: path, commit: null }), { scroll: false });
-  const repo = useQuery(queries.repo(wt));
+    router.push(url({ compare: base, detailPath: path, commit: null }), { scroll: false });
+  const repo = useQuery(queries.repo(worktree));
   const base = compare.base ?? repo.data?.default_base ?? null;
-  const worktree = !compare.committedOnly;
+  const withUncommitted = !compare.committedOnly;
   const q = useQuery({
-    queryKey: keys.compare(wt, base ?? "", worktree),
-    queryFn: ({ signal }) => api.compare(wt, base!, worktree, signal),
+    queryKey: keys.compare(worktree, base ?? "", withUncommitted),
+    queryFn: ({ signal }) => api.compare(worktree, base!, withUncommitted, signal),
     enabled: !!base,
     retry: false,
   });
@@ -36,16 +36,16 @@ export function useService() {
   const { add, del } = diffStats(d?.files ?? []);
   const suggestions = [repo.data?.default_base].filter((x): x is string => !!x);
   const onBaseChange = (b: string) => onCompare({ ...compare, base: b });
-  const onWorktreeChange = (on: boolean) => onCompare({ ...compare, base, committedOnly: !on });
+  const onWithUncommittedChange = (on: boolean) => onCompare({ ...compare, base, committedOnly: !on });
 
   return {
-    wt,
+    worktree,
     actions,
     selectedPath,
     onOpenFile,
     repoLoading: repo.isLoading,
     base,
-    worktree,
+    withUncommitted,
     error: q.error,
     d,
     view,
@@ -54,6 +54,6 @@ export function useService() {
     del,
     suggestions,
     onBaseChange,
-    onWorktreeChange,
+    onWithUncommittedChange,
   };
 }

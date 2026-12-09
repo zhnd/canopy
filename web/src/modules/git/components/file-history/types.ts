@@ -1,5 +1,5 @@
 export type Props = {
-  wt: string;
+  worktree: string;
   path: string;
   range: { start: number; end: number } | null;
   onClearRange: () => void;

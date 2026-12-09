@@ -10,33 +10,40 @@ import { NULL_OID } from "../../constants";
 import { useCloseDetail, useOpenCommit, useOpenRevision } from "../../navigation";
 import type { Props } from "./types";
 
-export function useService({ wt, sha, path }: Props) {
+export function useService({ worktree, sha, path }: Props) {
   const router = useRouter();
   const url = useUrl();
-  const onOpenFile = (other: string, p: string) => router.replace(url({ commit: other, cpath: p }), { scroll: false });
+  const onOpenFile = (other: string, p: string) =>
+    router.replace(url({ commit: other, detailPath: p }), { scroll: false });
   const openCommit = useOpenCommit();
   const onOpenCommit = (other: string) => openCommit(other);
   const onOpenRevision = useOpenRevision();
   const onClose = useCloseDetail();
   const qc = useQueryClient();
-  const detail = useQuery({ queryKey: keys.commit(wt, sha), queryFn: ({ signal }) => api.commit(wt, sha, signal) });
+  const detail = useQuery({
+    queryKey: keys.commit(worktree, sha),
+    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+  });
   const files = detail.data?.files ?? [];
   const index = files.findIndex((f) => f.path === path);
   const file = index >= 0 ? files[index] : undefined;
 
   const source = useMemo(
     (): DiffSource => ({
-      queryKey: ["commitFileDiff", wt, sha, path],
+      queryKey: ["commitFileDiff", worktree, sha, path],
       load: async (signal) => {
-        const d = await qc.fetchQuery({ queryKey: keys.commit(wt, sha), queryFn: () => api.commit(wt, sha) });
+        const d = await qc.fetchQuery({
+          queryKey: keys.commit(worktree, sha),
+          queryFn: () => api.commit(worktree, sha),
+        });
         const f = d.files.find((x) => x.path === path);
         if (!f) throw new Error("这个提交没有改动这个文件");
-        const blob = (oid: string) => (NULL_OID.test(oid) ? Promise.resolve(null) : api.blob(wt, oid, signal));
+        const blob = (oid: string) => (NULL_OID.test(oid) ? Promise.resolve(null) : api.blob(worktree, oid, signal));
         const [before, after] = await Promise.all([blob(f.old_oid), blob(f.new_oid)]);
         return { path, old_path: f.old_path, old: before, new: after };
       },
     }),
-    [qc, wt, sha, path],
+    [qc, worktree, sha, path],
   );
 
   const step = (d: 1 | -1) => {

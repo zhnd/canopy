@@ -19,16 +19,16 @@ export function useDiffStyle() {
   return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
 }
 
-export function useService({ wt, path, oldPath, source }: Props) {
+export function useService({ worktree, path, oldPath, source }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
-  const goToDefinition = useGoToDefinition(wt);
+  const goToDefinition = useGoToDefinition(worktree);
   const [style, setStyle] = useDiffStyle();
   const wrap = usePreferences((s) => s.wrap);
   const q = useQuery({
-    queryKey: source?.queryKey ?? keys.diff(wt, path),
-    queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(wt, path, oldPath, signal)),
+    queryKey: source?.queryKey ?? keys.diff(worktree, path),
+    queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(worktree, path, oldPath, signal)),
   });
 
   const items = useMemo((): CodeViewDiffItem[] => {
@@ -36,11 +36,11 @@ export function useService({ wt, path, oldPath, source }: Props) {
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
     const v = q.dataUpdatedAt;
     const fileDiff = parseDiffFromFile(
-      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${wt}:old:${path}:${v}` },
-      { name: path, contents: text(q.data.new), cacheKey: `${wt}:new:${path}:${v}` },
+      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}` },
+      { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}` },
     );
     return [{ id: path, type: "diff", fileDiff, version: v }];
-  }, [q.data, q.dataUpdatedAt, wt, path, oldPath]);
+  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath]);
 
   const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   const fileDiff = items[0]?.fileDiff;

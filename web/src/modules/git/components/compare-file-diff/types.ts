@@ -1,5 +1,5 @@
 export type Props = {
-  wt: string;
+  worktree: string;
   base: string;
   committedOnly: boolean;
   path: string;

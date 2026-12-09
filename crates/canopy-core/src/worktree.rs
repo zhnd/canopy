@@ -28,8 +28,8 @@ pub fn list(repo: &Path) -> Result<Vec<Worktree>> {
 
 /// Resolve any path inside a repository to the canonical path of its main worktree.
 pub fn main_root(any_path: &Path) -> Result<PathBuf> {
-    let wts = list(any_path)?;
-    let main = wts
+    let worktrees = list(any_path)?;
+    let main = worktrees
         .into_iter()
         .next()
         .ok_or_else(|| crate::Error::Git("no worktrees reported".into()))?;
@@ -62,16 +62,18 @@ fn parse(out: &[u8]) -> Vec<Worktree> {
             });
             continue;
         }
-        let Some(wt) = cur.as_mut() else { continue };
+        let Some(worktree) = cur.as_mut() else {
+            continue;
+        };
         match key {
-            "HEAD" => wt.head = Some(val.to_string()),
+            "HEAD" => worktree.head = Some(val.to_string()),
             "branch" => {
-                wt.branch = Some(val.strip_prefix("refs/heads/").unwrap_or(val).to_string())
+                worktree.branch = Some(val.strip_prefix("refs/heads/").unwrap_or(val).to_string())
             }
-            "bare" => wt.bare = true,
-            "detached" => wt.detached = true,
-            "locked" => wt.locked = true,
-            "prunable" => wt.prunable = true,
+            "bare" => worktree.bare = true,
+            "detached" => worktree.detached = true,
+            "locked" => worktree.locked = true,
+            "prunable" => worktree.prunable = true,
             _ => {}
         }
     }
@@ -87,11 +89,11 @@ mod tests {
     fn parses_porcelain_z() {
         let raw = b"worktree /nonexistent/main\0HEAD abc\0branch refs/heads/main\0\0\
 worktree /nonexistent/feat\0HEAD def\0detached\0locked agent\0\0";
-        let wts = parse(raw);
-        assert_eq!(wts.len(), 2);
-        assert!(wts[0].is_main);
-        assert_eq!(wts[0].branch.as_deref(), Some("main"));
-        assert!(!wts[1].is_main);
-        assert!(wts[1].detached && wts[1].locked);
+        let worktrees = parse(raw);
+        assert_eq!(worktrees.len(), 2);
+        assert!(worktrees[0].is_main);
+        assert_eq!(worktrees[0].branch.as_deref(), Some("main"));
+        assert!(!worktrees[1].is_main);
+        assert!(worktrees[1].detached && worktrees[1].locked);
     }
 }

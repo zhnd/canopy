@@ -6,10 +6,10 @@ import { api, keys } from "@/api";
 import { LOCAL_PAGE } from "./constants";
 import type { Props } from "./types";
 
-export function useService({ wt, q }: Props) {
+export function useService({ worktree, q }: Props) {
   const r = useQuery({
-    queryKey: keys.branches(wt),
-    queryFn: ({ signal }) => api.branches(wt, signal),
+    queryKey: keys.branches(worktree),
+    queryFn: ({ signal }) => api.branches(worktree, signal),
     staleTime: 30_000,
   });
   const [limit, setLimit] = useState(LOCAL_PAGE);

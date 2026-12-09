@@ -31,7 +31,7 @@ struct PickResult {
 
 #[derive(Deserialize)]
 struct RevealBody {
-    wt: String,
+    worktree: String,
     #[serde(default)]
     path: String,
 }
@@ -50,7 +50,7 @@ async fn reveal(
             .into_response();
     }
     let res = blocking(move || {
-        let root = c.authorize(&b.wt)?;
+        let root = c.authorize(&b.worktree)?;
         let target = canopy_core::paths::resolve_existing(&root, &b.path)?;
         picker::reveal(&target).map_err(canopy_core::Error::Io)
     })

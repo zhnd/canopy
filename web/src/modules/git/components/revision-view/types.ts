@@ -1,1 +1,1 @@
-export type Props = { wt: string; rev: string; path: string };
+export type Props = { worktree: string; revision: string; path: string };

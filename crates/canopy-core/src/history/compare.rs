@@ -22,15 +22,15 @@ pub struct Compare {
     /// `merge_base..HEAD`, newest first (capped).
     pub commits: Vec<CommitSummary>,
     pub commits_truncated: bool,
-    /// Changed files. With `include_worktree`, a `new_oid` of all zeros means
+    /// Changed files. With `with_uncommitted`, a `new_oid` of all zeros means
     /// "read the new side from the working tree".
     pub files: Vec<CommitFile>,
-    pub include_worktree: bool,
+    pub with_uncommitted: bool,
 }
 
 /// What this branch (and, optionally, its uncommitted work) changed since it
 /// forked from `base`: the review question for an agent's worktree.
-pub fn compare(root: &Path, base: &str, include_worktree: bool) -> Result<Compare> {
+pub fn compare(root: &Path, base: &str, with_uncommitted: bool) -> Result<Compare> {
     let base = check_ref(base)?;
     let merge_base = gitcli::run_string(root, &["merge-base", base, "HEAD"])
         .map_err(|_| Error::BadRequest(format!("{base} has no common history with HEAD")))?;
@@ -67,7 +67,7 @@ pub fn compare(root: &Path, base: &str, include_worktree: bool) -> Result<Compar
     let commits_truncated = commits.len() > MAX_COMMITS;
     commits.truncate(MAX_COMMITS);
 
-    let mut files = if include_worktree {
+    let mut files = if with_uncommitted {
         // merge-base vs the working tree (tracked files), plus untracked ones
         let raw = gitcli::run(
             root,
@@ -109,7 +109,7 @@ pub fn compare(root: &Path, base: &str, include_worktree: bool) -> Result<Compar
         commits,
         commits_truncated,
         files,
-        include_worktree,
+        with_uncommitted,
     })
 }
 

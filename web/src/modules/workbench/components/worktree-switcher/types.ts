@@ -1,5 +1,5 @@
 export type WorktreeSwitcherProps = {
   project: string;
-  wt: string | null;
+  worktree: string | null;
   onWorktree: (path: string) => void;
 };

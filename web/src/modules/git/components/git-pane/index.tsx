@@ -11,7 +11,7 @@ import { useService } from "./use-service";
 /** Side bar of the Git view (WebStorm Log style): refs and file history; the graph or a compare fills the main area. */
 export function GitPane() {
   const {
-    wt,
+    worktree,
     path,
     selectedCommit,
     upstream,
@@ -64,7 +64,7 @@ export function GitPane() {
       ) : path ? (
         <FileHistory
           key={historyKey}
-          wt={wt}
+          worktree={worktree}
           path={path}
           range={range}
           onClearRange={onClearRange}

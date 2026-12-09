@@ -4,17 +4,17 @@ import { api, type FileHistoryEntry, keys } from "@/api";
 
 import type { Props } from "./types";
 
-export function useService({ wt, path, range }: Props) {
+export function useService({ worktree, path, range }: Props) {
   const fileQ = useInfiniteQuery({
-    queryKey: keys.fileHistory(wt, path),
-    queryFn: ({ pageParam, signal }) => api.fileHistory(wt, path, pageParam, signal),
+    queryKey: keys.fileHistory(worktree, path),
+    queryFn: ({ pageParam, signal }) => api.fileHistory(worktree, path, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.more ? all.reduce((n, p) => n + p.entries.length, 0) : undefined),
     enabled: !range,
   });
   const lineQ = useQuery({
-    queryKey: keys.lineHistory(wt, path, range?.start ?? 0, range?.end ?? 0),
-    queryFn: ({ signal }) => api.lineHistory(wt, path, range!.start, range!.end, signal),
+    queryKey: keys.lineHistory(worktree, path, range?.start ?? 0, range?.end ?? 0),
+    queryFn: ({ signal }) => api.lineHistory(worktree, path, range!.start, range!.end, signal),
     enabled: !!range,
   });
   const entries: FileHistoryEntry[] = range

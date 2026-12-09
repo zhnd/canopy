@@ -8,11 +8,11 @@ import { useOpenCommit } from "@/modules/git/navigation";
 import { heat } from "./libs";
 import type { Props } from "./types";
 
-export function useService({ wt, path, scroller }: Props) {
+export function useService({ worktree, path, scroller }: Props) {
   const onOpen = useOpenCommit();
   const q = useQuery({
-    queryKey: keys.blame(wt, path),
-    queryFn: ({ signal }) => api.blame(wt, path, signal),
+    queryKey: keys.blame(worktree, path),
+    queryFn: ({ signal }) => api.blame(worktree, path, signal),
     staleTime: 60_000,
   });
   // y of line 1's top inside the scroll content, the scroll offset, viewport height

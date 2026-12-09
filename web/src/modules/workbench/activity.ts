@@ -10,14 +10,17 @@ import { useSyncExternalStore } from "react";
 export type Touch = { path: string; at: number };
 
 const MAX = 200;
-const byWt = new Map<string, Touch[]>();
+const byWorktree = new Map<string, Touch[]>();
 const listeners = new Set<() => void>();
 
-export function recordTouches(wt: string, paths: string[]) {
+export function recordTouches(worktree: string, paths: string[]) {
   const now = Date.now();
-  const prev = byWt.get(wt) ?? [];
+  const prev = byWorktree.get(worktree) ?? [];
   const fresh = new Set(paths);
-  byWt.set(wt, [...paths.map((path) => ({ path, at: now })), ...prev.filter((t) => !fresh.has(t.path))].slice(0, MAX));
+  byWorktree.set(
+    worktree,
+    [...paths.map((path) => ({ path, at: now })), ...prev.filter((t) => !fresh.has(t.path))].slice(0, MAX),
+  );
   for (const l of listeners) l();
 }
 
@@ -33,10 +36,10 @@ const EMPTY: Touch[] = [];
  * returns the list (a new array per event): reading the module-level map
  * outside it would be memoized by the React Compiler and never update.
  */
-export function useTouches(wt: string | null): Touch[] {
+export function useTouches(worktree: string | null): Touch[] {
   return useSyncExternalStore(
     subscribe,
-    () => (wt && byWt.get(wt)) || EMPTY,
+    () => (worktree && byWorktree.get(worktree)) || EMPTY,
     () => EMPTY,
   );
 }

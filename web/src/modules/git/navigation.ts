@@ -15,18 +15,18 @@ import { updateGitView } from "./git-view-store";
 
 /**
  * The Git details in the URL, shown in the dialog over any view: `commit`
- * (a commit, or with `cpath` one of its files), `rev` + `cpath` (a file at a
- * revision), `cmp` + `cpath` (a file compared with a base; `cmpc=1` for
- * committed work only, `cmp` alone is the Git view's compare).
+ * (a commit, or with `detailPath` one of its files), `revision` + `detailPath` (a file at a
+ * revision), `compare` + `detailPath` (a file compared with a base; `committedOnly=1` for
+ * committed work only, `compare` alone is the Git view's compare).
  */
 export function useDetailParams() {
   const params = useSearchParams();
   return {
     commit: params.get("commit"),
-    cpath: params.get("cpath"),
-    rev: params.get("rev"),
-    compare: params.get("cmp"),
-    committedOnly: params.get("cmpc") === "1",
+    detailPath: params.get("detailPath"),
+    revision: params.get("revision"),
+    compare: params.get("compare"),
+    committedOnly: params.get("committedOnly") === "1",
   };
 }
 
@@ -35,8 +35,8 @@ export function useOpenCommit() {
   const router = useRouter();
   const url = useUrl();
   return useCallback(
-    (sha: string, cpath: string | null = null) =>
-      router.push(url({ commit: sha, cpath, rev: null }), { scroll: false }),
+    (sha: string, detailPath: string | null = null) =>
+      router.push(url({ commit: sha, detailPath, revision: null }), { scroll: false }),
     [router, url],
   );
 }
@@ -46,17 +46,18 @@ export function useOpenRevision() {
   const router = useRouter();
   const url = useUrl();
   return useCallback(
-    (sha: string, path: string) => router.push(url({ rev: sha, cpath: path, commit: null }), { scroll: false }),
+    (sha: string, path: string) =>
+      router.push(url({ revision: sha, detailPath: path, commit: null }), { scroll: false }),
     [router, url],
   );
 }
 
-/** Close the dialog; the compare base (`cmp`) stays, it belongs to the Git view. */
+/** Close the dialog; the compare base (`compare`) stays, it belongs to the Git view. */
 export function useCloseDetail() {
   const router = useRouter();
   const url = useUrl();
   return useCallback(
-    () => router.push(url({ commit: null, cpath: null, rev: null }), { scroll: false }),
+    () => router.push(url({ commit: null, detailPath: null, revision: null }), { scroll: false }),
     [router, url],
   );
 }
@@ -73,19 +74,22 @@ export const useLineRange = create<LineRangeStore>()((set) => ({ range: null, se
 export function useShowFileHistory() {
   const router = useRouter();
   const url = useUrl();
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const showSideBar = useSideBar((s) => s.show);
   return useCallback(
     (path?: string) => {
-      updateGitView(wt, { sideTab: "file" });
+      updateGitView(worktree, { sideTab: "file" });
       showSideBar();
       if (path)
-        router.push(url({ path, line: null, old: null, diff: null, commit: null, cpath: null, rev: null }, "/git"), {
-          scroll: false,
-        });
+        router.push(
+          url({ path, line: null, oldPath: null, diff: null, commit: null, detailPath: null, revision: null }, "/git"),
+          {
+            scroll: false,
+          },
+        );
       else router.replace(url({}, "/git"), { scroll: false });
     },
-    [router, url, wt, showSideBar],
+    [router, url, worktree, showSideBar],
   );
 }
 
@@ -106,26 +110,28 @@ export function useLineHistory() {
 export function useCompareWith() {
   const router = useRouter();
   const url = useUrl();
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   return useCallback(
     (ref: string) => {
-      updateGitView(wt, { main: "compare" });
-      router.replace(url({ cmp: ref, cmpc: null, cpath: null, commit: null }, "/git"), { scroll: false });
+      updateGitView(worktree, { main: "compare" });
+      router.replace(url({ compare: ref, committedOnly: null, detailPath: null, commit: null }, "/git"), {
+        scroll: false,
+      });
     },
-    [router, url, wt],
+    [router, url, worktree],
   );
 }
 
 /** Filter the Git view's graph by a branch or an author. */
 export function useShowInGraph() {
-  const wt = useOpenWorktree();
-  return useCallback((graphQuery: string) => updateGitView(wt, { graphQuery, main: "graph" }), [wt]);
+  const worktree = useOpenWorktree();
+  return useCallback((graphQuery: string) => updateGitView(worktree, { graphQuery, main: "graph" }), [worktree]);
 }
 
 /** The https URL of `origin`, for "open on GitHub / CNB" (null when it has none). */
 export function useRepoWeb() {
-  const wt = useOpenWorktree();
-  return useQuery(queries.repo(wt)).data?.web ?? null;
+  const worktree = useOpenWorktree();
+  return useQuery(queries.repo(worktree)).data?.web ?? null;
 }
 
 /** What a commit / file row can do (menus, keyboard). */

@@ -12,7 +12,7 @@ import { useService } from "./use-service";
 
 /** The files view's side bar: the worktree's file tree. */
 export function FileTreePane() {
-  const { wt, selected, reveal, paths, changes, actions, fileCount, collapse, collapseAll } = useService();
+  const { worktree, selected, reveal, paths, changes, actions, fileCount, collapse, collapseAll } = useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -51,8 +51,8 @@ export function FileTreePane() {
           )}
           {/* keyed by worktree: the tree model is created once per mount */}
           <TreeView
-            key={wt}
-            wt={wt}
+            key={worktree}
+            worktree={worktree}
             list={paths.data}
             changes={changes}
             selected={selected}

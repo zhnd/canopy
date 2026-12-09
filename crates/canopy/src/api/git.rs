@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use canopy_core::history;
 
-use super::{AppState, Wt, WtPath, blocking};
+use super::{AppState, WorktreePathQuery, WorktreeQuery, blocking};
 use crate::error::ApiResult;
 
 pub fn routes() -> Router<AppState> {
@@ -32,7 +32,7 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 struct LogParams {
-    wt: String,
+    worktree: String,
     #[serde(default)]
     scope: history::LogScope,
     #[serde(default)]
@@ -56,7 +56,7 @@ async fn git_log(
 ) -> ApiResult<Json<history::LogPage>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             let filter = history::LogFilter {
                 grep: p.grep,
                 author: p.author,
@@ -72,7 +72,7 @@ async fn git_log(
 
 #[derive(Deserialize)]
 struct ShaParams {
-    wt: String,
+    worktree: String,
     sha: String,
     path: Option<String>,
 }
@@ -83,7 +83,7 @@ async fn git_commit(
 ) -> ApiResult<Json<history::CommitDetail>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::commit(&root, &p.sha)
         })
         .await?,
@@ -96,7 +96,7 @@ async fn git_patch(
 ) -> ApiResult<Json<history::CommitPatch>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::commit_patch(&root, &p.sha, p.path.as_deref())
         })
         .await?,
@@ -105,7 +105,7 @@ async fn git_patch(
 
 #[derive(Deserialize)]
 struct FileHistoryParams {
-    wt: String,
+    worktree: String,
     path: String,
     #[serde(default)]
     skip: usize,
@@ -126,7 +126,7 @@ async fn git_file_history(
 ) -> ApiResult<Json<FileHistoryPage>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             let (entries, more) = history::file_history(&root, &p.path, p.skip, p.limit)?;
             Ok(FileHistoryPage { entries, more })
         })
@@ -136,10 +136,10 @@ async fn git_file_history(
 
 #[derive(Deserialize)]
 struct CompareParams {
-    wt: String,
+    worktree: String,
     base: String,
     #[serde(default = "yes")]
-    worktree: bool,
+    with_uncommitted: bool,
 }
 
 fn yes() -> bool {
@@ -152,8 +152,8 @@ async fn git_compare(
 ) -> ApiResult<Json<history::Compare>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
-            history::compare(&root, &p.base, p.worktree)
+            let root = c.authorize(&p.worktree)?;
+            history::compare(&root, &p.base, p.with_uncommitted)
         })
         .await?,
     ))
@@ -161,7 +161,7 @@ async fn git_compare(
 
 #[derive(Deserialize)]
 struct RefsParams {
-    wt: String,
+    worktree: String,
     #[serde(default)]
     q: String,
 }
@@ -172,7 +172,7 @@ async fn git_refs(
 ) -> ApiResult<Json<Vec<history::RefLabel>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::refs(&root, &p.q, 60)
         })
         .await?,
@@ -190,10 +190,13 @@ struct RepoInfo {
     upstream: Option<history::UpstreamStatus>,
 }
 
-async fn git_repo(State(c): State<AppState>, Query(p): Query<Wt>) -> ApiResult<Json<RepoInfo>> {
+async fn git_repo(
+    State(c): State<AppState>,
+    Query(p): Query<WorktreeQuery>,
+) -> ApiResult<Json<RepoInfo>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             Ok(RepoInfo {
                 web: history::remote_web(&root),
                 default_base: history::default_base(&root),
@@ -206,11 +209,11 @@ async fn git_repo(State(c): State<AppState>, Query(p): Query<Wt>) -> ApiResult<J
 
 async fn git_branches(
     State(c): State<AppState>,
-    Query(p): Query<Wt>,
+    Query(p): Query<WorktreeQuery>,
 ) -> ApiResult<Json<Vec<history::BranchInfo>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::branches(&root)
         })
         .await?,
@@ -231,7 +234,7 @@ async fn git_remote_branches(
 ) -> ApiResult<Json<Listing<history::BranchInfo>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             let (items, total) = history::remote_branches(&root, &p.q, 100)?;
             Ok(Listing { items, total })
         })
@@ -245,7 +248,7 @@ async fn git_tags(
 ) -> ApiResult<Json<Listing<history::TagInfo>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             let (items, total) = history::tags(&root, &p.q, 100)?;
             Ok(Listing { items, total })
         })
@@ -255,11 +258,11 @@ async fn git_tags(
 
 async fn git_stashes(
     State(c): State<AppState>,
-    Query(p): Query<Wt>,
+    Query(p): Query<WorktreeQuery>,
 ) -> ApiResult<Json<Vec<history::StashInfo>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::stashes(&root)
         })
         .await?,
@@ -268,7 +271,7 @@ async fn git_stashes(
 
 #[derive(Deserialize)]
 struct ContributorsParams {
-    wt: String,
+    worktree: String,
     days: Option<u32>,
 }
 
@@ -278,7 +281,7 @@ async fn git_contributors(
 ) -> ApiResult<Json<Vec<history::Contributor>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::contributors(&root, p.days)
         })
         .await?,
@@ -287,7 +290,7 @@ async fn git_contributors(
 
 #[derive(Deserialize)]
 struct LineHistoryParams {
-    wt: String,
+    worktree: String,
     path: String,
     start: u32,
     end: u32,
@@ -299,7 +302,7 @@ async fn git_line_history(
 ) -> ApiResult<Json<Vec<history::CommitSummary>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::line_history(&root, &p.path, p.start, p.end)
         })
         .await?,
@@ -308,8 +311,8 @@ async fn git_line_history(
 
 #[derive(Deserialize)]
 struct ShowParams {
-    wt: String,
-    rev: String,
+    worktree: String,
+    revision: String,
     path: String,
 }
 
@@ -319,8 +322,8 @@ async fn git_show(
 ) -> ApiResult<Json<Option<canopy_core::fs::FileContent>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
-            c.file_at(&root, &p.rev, &p.path)
+            let root = c.authorize(&p.worktree)?;
+            c.file_at(&root, &p.revision, &p.path)
         })
         .await?,
     ))
@@ -328,7 +331,7 @@ async fn git_show(
 
 #[derive(Deserialize)]
 struct BlobParams {
-    wt: String,
+    worktree: String,
     oid: String,
 }
 
@@ -338,7 +341,7 @@ async fn git_blob(
 ) -> ApiResult<Json<canopy_core::fs::FileContent>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             c.blob(&root, &p.oid)
         })
         .await?,
@@ -347,11 +350,11 @@ async fn git_blob(
 
 async fn git_blame(
     State(c): State<AppState>,
-    Query(p): Query<WtPath>,
+    Query(p): Query<WorktreePathQuery>,
 ) -> ApiResult<Json<history::Blame>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             history::blame(&root, &p.path)
         })
         .await?,

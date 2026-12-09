@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { LineRange } from "../../viewer";
 
 export type Props = {
-  wt: string;
+  worktree: string;
   path: string;
   line?: number | null;
   /** Selected lines: offers "history of these lines". */

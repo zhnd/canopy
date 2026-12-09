@@ -10,26 +10,26 @@ import { lineParam, useFileParams, useOpenDiff, useOpenFile } from "../../naviga
 import type { LineRange } from "../../viewer";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const { path, lines, oldPath, diff } = useFileParams();
   const router = useRouter();
   const url = useUrl();
-  const changes = useQuery(queries.changes(wt));
+  const changes = useQuery(queries.changes(worktree));
   const changed = new Map((changes.data ?? []).map((c) => [c.path, c.kind]));
   const change = changes.data?.find((c) => c.path === path);
   const showDiff = diff && !!change;
-  const tabs = useEditorTabs(wt, path);
+  const tabs = useEditorTabs(worktree, path);
   const openFile = useOpenFile();
   const openDiff = useOpenDiff();
 
   const closeTab = (closing: string) => {
     const next = tabs.close(closing);
-    if (next !== undefined) router.push(url({ path: next, line: null, old: null, diff: null }), { scroll: false });
+    if (next !== undefined) router.push(url({ path: next, line: null, oldPath: null, diff: null }), { scroll: false });
   };
 
   const closeAll = () => {
     tabs.closeAll();
-    router.push(url({ path: null, line: null, old: null, diff: null }), { scroll: false });
+    router.push(url({ path: null, line: null, oldPath: null, diff: null }), { scroll: false });
   };
 
   // a click on a line number is UI state, not a navigation: the
@@ -37,7 +37,7 @@ export function useService() {
   const selectLines = (r: LineRange | null) => window.history.replaceState(null, "", url({ line: lineParam(r) }));
 
   return {
-    wt,
+    worktree,
     path,
     lines,
     oldPath,

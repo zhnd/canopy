@@ -5,7 +5,7 @@ import type { FileContent } from "@/api";
 import type { LineRange } from "../../viewer";
 
 export type Props = {
-  wt: string;
+  worktree: string;
   path: string;
   /** Lines to reveal + highlight (from the URL). */
   lines?: LineRange | null;

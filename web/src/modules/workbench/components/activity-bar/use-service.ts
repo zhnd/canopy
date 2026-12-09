@@ -9,10 +9,10 @@ import { useSideBar } from "../../side-bar-store";
 import { useOpenWorktree } from "../../worktree";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const pathname = usePathname();
   const url = useUrl();
-  const changeCount = useQuery(queries.changes(wt)).data?.length ?? 0;
+  const changeCount = useQuery(queries.changes(worktree)).data?.length ?? 0;
   const toggle = useSideBar((s) => s.toggle);
   const show = useSideBar((s) => s.show);
   const click = (e: MouseEvent, active: boolean) => {

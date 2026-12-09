@@ -11,7 +11,7 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 export function ViewerHeader(props: Props) {
-  const { wt, path, line, lines, hideBlame, modeSwitch, children } = props;
+  const { worktree, path, line, lines, hideBlame, modeSwitch, children } = props;
   const { reveal, openFile, showFileHistory, lineHistory, wrap, blame, toggleWrap, toggleBlame, parts, copied, copy } =
     useService(props);
   return (
@@ -23,7 +23,7 @@ export function ViewerHeader(props: Props) {
             // biome-ignore lint/suspicious/noArrayIndexKey: a path segment is its position
             <span key={i} className={cn("flex items-center", last ? "min-w-0" : "shrink truncate")}>
               <Crumb
-                wt={wt}
+                worktree={worktree}
                 dir={parts.slice(0, i).join("/")}
                 label={part}
                 current={parts.slice(0, i + 1).join("/")}
@@ -63,7 +63,10 @@ export function ViewerHeader(props: Props) {
         <IconAction label="自动换行" keys="⌥Z" pressed={wrap} onClick={toggleWrap}>
           <WrapText className="size-3.5" />
         </IconAction>
-        <IconAction label="在 VS Code 中打开" onClick={() => window.open(vscodeUrl(`${wt}/${path}`, line), "_self")}>
+        <IconAction
+          label="在 VS Code 中打开"
+          onClick={() => window.open(vscodeUrl(`${worktree}/${path}`, line), "_self")}
+        >
           <SquareArrowOutUpRight className="size-3.5" />
         </IconAction>
         {modeSwitch}

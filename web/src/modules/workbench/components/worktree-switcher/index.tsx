@@ -12,7 +12,7 @@ import type { WorktreeSwitcherProps } from "./types";
 import { useService } from "./use-service";
 
 export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
-  const { wt } = props;
+  const { worktree } = props;
   const { open, setOpen, list, isOpen, select } = useService(props);
 
   return (
@@ -39,7 +39,7 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
                   <span
                     className={cn(
                       "mt-1.5 size-1.5 shrink-0 rounded-full",
-                      w.path === wt ? "bg-signal" : "bg-transparent",
+                      w.path === worktree ? "bg-signal" : "bg-transparent",
                     )}
                     aria-hidden
                   />
@@ -48,7 +48,7 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
                       <span className="truncate">{worktreeLabel(w)}</span>
                       {w.is_main && <span className="font-sans text-[11px] text-muted-foreground">主工作区</span>}
                       {w.locked && <Lock className="size-3 text-muted-foreground" aria-label="已锁定" />}
-                      {isOpen(w.path) && w.path !== wt && (
+                      {isOpen(w.path) && w.path !== worktree && (
                         <span className="font-sans text-[11px] text-muted-foreground">已打开</span>
                       )}
                     </span>

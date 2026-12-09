@@ -8,12 +8,12 @@ import { type SearchState, updateSearch, useSearch } from "../../search-store";
 import type { Flag } from "../search-toggle/types";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const openFile = useOpenFile();
   const onOpen = (path: string, line: number) => openFile(path, line);
   // the query and options are kept per worktree, so they survive reloads
-  const state = useSearch(wt, (s) => s);
-  const onChange = (next: SearchState) => updateSearch(wt, next);
+  const state = useSearch(worktree, (s) => s);
+  const onChange = (next: SearchState) => updateSearch(worktree, next);
   // typing is debounced in QueryInput (only it re-renders per key); toggles apply at once
 
   const opts: SearchOptions = {
@@ -24,9 +24,9 @@ export function useService() {
   };
   const q = state.q.trim();
   const result = useQuery({
-    queryKey: keys.search(wt, q, opts),
+    queryKey: keys.search(worktree, q, opts),
     // an aborted request stops the server-side walk (see api::search)
-    queryFn: ({ signal }) => api.search(wt, q, opts, signal),
+    queryFn: ({ signal }) => api.search(worktree, q, opts, signal),
     enabled: q.length > 0,
     placeholderData: keepPreviousData,
     retry: false,
@@ -35,5 +35,5 @@ export function useService() {
   const onToggle = (k: Flag) => onChange({ ...state, [k]: !state[k] });
   const onClearDir = () => onChange({ ...state, dir: null });
 
-  return { wt, onOpen, state, opts, q, result, onToggle, onClearDir };
+  return { worktree, onOpen, state, opts, q, result, onToggle, onClearDir };
 }

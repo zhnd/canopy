@@ -1,7 +1,7 @@
 import type { RepoActions } from "../repo-pane/types";
 
 export type Props = {
-  wt: string;
+  worktree: string;
   open: boolean;
   onToggle: () => void;
   actions: RepoActions;

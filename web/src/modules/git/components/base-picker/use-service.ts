@@ -5,13 +5,13 @@ import { api, keys } from "@/api";
 
 import type { Props } from "./types";
 
-export function useService({ wt, value, onChange }: Props) {
+export function useService({ worktree, value, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const deferred = useDeferredValue(q);
   const refs = useQuery({
-    queryKey: keys.refs(wt, deferred),
-    queryFn: ({ signal }) => api.refs(wt, deferred, signal),
+    queryKey: keys.refs(worktree, deferred),
+    queryFn: ({ signal }) => api.refs(worktree, deferred, signal),
     enabled: open,
     staleTime: 30_000,
   });

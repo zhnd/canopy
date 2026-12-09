@@ -6,8 +6,8 @@ import type { QueryInputProps } from "./types";
 import { useService } from "./use-service";
 
 /** The query box: keystrokes stay here; the search runs once typing pauses (or on Enter). */
-export function QueryInput({ wt }: QueryInputProps) {
-  const { ref, text, setText, onKeyDown, onFocus } = useService(wt);
+export function QueryInput({ worktree }: QueryInputProps) {
+  const { ref, text, setText, onKeyDown, onFocus } = useService(worktree);
   return (
     <InputGroupInput
       ref={ref}

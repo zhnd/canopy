@@ -14,7 +14,7 @@ import { useService } from "./use-service";
 export type { FileSource } from "./types";
 
 export function CodeViewer(props: Props) {
-  const { wt, path, source, banner, modeSwitch } = props;
+  const { worktree, path, source, banner, modeSwitch } = props;
   const {
     handle,
     goToDefinition,
@@ -35,7 +35,7 @@ export function CodeViewer(props: Props) {
     <>
       {banner}
       <ViewerHeader
-        wt={wt}
+        worktree={worktree}
         path={path}
         line={lines?.start}
         lines={source ? null : lines}
@@ -64,7 +64,7 @@ export function CodeViewer(props: Props) {
         <Unviewable title={reason} detail="Canopy 只显示文本文件" />
       ) : (
         <div className="flex min-h-0 flex-1">
-          {blameOn && <BlameGutter wt={wt} path={path} scroller={scroller} />}
+          {blameOn && <BlameGutter worktree={worktree} path={path} scroller={scroller} />}
           <CodeView
             ref={handle}
             containerRef={setScroller}

@@ -17,7 +17,7 @@ import { useService } from "./use-service";
  */
 export function Welcome(props: Props) {
   const { changes, recent, onOpen, onOpenChange } = props;
-  const { projectName, worktree, branch, shownChanges } = useService(props);
+  const { projectName, current, branch, shownChanges } = useService(props);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <article className="mx-auto max-w-[36rem] px-10 pt-[12vh] pb-20">
@@ -29,9 +29,9 @@ export function Welcome(props: Props) {
             <>
               这个工作区有 <span className="font-bold text-foreground">{changes.length} 个文件</span>
               相对 HEAD 有改动
-              {worktree?.head && (
+              {current?.head && (
                 <>
-                  ，HEAD 在 <span className="font-mono text-[14px]">{worktree.head.slice(0, 7)}</span>
+                  ，HEAD 在 <span className="font-mono text-[14px]">{current.head.slice(0, 7)}</span>
                 </>
               )}
               。agent 继续写入时，改动会实时出现在这里。

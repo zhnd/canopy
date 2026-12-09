@@ -21,35 +21,40 @@ import type { TagInfo } from "@/generated/TagInfo";
 import { qs, request } from "./client";
 
 export const gitApi = {
-  log: (wt: string, scope: LogScope, skip: number, filter: LogFilter, signal?: AbortSignal) =>
-    request<LogPage>(`/git/log?${qs({ wt, scope, skip: String(skip), limit: "300", ...filter })}`, { signal }),
-  compare: (wt: string, base: string, worktree: boolean, signal?: AbortSignal) =>
-    request<Compare>(`/git/compare?${qs({ wt, base, worktree: String(worktree) })}`, { signal }),
-  refs: (wt: string, q: string, signal?: AbortSignal) => request<RefLabel[]>(`/git/refs?${qs({ wt, q })}`, { signal }),
-  repo: (wt: string, signal?: AbortSignal) => request<RepoInfo>(`/git/repo?${qs({ wt })}`, { signal }),
-  branches: (wt: string, signal?: AbortSignal) => request<BranchInfo[]>(`/git/branches?${qs({ wt })}`, { signal }),
-  remoteBranches: (wt: string, q: string, signal?: AbortSignal) =>
-    request<Listing<BranchInfo>>(`/git/remote-branches?${qs({ wt, q })}`, { signal }),
-  tags: (wt: string, q: string, signal?: AbortSignal) =>
-    request<Listing<TagInfo>>(`/git/tags?${qs({ wt, q })}`, { signal }),
-  stashes: (wt: string, signal?: AbortSignal) => request<StashInfo[]>(`/git/stashes?${qs({ wt })}`, { signal }),
-  contributors: (wt: string, days: number | null, signal?: AbortSignal) =>
-    request<Contributor[]>(`/git/contributors?${qs({ wt, days: days ? String(days) : null })}`, { signal }),
-  lineHistory: (wt: string, path: string, start: number, end: number, signal?: AbortSignal) =>
-    request<CommitSummary[]>(`/git/line-history?${qs({ wt, path, start: String(start), end: String(end) })}`, {
+  log: (worktree: string, scope: LogScope, skip: number, filter: LogFilter, signal?: AbortSignal) =>
+    request<LogPage>(`/git/log?${qs({ worktree, scope, skip: String(skip), limit: "300", ...filter })}`, { signal }),
+  compare: (worktree: string, base: string, withUncommitted: boolean, signal?: AbortSignal) =>
+    request<Compare>(`/git/compare?${qs({ worktree, base, with_uncommitted: String(withUncommitted) })}`, { signal }),
+  refs: (worktree: string, q: string, signal?: AbortSignal) =>
+    request<RefLabel[]>(`/git/refs?${qs({ worktree, q })}`, { signal }),
+  repo: (worktree: string, signal?: AbortSignal) => request<RepoInfo>(`/git/repo?${qs({ worktree })}`, { signal }),
+  branches: (worktree: string, signal?: AbortSignal) =>
+    request<BranchInfo[]>(`/git/branches?${qs({ worktree })}`, { signal }),
+  remoteBranches: (worktree: string, q: string, signal?: AbortSignal) =>
+    request<Listing<BranchInfo>>(`/git/remote-branches?${qs({ worktree, q })}`, { signal }),
+  tags: (worktree: string, q: string, signal?: AbortSignal) =>
+    request<Listing<TagInfo>>(`/git/tags?${qs({ worktree, q })}`, { signal }),
+  stashes: (worktree: string, signal?: AbortSignal) =>
+    request<StashInfo[]>(`/git/stashes?${qs({ worktree })}`, { signal }),
+  contributors: (worktree: string, days: number | null, signal?: AbortSignal) =>
+    request<Contributor[]>(`/git/contributors?${qs({ worktree, days: days ? String(days) : null })}`, { signal }),
+  lineHistory: (worktree: string, path: string, start: number, end: number, signal?: AbortSignal) =>
+    request<CommitSummary[]>(`/git/line-history?${qs({ worktree, path, start: String(start), end: String(end) })}`, {
       signal,
     }),
   /** File content at a revision; null when the file did not exist there. */
-  show: (wt: string, rev: string, path: string, signal?: AbortSignal) =>
-    request<FileContent | null>(`/git/show?${qs({ wt, rev, path })}`, { signal }),
-  commit: (wt: string, sha: string, signal?: AbortSignal) =>
-    request<CommitDetail>(`/git/commit?${qs({ wt, sha })}`, { signal }),
-  patch: (wt: string, sha: string, signal?: AbortSignal) =>
-    request<CommitPatch>(`/git/patch?${qs({ wt, sha })}`, { signal }),
-  fileHistory: (wt: string, path: string, skip: number, signal?: AbortSignal) =>
-    request<FileHistoryPage>(`/git/file-history?${qs({ wt, path, skip: String(skip), limit: "200" })}`, { signal }),
-  blob: (wt: string, oid: string, signal?: AbortSignal) =>
-    request<FileContent>(`/git/blob?${qs({ wt, oid })}`, { signal }),
-  blame: (wt: string, path: string, signal?: AbortSignal) =>
-    request<Blame>(`/git/blame?${qs({ wt, path })}`, { signal }),
+  show: (worktree: string, revision: string, path: string, signal?: AbortSignal) =>
+    request<FileContent | null>(`/git/show?${qs({ worktree, revision, path })}`, { signal }),
+  commit: (worktree: string, sha: string, signal?: AbortSignal) =>
+    request<CommitDetail>(`/git/commit?${qs({ worktree, sha })}`, { signal }),
+  patch: (worktree: string, sha: string, signal?: AbortSignal) =>
+    request<CommitPatch>(`/git/patch?${qs({ worktree, sha })}`, { signal }),
+  fileHistory: (worktree: string, path: string, skip: number, signal?: AbortSignal) =>
+    request<FileHistoryPage>(`/git/file-history?${qs({ worktree, path, skip: String(skip), limit: "200" })}`, {
+      signal,
+    }),
+  blob: (worktree: string, oid: string, signal?: AbortSignal) =>
+    request<FileContent>(`/git/blob?${qs({ worktree, oid })}`, { signal }),
+  blame: (worktree: string, path: string, signal?: AbortSignal) =>
+    request<Blame>(`/git/blame?${qs({ worktree, path })}`, { signal }),
 };

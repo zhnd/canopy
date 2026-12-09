@@ -7,7 +7,7 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 export function TreeView(props: Props) {
-  const { wt } = props;
+  const { worktree } = props;
   const { model, changedPaths, actionsRef, onDoubleClick } = useService(props);
 
   return (
@@ -21,7 +21,7 @@ export function TreeView(props: Props) {
         model={model}
         className="min-h-0 flex-1"
         renderContextMenu={(item, ctx) => (
-          <ExplorerMenu item={item} ctx={ctx} wt={wt} changed={changedPaths} actions={actionsRef.current} />
+          <ExplorerMenu item={item} ctx={ctx} worktree={worktree} changed={changedPaths} actions={actionsRef.current} />
         )}
       />
     </div>

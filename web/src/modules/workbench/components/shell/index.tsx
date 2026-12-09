@@ -31,13 +31,13 @@ const DefinitionPicker = dynamic(
  * view itself (the page) reads the URL and its data on its own.
  */
 export function Shell({ children }: ShellProps) {
-  const { wt, projects, onProject, quickOpenLoaded, definition } = useService();
+  const { worktree, projects, onProject, quickOpenLoaded, definition } = useService();
 
   return (
     <div className="flex h-screen flex-col bg-canvas">
       <TitleBar />
       <div className="flex min-h-0 flex-1 pr-2.5">
-        {wt ? (
+        {worktree ? (
           <>
             <ActivityBar />
             {children}
@@ -52,7 +52,7 @@ export function Shell({ children }: ShellProps) {
       </div>
       <GitDetailDialog />
       <StatusBar />
-      {wt && quickOpenLoaded && <QuickOpen />}
+      {worktree && quickOpenLoaded && <QuickOpen />}
       {definition && <DefinitionPicker />}
     </div>
   );

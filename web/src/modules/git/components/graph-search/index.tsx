@@ -7,8 +7,8 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { useService } from "./use-service";
 
 /** The search box: typing re-renders only this; the graph follows once typing pauses. */
-export function GraphSearch({ wt }: { wt: string }) {
-  const { text, setText, onKeyDown, clear } = useService({ wt });
+export function GraphSearch({ worktree }: { worktree: string }) {
+  const { text, setText, onKeyDown, clear } = useService({ worktree });
   return (
     <InputGroup className="h-8 max-w-md flex-1 bg-background">
       <InputGroupAddon>

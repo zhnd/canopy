@@ -7,7 +7,7 @@ use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 
-use super::{AppState, Wt, WtPath, blocking};
+use super::{AppState, WorktreePathQuery, WorktreeQuery, blocking};
 use crate::error::ApiResult;
 
 pub fn routes() -> Router<AppState> {
@@ -21,11 +21,11 @@ pub fn routes() -> Router<AppState> {
 
 async fn tree(
     State(c): State<AppState>,
-    Query(q): Query<WtPath>,
+    Query(q): Query<WorktreePathQuery>,
 ) -> ApiResult<Json<Vec<canopy_core::fs::DirEntry>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&q.wt)?;
+            let root = c.authorize(&q.worktree)?;
             c.list_dir(&root, &q.path)
         })
         .await?,
@@ -34,11 +34,11 @@ async fn tree(
 
 async fn file(
     State(c): State<AppState>,
-    Query(q): Query<WtPath>,
+    Query(q): Query<WorktreePathQuery>,
 ) -> ApiResult<Json<canopy_core::fs::FileContent>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&q.wt)?;
+            let root = c.authorize(&q.worktree)?;
             c.read_file(&root, &q.path)
         })
         .await?,
@@ -47,11 +47,11 @@ async fn file(
 
 async fn all_paths(
     State(c): State<AppState>,
-    Query(q): Query<Wt>,
+    Query(q): Query<WorktreeQuery>,
 ) -> ApiResult<Json<Arc<canopy_core::pathlist::PathList>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&q.wt)?;
+            let root = c.authorize(&q.worktree)?;
             c.all_paths(&root)
         })
         .await?,
@@ -60,11 +60,11 @@ async fn all_paths(
 
 async fn changes(
     State(c): State<AppState>,
-    Query(q): Query<Wt>,
+    Query(q): Query<WorktreeQuery>,
 ) -> ApiResult<Json<Arc<Vec<canopy_core::git::Change>>>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&q.wt)?;
+            let root = c.authorize(&q.worktree)?;
             c.changes(&root)
         })
         .await?,
@@ -73,11 +73,11 @@ async fn changes(
 
 async fn diff(
     State(c): State<AppState>,
-    Query(q): Query<WtPath>,
+    Query(q): Query<WorktreePathQuery>,
 ) -> ApiResult<Json<canopy_core::git::FileDiff>> {
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&q.wt)?;
+            let root = c.authorize(&q.worktree)?;
             c.diff(&root, &q.path, q.old_path.as_deref())
         })
         .await?,

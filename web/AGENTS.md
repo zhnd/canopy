@@ -43,7 +43,7 @@ modules/<feature>/
 
 Never import another module's component internals (`use-service.ts`, `libs.ts`, `types.ts` inside a component folder). Within a module, import with relative paths (`./`, `../`); across modules and from shared folders, with `@/`.
 
-**Modules talk through hooks and stores, never props.** A component does not take navigation callbacks or refs: it calls the owning module's hook (`useOpenFile()`, `useOpenCommit()`, `useShowFileHistory()`) or changes a store (`useSideBar`, `useRevealStore`, `useQuickOpenStore`). Each module owns its URL parameters and is the only one to read them, through its hook: workbench `p`, `wt` (`useWorktree`); files `path`, `line`, `old`, `diff` (`useFileParams`); changes `chg` (`useReviewedPath`); git `commit`, `cpath`, `rev`, `cmp`, `cmpc` (`useDetailParams`). To change another module's parameters, call its navigation hook.
+**Modules talk through hooks and stores, never props.** A component does not take navigation callbacks or refs: it calls the owning module's hook (`useOpenFile()`, `useOpenCommit()`, `useShowFileHistory()`) or changes a store (`useSideBar`, `useRevealStore`, `useQuickOpenStore`). Each module owns its URL parameters and is the only one to read them, through its hook: workbench `project`, `worktree` (`useWorktree`); files `path`, `line`, `oldPath`, `diff` (`useFileParams`); changes `change` (`useReviewedPath`); git `commit`, `detailPath`, `revision`, `compare`, `committedOnly` (`useDetailParams`). To change another module's parameters, call its navigation hook.
 
 **A component is a folder** (kebab-case):
 

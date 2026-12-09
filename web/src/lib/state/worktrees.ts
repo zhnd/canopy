@@ -10,15 +10,15 @@ export type ByWorktree<T> = Record<string, T & { at: number }>;
  * least recently used worktrees are dropped past MAX_WORKTREES.
  */
 export function patchWorktree<T extends object>(
-  byWt: ByWorktree<T>,
-  wt: string,
+  byWorktree: ByWorktree<T>,
+  worktree: string,
   initial: T,
   patch: Partial<T> | ((entry: T) => Partial<T>),
 ): ByWorktree<T> | null {
-  const prev = byWt[wt] ?? { ...initial, at: 0 };
+  const prev = byWorktree[worktree] ?? { ...initial, at: 0 };
   const p = typeof patch === "function" ? patch(prev) : patch;
   if ((Object.keys(p) as (keyof T)[]).every((k) => Object.is(p[k], prev[k]))) return null;
-  let next: ByWorktree<T> = { ...byWt, [wt]: { ...prev, ...p, at: Date.now() } };
+  let next: ByWorktree<T> = { ...byWorktree, [worktree]: { ...prev, ...p, at: Date.now() } };
   const names = Object.keys(next);
   if (names.length > MAX_WORKTREES) {
     const keep = names.sort((a, b) => next[b].at - next[a].at).slice(0, MAX_WORKTREES);
@@ -26,3 +26,18 @@ export function patchWorktree<T extends object>(
   }
   return next;
 }
+
+/** Rename a saved store's fields (persist `migrate`), keeping the rest. */
+export function renameFields(state: unknown, names: Record<string, string>): unknown {
+  const s = { ...(state as Record<string, unknown>) };
+  for (const [from, to] of Object.entries(names)) {
+    if (!(from in s)) continue;
+    s[to] = s[from];
+    delete s[from];
+  }
+  return s;
+}
+
+/** Version 1 of the per-worktree stores called their map `byWt`. */
+export const migrateByWorktree = (state: unknown, version: number) =>
+  version < 2 ? renameFields(state, { byWt: "byWorktree" }) : state;

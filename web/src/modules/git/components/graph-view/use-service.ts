@@ -12,16 +12,16 @@ import { useDetailParams, useGitActions } from "../../navigation";
 import { useGraphRows } from "../../use-graph-rows";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const actions = useGitActions();
   // the commit / file shown in the detail dialog, highlighted here
-  const { commit: openCommit, cpath: openPath } = useDetailParams();
+  const { commit: openCommit, detailPath: openPath } = useDetailParams();
   // search (committed after typing pauses, see GraphSearch) and scope are kept
   // per worktree; the side bar sets the search too (a branch or an author)
-  const query = useGitView(wt, (s) => s.graphQuery);
-  const scope = useGitView(wt, (s) => s.logScope);
+  const query = useGitView(worktree, (s) => s.graphQuery);
+  const scope = useGitView(worktree, (s) => s.logScope);
   const filter = useMemo(() => parseLogQuery(query), [query]);
-  const { q, rows } = useGraphRows(wt, scope, filter);
+  const { q, rows } = useGraphRows(worktree, scope, filter);
   const [selected, setSelected] = useState<string | null>(openCommit);
   useEffect(() => {
     if (openCommit) setSelected(openCommit);
@@ -64,10 +64,10 @@ export function useService() {
     e.preventDefault();
   };
 
-  const onScopeChange = (v: string) => updateGitView(wt, { logScope: v as LogScope });
+  const onScopeChange = (v: string) => updateGitView(worktree, { logScope: v as LogScope });
 
   return {
-    wt,
+    worktree,
     actions,
     openCommit,
     openPath,

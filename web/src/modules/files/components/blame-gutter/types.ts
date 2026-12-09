@@ -1,1 +1,1 @@
-export type Props = { wt: string; path: string; scroller: HTMLElement | null };
+export type Props = { worktree: string; path: string; scroller: HTMLElement | null };

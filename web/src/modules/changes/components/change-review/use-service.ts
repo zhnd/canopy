@@ -8,8 +8,8 @@ import { useOpenWorktree } from "@/modules/workbench/worktree";
 import { useReview, useReviewedPath } from "../../navigation";
 
 export function useService() {
-  const wt = useOpenWorktree();
-  const changes = useQuery(queries.changes(wt)).data;
+  const worktree = useOpenWorktree();
+  const changes = useQuery(queries.changes(worktree)).data;
   // the change under review (falls back to the first)
   const path = useReviewedPath();
   const onSelect = useReview();
@@ -32,5 +32,5 @@ export function useService() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  return { wt, changes, index, current, count, go, onOpenFile };
+  return { worktree, changes, index, current, count, go, onOpenFile };
 }

@@ -1,5 +1,5 @@
 export type Props = {
-  wt: string;
+  worktree: string;
   dir: string;
   label: string;
   current: string;

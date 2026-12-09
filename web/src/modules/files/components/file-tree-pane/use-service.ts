@@ -11,7 +11,7 @@ import { useEditorStore } from "../../editor-store";
 import { useFileParams, useOpenDiff, useOpenFile, useRevealStore } from "../../navigation";
 import type { ExplorerActions } from "./types";
 
-function useExplorerActions(wt: string, changes: Change[] | undefined): ExplorerActions {
+function useExplorerActions(worktree: string, changes: Change[] | undefined): ExplorerActions {
   const router = useRouter();
   const url = useUrl();
   const open = useOpenFile();
@@ -19,25 +19,25 @@ function useExplorerActions(wt: string, changes: Change[] | undefined): Explorer
   const pin = useEditorStore((s) => s.pin);
   return {
     open: (path) => open(path),
-    pin: (path) => pin(wt, path),
+    pin: (path) => pin(worktree, path),
     openDiff: (path) => openDiff(path, changes?.find((c) => c.path === path)?.old_path ?? null),
     findInFolder: (dir) => {
-      updateSearch(wt, { dir: dir || null });
+      updateSearch(worktree, { dir: dir || null });
       router.replace(url({}, "/search"), { scroll: false });
     },
   };
 }
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const selected = useFileParams().path;
   // a folder to expand and scroll to (from a breadcrumb); `n` re-triggers
   const reveal = useRevealStore((s) => s.target);
-  const paths = useQuery(queries.paths(wt));
-  const changes = useQuery(queries.changes(wt));
-  const actions = useExplorerActions(wt, changes.data);
+  const paths = useQuery(queries.paths(worktree));
+  const changes = useQuery(queries.changes(worktree));
+  const actions = useExplorerActions(worktree, changes.data);
   const fileCount = paths.data?.paths.filter((p) => !p.endsWith("/")).length;
   const [collapse, setCollapse] = useState(0);
   const collapseAll = () => setCollapse((n) => n + 1);
-  return { wt, selected, reveal, paths, changes: changes.data, actions, fileCount, collapse, collapseAll };
+  return { worktree, selected, reveal, paths, changes: changes.data, actions, fileCount, collapse, collapseAll };
 }

@@ -16,7 +16,7 @@ import { useService } from "./use-service";
  * read-only). One filter box narrows every ref list.
  */
 export function RepoPane() {
-  const { wt, actions, open, toggle, filter, setFilter, q } = useService();
+  const { worktree, actions, open, toggle, filter, setFilter, q } = useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -44,11 +44,23 @@ export function RepoPane() {
         </InputGroup>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-        <LocalBranches wt={wt} q={q} open={open.has("local")} onToggle={() => toggle("local")} actions={actions} />
-        <RemoteBranches wt={wt} q={q} open={open.has("remote")} onToggle={() => toggle("remote")} actions={actions} />
-        <Tags wt={wt} q={q} open={open.has("tags")} onToggle={() => toggle("tags")} actions={actions} />
-        <Stashes wt={wt} open={open.has("stashes")} onToggle={() => toggle("stashes")} actions={actions} />
-        <People wt={wt} open={open.has("people")} onToggle={() => toggle("people")} actions={actions} />
+        <LocalBranches
+          worktree={worktree}
+          q={q}
+          open={open.has("local")}
+          onToggle={() => toggle("local")}
+          actions={actions}
+        />
+        <RemoteBranches
+          worktree={worktree}
+          q={q}
+          open={open.has("remote")}
+          onToggle={() => toggle("remote")}
+          actions={actions}
+        />
+        <Tags worktree={worktree} q={q} open={open.has("tags")} onToggle={() => toggle("tags")} actions={actions} />
+        <Stashes worktree={worktree} open={open.has("stashes")} onToggle={() => toggle("stashes")} actions={actions} />
+        <People worktree={worktree} open={open.has("people")} onToggle={() => toggle("people")} actions={actions} />
       </div>
     </div>
   );

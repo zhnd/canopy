@@ -4,10 +4,10 @@ import { api, keys } from "@/api";
 
 import type { LineBlameInfoProps } from "./types";
 
-export function useService({ wt, path, line }: LineBlameInfoProps) {
+export function useService({ worktree, path, line }: LineBlameInfoProps) {
   const q = useQuery({
-    queryKey: keys.blame(wt, path),
-    queryFn: ({ signal }) => api.blame(wt, path, signal),
+    queryKey: keys.blame(worktree, path),
+    queryFn: ({ signal }) => api.blame(worktree, path, signal),
     retry: false,
     staleTime: 60_000,
   });

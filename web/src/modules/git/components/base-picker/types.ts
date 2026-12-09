@@ -1,5 +1,5 @@
 export type Props = {
-  wt: string;
+  worktree: string;
   value: string | null;
   suggestions: string[];
   onChange: (ref: string) => void;

@@ -17,7 +17,7 @@ pub fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 struct SearchParams {
-    wt: String,
+    worktree: String,
     q: String,
     #[serde(default)]
     regex: bool,
@@ -53,7 +53,7 @@ async fn search(
     };
     Ok(Json(
         blocking(move || {
-            let root = c.authorize(&p.wt)?;
+            let root = c.authorize(&p.worktree)?;
             c.search(&root, &query, &cancel)
         })
         .await?,

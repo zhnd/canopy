@@ -21,13 +21,13 @@ import { useService } from "./use-service";
  */
 export function CompareView() {
   const {
-    wt,
+    worktree,
     actions,
     selectedPath,
     onOpenFile,
     repoLoading,
     base,
-    worktree,
+    withUncommitted,
     error,
     d,
     view,
@@ -36,7 +36,7 @@ export function CompareView() {
     del,
     suggestions,
     onBaseChange,
-    onWorktreeChange,
+    onWithUncommittedChange,
   } = useService();
 
   return (
@@ -45,10 +45,15 @@ export function CompareView() {
         <GitMainSwitch />
         <span className="shrink-0 text-muted-foreground">基准</span>
         <div className="flex w-72 min-w-0">
-          <BasePicker wt={wt} value={base} suggestions={suggestions} onChange={onBaseChange} />
+          <BasePicker worktree={worktree} value={base} suggestions={suggestions} onChange={onBaseChange} />
         </div>
-        <label htmlFor="compare-worktree" className="flex shrink-0 items-center gap-2 text-muted-foreground">
-          <Switch id="compare-worktree" size="sm" checked={worktree} onCheckedChange={onWorktreeChange} />
+        <label htmlFor="compare-with-uncommitted" className="flex shrink-0 items-center gap-2 text-muted-foreground">
+          <Switch
+            id="compare-with-uncommitted"
+            size="sm"
+            checked={withUncommitted}
+            onCheckedChange={onWithUncommittedChange}
+          />
           包含未提交的改动
         </label>
         {d && (
@@ -81,7 +86,7 @@ export function CompareView() {
               <span className="font-mono text-[11.5px] font-normal">
                 <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
               </span>
-              {worktree && <span className="font-normal">（含未提交的改动，蓝点标出）</span>}
+              {withUncommitted && <span className="font-normal">（含未提交的改动，蓝点标出）</span>}
               <span className="ml-auto">
                 <FileViewToggle view={view} onChange={setView} />
               </span>

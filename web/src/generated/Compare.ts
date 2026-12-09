@@ -20,7 +20,7 @@ ahead: number, behind: number,
  */
 commits: Array<CommitSummary>, commits_truncated: boolean, 
 /**
- * Changed files. With `include_worktree`, a `new_oid` of all zeros means
+ * Changed files. With `with_uncommitted`, a `new_oid` of all zeros means
  * "read the new side from the working tree".
  */
-files: Array<CommitFile>, include_worktree: boolean, };
+files: Array<CommitFile>, with_uncommitted: boolean, };

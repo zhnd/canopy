@@ -13,7 +13,7 @@ import { useService } from "./use-service";
 /** Cmd/Ctrl+Shift+F. Searches file contents across the worktree (ripgrep engine, server side). */
 /** The search view's side bar: content search over the worktree, results grouped by file. */
 export function SearchPane() {
-  const { wt, onOpen, state, opts, q, result, onToggle, onClearDir } = useService();
+  const { worktree, onOpen, state, opts, q, result, onToggle, onClearDir } = useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -23,7 +23,7 @@ export function SearchPane() {
           <InputGroupAddon>
             <Search className="size-3.5" />
           </InputGroupAddon>
-          <QueryInput wt={wt} />
+          <QueryInput worktree={worktree} />
           <InputGroupAddon align="inline-end" className="gap-0.5 pr-1">
             <SearchToggle
               flag="case_sensitive"

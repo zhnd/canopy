@@ -32,7 +32,7 @@ export const useDefinitionStore = create<DefinitionStore>()((set) => ({
  * identifier jumps to its definition (searched with regexes for common
  * declaration forms), straight to a single hit, else through the picker.
  */
-export function useGoToDefinition(wt: string) {
+export function useGoToDefinition(worktree: string) {
   const qc = useQueryClient();
   const open = useOpenFile();
   const show = useDefinitionStore((s) => s.show);
@@ -40,7 +40,7 @@ export function useGoToDefinition(wt: string) {
   return useCallback(
     async (raw: string, fromPath: string) => {
       const token = raw.trim().replace(/^['"`]+|['"`;,)]+$/g, "");
-      const list = await qc.fetchQuery(queries.paths(wt));
+      const list = await qc.fetchQuery(queries.paths(worktree));
 
       if (looksLikeSpecifier(token)) {
         const target = resolveImport(token, fromPath, new Set(list.paths), list.paths);
@@ -51,7 +51,7 @@ export function useGoToDefinition(wt: string) {
 
       show(token, null);
       try {
-        const res = await api.search(wt, definitionPattern(token), {
+        const res = await api.search(worktree, definitionPattern(token), {
           regex: true,
           case_sensitive: true,
           whole_word: false,
@@ -70,6 +70,6 @@ export function useGoToDefinition(wt: string) {
         show(token, []);
       }
     },
-    [wt, qc, open, show, close],
+    [worktree, qc, open, show, close],
   );
 }

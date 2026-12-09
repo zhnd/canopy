@@ -5,11 +5,11 @@ import { api, keys } from "@/api";
 
 import type { Props } from "./types";
 
-export function useService({ wt, open }: Props) {
+export function useService({ worktree, open }: Props) {
   const [days, setDays] = useState<number | null>(90);
   const r = useQuery({
-    queryKey: keys.contributors(wt, days),
-    queryFn: ({ signal }) => api.contributors(wt, days, signal),
+    queryKey: keys.contributors(worktree, days),
+    queryFn: ({ signal }) => api.contributors(worktree, days, signal),
     enabled: open,
     staleTime: 5 * 60_000,
   });

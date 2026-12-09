@@ -6,8 +6,11 @@ import { diffStats, messageBody } from "../../libs";
 import { useFileView } from "../../use-file-view";
 import type { Props } from "./types";
 
-export function useService({ wt, sha }: Props) {
-  const q = useQuery({ queryKey: keys.commit(wt, sha), queryFn: ({ signal }) => api.commit(wt, sha, signal) });
+export function useService({ worktree, sha }: Props) {
+  const q = useQuery({
+    queryKey: keys.commit(worktree, sha),
+    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+  });
   const [view, setView] = useFileView();
   const body = q.data ? messageBody(q.data.message) : "";
   const { add, del } = diffStats(q.data?.files ?? []);

@@ -58,9 +58,9 @@ where
 }
 
 #[derive(Deserialize)]
-pub(crate) struct WtPath {
+pub(crate) struct WorktreePathQuery {
     /// Absolute worktree root.
-    pub wt: String,
+    pub worktree: String,
     /// Root-relative path.
     #[serde(default)]
     pub path: String,
@@ -68,6 +68,6 @@ pub(crate) struct WtPath {
 }
 
 #[derive(Deserialize)]
-pub(crate) struct Wt {
-    pub wt: String,
+pub(crate) struct WorktreeQuery {
+    pub worktree: String,
 }

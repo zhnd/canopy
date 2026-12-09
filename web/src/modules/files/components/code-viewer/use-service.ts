@@ -11,9 +11,9 @@ import { useLineBlame } from "../../line-blame-store";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
 import type { Props } from "./types";
 
-export function useService({ wt, path, lines = null, onSelectLines, source }: Props) {
+export function useService({ worktree, path, lines = null, onSelectLines, source }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
-  const goToDefinition = useGoToDefinition(wt);
+  const goToDefinition = useGoToDefinition(worktree);
   // the line under the pointer, for the status bar's blame of the working file
   const setHoverLine = useLineBlame((s) => s.setHoverLine);
   const onLineHover = source ? () => {} : setHoverLine;
@@ -23,8 +23,9 @@ export function useService({ wt, path, lines = null, onSelectLines, source }: Pr
   const blameOn = blame && !source;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const q = useQuery({
-    queryKey: source?.queryKey ?? keys.file(wt, path),
-    queryFn: ({ signal }): Promise<FileContent | null> => (source ? source.load(signal) : api.file(wt, path, signal)),
+    queryKey: source?.queryKey ?? keys.file(worktree, path),
+    queryFn: ({ signal }): Promise<FileContent | null> =>
+      source ? source.load(signal) : api.file(worktree, path, signal),
   });
 
   const items = useMemo((): CodeViewFileItem[] => {
@@ -34,11 +35,11 @@ export function useService({ wt, path, lines = null, onSelectLines, source }: Pr
         id: path,
         type: "file",
         // new cacheKey per fetched version, so the worker never serves stale tokens
-        file: { name: path, contents: q.data.content, cacheKey: `${wt}:${path}:${q.dataUpdatedAt}` },
+        file: { name: path, contents: q.data.content, cacheKey: `${worktree}:${path}:${q.dataUpdatedAt}` },
         version: q.dataUpdatedAt,
       },
     ];
-  }, [q.data, q.dataUpdatedAt, wt, path]);
+  }, [q.data, q.dataUpdatedAt, worktree, path]);
 
   // A selection the user just made by clicking line numbers: mirror it in the
   // URL, but don't scroll to it (it is already where they clicked).

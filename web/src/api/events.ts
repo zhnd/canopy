@@ -3,5 +3,5 @@
 import { qs, token } from "./client";
 
 export const eventsApi = {
-  eventsUrl: (wt: string) => `/api/events?${qs({ wt, token: token() })}`,
+  eventsUrl: (worktree: string) => `/api/events?${qs({ worktree, token: token() })}`,
 };

@@ -8,7 +8,7 @@ import type { ExplorerActions } from "../file-tree-pane/types";
 export type Props = {
   item: FileTreeContextMenuItem;
   ctx: FileTreeContextMenuOpenContext;
-  wt: string;
+  worktree: string;
   changed: Set<string>;
   actions: ExplorerActions;
 };

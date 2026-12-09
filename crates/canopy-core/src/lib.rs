@@ -86,21 +86,21 @@ impl Canopy {
             .projects
             .get(project_id)
             .ok_or_else(|| Error::NotFound(format!("project {project_id}")))?;
-        let wts = worktree::list(&project.path)?;
+        let worktrees = worktree::list(&project.path)?;
         let mut roots = self.roots.write();
         roots.retain(|_, p| p != project_id);
-        for wt in wts.iter().filter(|w| !w.bare && !w.prunable) {
-            roots.insert(wt.path.clone(), project_id.to_string());
+        for worktree in worktrees.iter().filter(|w| !w.bare && !w.prunable) {
+            roots.insert(worktree.path.clone(), project_id.to_string());
         }
-        Ok(wts)
+        Ok(worktrees)
     }
 
     /// Map a client-supplied worktree path to its canonical root, or refuse.
     /// Fast path is a hash lookup; on a miss the worktree lists are re-read
     /// once (an agent may have just run `git worktree add`).
-    pub fn authorize(&self, wt: &str) -> Result<PathBuf> {
-        let deny = || Error::Forbidden(format!("not a registered worktree: {wt}"));
-        let path = Path::new(wt).canonicalize().map_err(|_| deny())?;
+    pub fn authorize(&self, worktree: &str) -> Result<PathBuf> {
+        let deny = || Error::Forbidden(format!("not a registered worktree: {worktree}"));
+        let path = Path::new(worktree).canonicalize().map_err(|_| deny())?;
         if self.roots.read().contains_key(&path) {
             return Ok(path);
         }

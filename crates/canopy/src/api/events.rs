@@ -13,7 +13,7 @@ use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::wrappers::errors::BroadcastStreamRecvError;
 
-use super::{AppState, Wt, blocking};
+use super::{AppState, WorktreeQuery, blocking};
 use crate::error::ApiResult;
 
 pub fn routes() -> Router<AppState> {
@@ -22,9 +22,12 @@ pub fn routes() -> Router<AppState> {
 
 /// Server-sent change notifications for one worktree. The client refetches
 /// whatever it is showing; payloads stay tiny.
-async fn events(State(c): State<AppState>, Query(q): Query<Wt>) -> ApiResult<impl IntoResponse> {
+async fn events(
+    State(c): State<AppState>,
+    Query(q): Query<WorktreeQuery>,
+) -> ApiResult<impl IntoResponse> {
     let watch = blocking(move || {
-        let root = c.authorize(&q.wt)?;
+        let root = c.authorize(&q.worktree)?;
         c.watch(&root)
     })
     .await?;

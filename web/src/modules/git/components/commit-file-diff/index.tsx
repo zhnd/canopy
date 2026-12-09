@@ -15,7 +15,7 @@ import { useService } from "./use-service";
  * what clicking a file under a commit in the graph or in File History opens.
  */
 export function CommitFileDiff(props: Props) {
-  const { wt, sha, path } = props;
+  const { worktree, sha, path } = props;
   const { onOpenCommit, onOpenRevision, onClose, detail, files, index, file, source, step } = useService(props);
 
   const banner = (
@@ -67,5 +67,7 @@ export function CommitFileDiff(props: Props) {
     </div>
   );
 
-  return <DiffViewer wt={wt} path={path} oldPath={file?.old_path ?? null} source={source} banner={banner} />;
+  return (
+    <DiffViewer worktree={worktree} path={path} oldPath={file?.old_path ?? null} source={source} banner={banner} />
+  );
 }

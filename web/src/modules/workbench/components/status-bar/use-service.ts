@@ -8,7 +8,7 @@ import { useNow, useTouches } from "../../activity";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
-  const { wt } = useWorktree();
+  const { worktree } = useWorktree();
   const onOpen = useOpenFile();
   const openCommit = useOpenCommit();
   const onOpenCommit = (sha: string) => openCommit(sha);
@@ -17,10 +17,10 @@ export function useService() {
   const { path, lines, diff } = useFileParams();
   const file =
     path && !diff && (pathname === "/" || pathname === "/search") ? { path, line: lines?.start ?? null } : null;
-  const touches = useTouches(wt);
+  const touches = useTouches(worktree);
   const now = useNow(5_000);
   const last = touches[0];
   const hoverLine = useLineBlame((s) => s.hoverLine);
   const line = file ? (hoverLine ?? file.line) : null;
-  return { wt, onOpen, onOpenCommit, file, touches, now, last, line };
+  return { worktree, onOpen, onOpenCommit, file, touches, now, last, line };
 }

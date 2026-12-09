@@ -11,13 +11,13 @@ import { useReview, useReviewedPath } from "../../navigation";
 import { FRESH_MS, NONE, ROW } from "./constants";
 
 export function useService() {
-  const wt = useOpenWorktree();
-  const changes = useQuery(queries.changes(wt));
+  const worktree = useOpenWorktree();
+  const changes = useQuery(queries.changes(worktree));
   const review = useReview();
   const onOpen = (change: Change) => review(change.path);
   // the file under review: the one in the URL, else the first
   const selected = useReviewedPath() ?? changes.data?.[0]?.path ?? null;
-  const touches = useTouches(wt);
+  const touches = useTouches(worktree);
 
   // path -> touch time, for files touched recently
   const touched = useMemo(() => {

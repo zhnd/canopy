@@ -21,7 +21,7 @@ export function useGlobalShortcuts() {
   const router = useRouter();
   const pathname = usePathname();
   const url = useUrl();
-  const { wt } = useWorktree();
+  const { worktree } = useWorktree();
   const { path } = useFileParams();
   const toggleWrap = usePreferences((s) => s.toggleWrap);
   const toggleBlame = usePreferences((s) => s.toggleBlame);
@@ -52,12 +52,12 @@ export function useGlobalShortcuts() {
         return;
       }
       // ⌃G: go to line in the open file
-      if (e.ctrlKey && !e.metaKey && !e.shiftKey && key === "g" && wt && path) {
+      if (e.ctrlKey && !e.metaKey && !e.shiftKey && key === "g" && worktree && path) {
         e.preventDefault();
         showQuickOpen(":");
         return;
       }
-      if (!mod || e.altKey || !wt) return;
+      if (!mod || e.altKey || !worktree) return;
       if (key === "p" && !e.shiftKey) {
         e.preventDefault();
         showQuickOpen();
@@ -77,5 +77,5 @@ export function useGlobalShortcuts() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, pathname, url, wt, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
+  }, [router, pathname, url, worktree, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
 }

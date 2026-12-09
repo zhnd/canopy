@@ -14,7 +14,7 @@ import { useService } from "./use-service";
  * GitLens "Open File at Revision"), with previous / next revision of that file.
  */
 export function RevisionView(props: Props) {
-  const { wt, rev, path } = props;
+  const { worktree, revision, path } = props;
   const { onOpenRevision, onOpenCommitFile, onOpenCurrent, onClose, detail, more, entries, at, older, newer, source } =
     useService(props);
 
@@ -22,7 +22,7 @@ export function RevisionView(props: Props) {
     <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-canvas/50 px-3 text-[12.5px]">
       <History className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="shrink-0 text-muted-foreground">版本</span>
-      <span className="shrink-0 font-mono">{rev.slice(0, 7)}</span>
+      <span className="shrink-0 font-mono">{revision.slice(0, 7)}</span>
       {detail.data && (
         <>
           <span className="min-w-0 truncate">{detail.data.subject}</span>
@@ -55,7 +55,7 @@ export function RevisionView(props: Props) {
             </StripButton>
           </>
         )}
-        <StripButton label="查看这次提交的改动" onClick={() => onOpenCommitFile(rev, path)}>
+        <StripButton label="查看这次提交的改动" onClick={() => onOpenCommitFile(revision, path)}>
           <GitCompareArrows className="size-3.5" />
         </StripButton>
         <StripButton label="打开当前版本" onClick={onOpenCurrent}>
@@ -68,5 +68,5 @@ export function RevisionView(props: Props) {
     </div>
   );
 
-  return <CodeViewer wt={wt} path={path} lines={null} source={source} banner={banner} />;
+  return <CodeViewer worktree={worktree} path={path} lines={null} source={source} banner={banner} />;
 }

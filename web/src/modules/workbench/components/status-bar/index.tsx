@@ -9,12 +9,12 @@ import { useService } from "./use-service";
  * line), else what the agent touched last.
  */
 export function StatusBar() {
-  const { wt, onOpen, onOpenCommit, file, touches, now, last, line } = useService();
+  const { worktree, onOpen, onOpenCommit, file, touches, now, last, line } = useService();
 
   return (
     <footer className="flex h-7 shrink-0 items-center gap-4 px-4 text-[12px] text-muted-foreground">
-      {wt && file && line ? (
-        <LineBlameInfo wt={wt} path={file.path} line={line} onOpenCommit={onOpenCommit} />
+      {worktree && file && line ? (
+        <LineBlameInfo worktree={worktree} path={file.path} line={line} onOpenCommit={onOpenCommit} />
       ) : last ? (
         <button
           type="button"

@@ -9,7 +9,7 @@ export type DiffSource = {
 };
 
 export type Props = {
-  wt: string;
+  worktree: string;
   path: string;
   oldPath: string | null;
   /** Defaults to the worktree change against HEAD. */

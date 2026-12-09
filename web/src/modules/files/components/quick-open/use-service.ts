@@ -9,7 +9,7 @@ import { useFileParams, useOpenFile } from "../../navigation";
 import { useQuickOpenStore } from "../../quick-open-store";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const currentPath = useFileParams().path;
   const open = useQuickOpenStore((s) => s.open);
   const initialQuery = useQuickOpenStore((s) => s.prefill);
@@ -19,7 +19,7 @@ export function useService() {
     onOpenChange(false);
     openFile(path, line);
   };
-  const paths = useQuery(queries.paths(wt));
+  const paths = useQuery(queries.paths(worktree));
   const [input, setInput] = useState("");
   const deferred = useDeferredValue(input);
   useEffect(() => {

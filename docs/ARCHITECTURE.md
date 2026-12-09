@@ -56,7 +56,7 @@ Inspired by WebStorm's New UI (islands), modern VS Code (tabs, breadcrumbs, one 
 
 **Read-only, and no traces.** The server writes no files: the project list lives in memory and the page registers it again on load. git runs with `GIT_OPTIONAL_LOCKS=0`, so `git status` never takes `index.lock` and never gets in the way of the agent's own git commands.
 
-**Access control by allow-list.** Every request with a path names a worktree (`wt`, absolute path) that must appear in `git worktree list` of a registered project. On a miss the worktree list is read again, since an agent may just have run `git worktree add`. Relative paths then go through `paths::resolve`: no `..`, no absolute paths, and still inside the worktree after following symlinks.
+**Access control by allow-list.** Every request with a path names a worktree (`worktree`, absolute path) that must appear in `git worktree list` of a registered project. On a miss the worktree list is read again, since an agent may just have run `git worktree add`. Relative paths then go through `paths::resolve`: no `..`, no absolute paths, and still inside the worktree after following symlinks.
 
 **git CLI and gix side by side.**
 - `status` and `worktree list` use the git CLI: git has fsmonitor and the untracked cache, which makes it the fastest and most faithful implementation.
@@ -119,9 +119,9 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - Graph search: the front end parses a GitLens-style query into `git log`'s `--grep` / `--author` / path arguments (case-insensitive, fixed strings, not regexes); `#hash` takes that single commit.
 - History of selected lines: `/api/git/line-history` runs `git log -L start,end:path --no-patch` (at most 200 commits), shown in the File History tab's line range mode.
 - A file at a revision: `/api/git/show` resolves the revision with gix's `rev_parse_single` (needs gix's `revision` feature) and finds the file in that commit, returning `null` when it did not exist. `RevisionView` reuses `CodeViewer` (with a data source and an info bar) and can step to neighbouring revisions in the file's history.
-- Main areas: the Files view is the editor (tabs); the Changes view is `ChangeReview` (one diff at a time, URL parameter `chg`, no editor tabs); the Git view is `GraphView` (graph plus details) or `CompareView`, switched at the top of the main area. The Git side bar (`GitPane`) has only the Repository and File History tabs. "Open file" from these views goes back to the Files view.
+- Main areas: the Files view is the editor (tabs); the Changes view is `ChangeReview` (one diff at a time, URL parameter `change`, no editor tabs); the Git view is `GraphView` (graph plus details) or `CompareView`, switched at the top of the main area. The Git side bar (`GitPane`) has only the Repository and File History tabs. "Open file" from these views goes back to the Files view.
 - The graph's search text, scope and the Git view's tabs live in the `git-view` store, so clicking a branch or a contributor in the side bar sets the graph's filter.
-- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `cpath`), a compared file (`cmp` + `cpath`) and a revision (`rev` + `cpath`) all show in one dialog in the workbench. They are still in the URL, so browser back closes the dialog, and the list underneath keeps its place.
+- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `detailPath`), a compared file (`compare` + `detailPath`) and a revision (`revision` + `detailPath`) all show in one dialog in the workbench. They are still in the URL, so browser back closes the dialog, and the list underneath keeps its place.
 - `/api/git/repo` returns ahead / behind against the upstream (`rev-list --left-right --count @{upstream}...HEAD`), shown in the top bar and the Git side bar.
 - `ChangedFiles`: changed files as a list or a folder tree (chains of single-child folders compacted); the choice is a preference. Used by the compare view and the commit details.
 - Repository tab (`RepoPane`):
@@ -155,7 +155,7 @@ web/src/lib/                the URL helper, preferences and IndexedDB storage, s
 A module's `index.tsx` is its entry component (what a route renders), with its hooks in `use-service.ts`. Its components are folders under `components/`: `index.tsx` only renders, `use-service.ts` holds the hooks, state and handlers, `types.ts`, `libs.ts` (pure functions) and `constants.ts` hold the rest. A module owns its components, its stores and its part of the URL, and exports hooks for what others may ask of it (`useOpenFile`, `useOpenCommit`, `useShowFileHistory`, ...).
 
 **Views are routes, so switching never blanks the page.** The four views are App Router routes in `web/app/(workbench)`, whose layout is the workbench: title bar, activity bar, the Git detail dialog, the status bar and the overlays stay mounted while the views change. Each view page renders its side bar and main area (`Panels`). React runs a navigation as a transition: the old view stays on screen until the new one's code and data are ready.
-- **Components read the URL and their data themselves.** The route is the view; everything else is the query (`p`, `wt`, `path`, `line`, `commit`, ...). A component reads the parameters it needs with `useSearchParams` (through its module's hook, such as `useFileParams`) and fetches what it shows with `useQuery`; shared query definitions are `queryOptions` in `lib/queries.ts`, and the cache serves one request to every reader. Nothing is computed at the top and passed down.
+- **Components read the URL and their data themselves.** The route is the view; everything else is the query (`project`, `worktree`, `path`, `line`, `commit`, ...). A component reads the parameters it needs with `useSearchParams` (through its module's hook, such as `useFileParams`) and fetches what it shows with `useQuery`; shared query definitions are `queryOptions` in `lib/queries.ts`, and the cache serves one request to every reader. Nothing is computed at the top and passed down.
 - **Navigation is plain Next.js.** The activity bar is `<Link>`s (prefetched). Actions call `router.push` (opening a file, a tab, a commit: back returns to it) or `router.replace` (switching view, UI state) with a URL from `useUrl` (`lib/url.ts`): the current query with some parameters changed, the docs' `createQueryString` pattern, so the project and worktree carry over. Each action computes its final URL and navigates once. Selecting lines, which changes with every click, uses `history.replaceState`, which Next.js feeds to `useSearchParams` without a navigation.
 - **UI that several parts drive is state, not refs.** The side bar's visibility is a store (`useSideBar`) that the activity bar, ⌘B and "file history" change and `Panels` follows. The search box focuses itself (`autoFocus`) and answers a focus request for ⌘⇧F. Each code viewer handles ⌘F for itself (inside an open dialog only the dialog's viewer answers).
 - The workbench runs only in the browser (data from the Rust API, state in IndexedDB): the layout loads it with `next/dynamic` and `ssr: false`, so the static export holds only the routes' shells.
@@ -233,13 +233,13 @@ The front end's types for these responses are generated from the Rust types: eac
 | POST | `/api/pick-folder` | system folder dialog, returns `{path}` (`null` when cancelled); local only, otherwise 501 |
 | POST | `/api/reveal` | reveal a file in Finder / the file manager; local only |
 | GET | `/api/projects/{id}/worktrees` | worktrees |
-| GET | `/api/paths?wt=` | every path of the tree, presorted |
-| GET | `/api/tree?wt=&path=` | one directory level (for lazy loading; unused by the UI today) |
-| GET | `/api/file?wt=&path=` | file content: `text`, `binary` or `too_large` |
-| GET | `/api/changes?wt=` | changes against HEAD, untracked files included |
-| GET | `/api/diff?wt=&path=&old_path=` | both sides of a changed file |
-| GET | `/api/search?wt=&q=&regex=&case_sensitive=&whole_word=&dir=` | content search, grouped by file, with match ranges |
-| GET | `/api/events?wt=` | SSE: `ready`, then `change` events |
+| GET | `/api/paths?worktree=` | every path of the tree, presorted |
+| GET | `/api/tree?worktree=&path=` | one directory level (for lazy loading; unused by the UI today) |
+| GET | `/api/file?worktree=&path=` | file content: `text`, `binary` or `too_large` |
+| GET | `/api/changes?worktree=` | changes against HEAD, untracked files included |
+| GET | `/api/diff?worktree=&path=&old_path=` | both sides of a changed file |
+| GET | `/api/search?worktree=&q=&regex=&case_sensitive=&whole_word=&dir=` | content search, grouped by file, with match ranges |
+| GET | `/api/events?worktree=` | SSE: `ready`, then `change` events |
 | GET | `/api/git/log` | commits (scope, page, filters: message, author, path, hash, branch) |
 | GET | `/api/git/commit` · `/api/git/patch` | a commit's details · its whole patch |
 | GET | `/api/git/blob` · `/api/git/show` | content by object id · a file at a revision |

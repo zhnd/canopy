@@ -15,10 +15,10 @@ function useOpenSections() {
 }
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   const actions: RepoActions = { ...useGitActions(), showInGraph: useShowInGraph() };
   const [open, toggle] = useOpenSections();
   const [filter, setFilter] = useState("");
   const q = useDeferredValue(filter.trim());
-  return { wt, actions, open, toggle, filter, setFilter, q };
+  return { worktree, actions, open, toggle, filter, setFilter, q };
 }

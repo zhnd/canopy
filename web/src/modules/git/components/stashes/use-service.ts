@@ -4,10 +4,10 @@ import { api, keys } from "@/api";
 
 import type { Props } from "./types";
 
-export function useService({ wt }: Props) {
+export function useService({ worktree }: Props) {
   const r = useQuery({
-    queryKey: keys.stashes(wt),
-    queryFn: ({ signal }) => api.stashes(wt, signal),
+    queryKey: keys.stashes(worktree),
+    queryFn: ({ signal }) => api.stashes(worktree, signal),
     staleTime: 30_000,
   });
   return { r };

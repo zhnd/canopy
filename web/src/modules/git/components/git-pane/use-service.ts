@@ -8,24 +8,24 @@ import { type GitSideTab, updateGitView, useGitView } from "../../git-view-store
 import { useDetailParams, useLineRange, useOpenCommit, useOpenRevision } from "../../navigation";
 
 export function useService() {
-  const wt = useOpenWorktree();
+  const worktree = useOpenWorktree();
   // the file open in the editor, for the file history tab
   const path = useFileParams().path;
   const selectedCommit = useDetailParams().commit;
-  const upstream = useQuery(queries.repo(wt)).data?.upstream ?? null;
+  const upstream = useQuery(queries.repo(worktree)).data?.upstream ?? null;
   const lineRange = useLineRange((s) => s.range);
   const setLineRange = useLineRange((s) => s.set);
   const openCommit = useOpenCommit();
   const onOpenFile = (sha: string, p: string) => openCommit(sha, p);
   const onOpenRevision = useOpenRevision();
   // the side bar tab is kept per worktree
-  const tab = useGitView(wt, (s) => s.sideTab);
-  const onTabChange = (v: string) => v && updateGitView(wt, { sideTab: v as GitSideTab });
+  const tab = useGitView(worktree, (s) => s.sideTab);
+  const onTabChange = (v: string) => v && updateGitView(worktree, { sideTab: v as GitSideTab });
   const range = lineRange?.path === path ? lineRange : null;
-  const historyKey = `${wt}:${path}:${range ? `${range.start}-${range.end}` : ""}`;
+  const historyKey = `${worktree}:${path}:${range ? `${range.start}-${range.end}` : ""}`;
   const onClearRange = () => setLineRange(null);
   return {
-    wt,
+    worktree,
     path,
     selectedCommit,
     upstream,

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { queries } from "@/api";
 
 import { useWorktreeTabs } from "../../worktree-tabs-store";
-
 import type { WorktreeSwitcherProps } from "./types";
 
 export function useService({ project, onWorktree }: WorktreeSwitcherProps) {

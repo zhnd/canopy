@@ -15,7 +15,7 @@ import { useService } from "./use-service";
  * editor's tabs are left alone; "打开文件" goes back to the explorer.
  */
 export function ChangeReview() {
-  const { wt, changes, index, current, count, go, onOpenFile } = useService();
+  const { worktree, changes, index, current, count, go, onOpenFile } = useService();
 
   if (!changes) return <p className="p-4 text-sm text-muted-foreground">正在读取 git status…</p>;
   if (!current)
@@ -80,8 +80,8 @@ export function ChangeReview() {
 
   return (
     <DiffViewer
-      key={`${wt}:${current.path}:review`}
-      wt={wt}
+      key={`${worktree}:${current.path}:review`}
+      worktree={worktree}
       path={current.path}
       oldPath={current.old_path}
       banner={banner}

@@ -20,7 +20,7 @@ import { useService } from "./use-service";
  */
 export function GraphView() {
   const {
-    wt,
+    worktree,
     actions,
     openCommit,
     openPath,
@@ -52,7 +52,7 @@ export function GraphView() {
             <SelectItem value="all">全部分支</SelectItem>
           </SelectContent>
         </Select>
-        <GraphSearch wt={wt} />
+        <GraphSearch worktree={worktree} />
         {query && q.data && (
           <span className="text-[12px] text-muted-foreground">
             {rows.length}
@@ -116,7 +116,7 @@ export function GraphView() {
           {selected ? (
             <CommitDetails
               key={selected}
-              wt={wt}
+              worktree={worktree}
               sha={selected}
               openPath={openCommit === selected ? openPath : null}
               actions={actions}
