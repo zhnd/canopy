@@ -101,7 +101,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - Quick open runs in the browser over the path list `/api/paths` already returned, scored by fuzzy matching (hits in the file name, consecutive characters and word starts score higher).
 - The code view is `@pierre/diffs`' `CodeView`: its own Cmd+F panel, `scrollTo` a line, `setSelectedLines` for highlighting. Cmd+click relies on `onTokenClick`, which needs `useTokenTransformer` (otherwise tokens carry no `data-char` and clicks cannot be resolved).
 - Navigation needs no language server: import specifiers are resolved against the path list (relative paths exactly, aliases such as `@/` by the closest matching path); "go to definition" searches the project with regexes for common declaration forms, jumps straight to a single hit and otherwise shows a picker.
-- The jump history lives in the URL (`path`, `line`): opening a file or jumping to a line is a `router.push`, so browser back and forward just work.
+- Opening a file or jumping to a line changes the location store (`path`, `line`); there is no jump history: browser back only returns to the previous view.
 
 **Git history (modeled on GitLens, read-only).**
 - The server side is `history.rs`, built on the git CLI. Fields are separated by `\x1f` and records by `\x1e`, so any character in a commit message is safe. Hashes are checked first, refusing arguments that start with `-`.
@@ -123,7 +123,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - A file at a revision: `/api/git/show` resolves the revision with gix's `rev_parse_single` (needs gix's `revision` feature) and finds the file in that commit, returning `null` when it did not exist. `RevisionView` reuses `CodeViewer` (with a data source and an info bar) and can step to neighbouring revisions in the file's history.
 - Main areas: the Files view is the editor (tabs); the Changes view is `ChangeReview` (one diff at a time, URL parameter `change`, no editor tabs); the Git view is `GraphView` (graph plus details) or `CompareView`, switched at the top of the main area. The Git side bar (`GitPane`) has only the Repository and File History tabs. "Open file" from these views goes back to the Files view.
 - The graph's search text, scope and the Git view's tabs live in the `git-view` store, so clicking a branch or a contributor in the side bar sets the graph's filter.
-- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `detailPath`), a compared file (`compare` + `detailPath`) and a revision (`revision` + `detailPath`) all show in one dialog in the workbench. They are still in the URL, so browser back closes the dialog, and the list underneath keeps its place.
+- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `detailPath`), a compared file (`compare` + `detailPath`) and a revision (`revision` + `detailPath`) all show in one dialog in the workbench. Closing the dialog leaves the list underneath in its place.
 - `/api/git/repo` returns ahead / behind against the upstream (`rev-list --left-right --count @{upstream}...HEAD`), shown in the top bar and the Git side bar.
 - `ChangedFiles`: changed files as a list or a folder tree (chains of single-child folders compacted); the choice is a preference. Used by the compare view and the commit details.
 - Repository tab (`RepoPane`):
@@ -151,14 +151,14 @@ web/src/modules/git/        repository and file history, commit graph, compare, 
 web/src/components/         shadcn/ui primitives (components/ui) and a few generic pieces (virtual list, list menu, pane)
 web/src/api/                the Rust API client, one file per area; query keys; shared queryOptions
 web/src/generated/          the API types, generated from the Rust types (ts-rs)
-web/src/lib/                the URL helper, preferences and IndexedDB storage, small shared helpers
+web/src/lib/                the location store, preferences and IndexedDB storage, small shared helpers
 ```
 
 A module's `index.tsx` is its entry component (what a route renders), with its hooks in `use-service.ts`. Its components are folders under `components/`: `index.tsx` only renders, `use-service.ts` holds the hooks, state and handlers, `types.ts`, `libs.ts` (pure functions) and `constants.ts` hold the rest. A module owns its components, its stores and its part of the URL, and exports hooks for what others may ask of it (`useOpenFile`, `useOpenCommit`, `useShowFileHistory`, ...).
 
 **Views are routes, so switching never blanks the page.** The four views are App Router routes in `web/app/(workbench)`, whose layout is the workbench: title bar, activity bar, the Git detail dialog, the status bar and the overlays stay mounted while the views change. Each view page renders its side bar and main area (`Panels`). React runs a navigation as a transition: the old view stays on screen until the new one's code and data are ready.
-- **Components read the URL and their data themselves.** The route is the view; everything else is the query (`project`, `worktree`, `path`, `line`, `commit`, ...). A component reads the parameters it needs with `useSearchParams` (through its module's hook, such as `useFileParams`) and fetches what it shows with `useQuery`; shared query definitions are `queryOptions` in `lib/queries.ts`, and the cache serves one request to every reader. Nothing is computed at the top and passed down.
-- **Navigation is plain Next.js.** The activity bar is `<Link>`s (prefetched). Actions call `router.push` (opening a file, a tab, a commit: back returns to it) or `router.replace` (switching view, UI state) with a URL from `useUrl` (`lib/url.ts`): the current query with some parameters changed, the docs' `createQueryString` pattern, so the project and worktree carry over. Each action computes its final URL and navigates once. Selecting lines, which changes with every click, uses `history.replaceState`, which Next.js feeds to `useSearchParams` without a navigation.
+- **Components read the location and their data themselves.** The route is the view, the only thing in the address bar; everything else is in the location store (`project`, `worktree`, `path`, `line`, `commit`, ...). A component reads the parameters it needs through its module's hook (such as `useFileParams`) and fetches what it shows with `useQuery`; shared query definitions are `queryOptions` in `lib/queries.ts`, and the cache serves one request to every reader. Nothing is computed at the top and passed down.
+- **The address shows only the view.** The activity bar is `<Link>`s to the routes (prefetched). Actions call `useNavigate()` (`lib/state/location.ts`): it changes some parameters in the location store and, when asked, switches view with `router.push`, so browser back returns to the previous view. Switching worktree or restoring a saved page replaces every parameter (`useOpenLocation`). The location store is per browser tab (sessionStorage): a reload keeps the place, two tabs can show different worktrees, and a new tab starts from the last page saved in IndexedDB. Copying the address gives only the view; old addresses with parameters are cleaned on load and their parameters ignored.
 - **UI that several parts drive is state, not refs.** The side bar's visibility is a store (`useSideBar`) that the activity bar, ⌘B and "file history" change and `Panels` follows. The search box focuses itself (`autoFocus`) and answers a focus request for ⌘⇧F. Each code viewer handles ⌘F for itself (inside an open dialog only the dialog's viewer answers).
 - The workbench runs only in the browser (data from the Rust API, state in IndexedDB): the layout loads it with `next/dynamic` and `ssr: false`, so the static export holds only the routes' shells.
 - A lazy component needs a Suspense boundary of its own. `next/dynamic` adds one only with `ssr: false` or a `loading` component; without it, a loading view suspended up to the workbench's boundary and blanked the whole page on the first switch to Git.
@@ -171,7 +171,8 @@ State is split by where it comes from:
 | State | Lives in | Examples |
 |---|---|---|
 | Server data | TanStack Query (invalidated precisely by SSE) | files, changes, history, search results |
-| Navigation that can be shared and walked back | the URL: the route is the view, the query the rest; each module reads its parameters | the view; project, worktree, file and line, the commit in the dialog |
+| The view | the URL (route only) | `/`, `/changes`, `/git`, `/search` |
+| Where this tab is | the location store (`lib/state/location.ts`), in sessionStorage; each module reads its parameters | project, worktree, file and line, the commit in the dialog |
 | Page state to remember | zustand + `persist`, in IndexedDB (each module's stores) | preferences, project list, per-worktree tabs, Git view settings, searches |
 | Short-lived UI state | zustand, in memory only | the code line under the pointer, the side bar, the definition picker |
 
@@ -181,7 +182,7 @@ There is one zustand store per concern, in the module it belongs to, each holdin
 |---|---|---|---|
 | `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
 | `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | project paths. `loadProjects` is the query function of `projectsQuery`: on first use it registers the saved projects with the server in order, then saves the server's list | yes |
-| `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and query) | yes |
+| `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and location parameters) | yes |
 | `modules/workbench/worktree-tabs-store.ts` | `useWorktreeTabs` (`worktree-tabs`) | each project's open worktree tabs, shared by every window | yes |
 | `modules/files/editor-store.ts` | `useEditorStore` (`editor`) | each worktree's tabs (VS Code preview rules) and recent files | yes |
 | `modules/git/git-view-store.ts` | `useGitViewStore` (`git-view`) | each worktree's Git side bar tab, main area (graph / compare), graph search and scope | yes |

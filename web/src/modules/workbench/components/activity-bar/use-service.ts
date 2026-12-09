@@ -3,7 +3,6 @@ import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 
 import { queries } from "@/api";
-import { useUrl } from "@/lib/url";
 
 import { useSideBar } from "../../side-bar-store";
 import { useOpenWorktree } from "../../worktree";
@@ -11,7 +10,6 @@ import { useOpenWorktree } from "../../worktree";
 export function useService() {
   const worktree = useOpenWorktree();
   const pathname = usePathname();
-  const url = useUrl();
   const changeCount = useQuery(queries.changes(worktree)).data?.length ?? 0;
   const toggle = useSideBar((s) => s.toggle);
   const show = useSideBar((s) => s.show);
@@ -20,5 +18,5 @@ export function useService() {
     e.preventDefault();
     toggle();
   };
-  return { pathname, url, changeCount, click };
+  return { pathname, changeCount, click };
 }

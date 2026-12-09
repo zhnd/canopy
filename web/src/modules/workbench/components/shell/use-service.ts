@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { queries } from "@/api";
+import { locationString, useLocationStore, useOpenLocation } from "@/lib/state/location";
 import { useDefinitionStore } from "@/modules/files/definition";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 
@@ -21,6 +22,7 @@ export function useService() {
   useWorktreeEvents(projects.isSuccess ? worktree : null);
   useGlobalShortcuts();
   useRememberPage();
+  useCleanAddress();
   useDefaultWorktree();
   const goTo = useGoTo();
   const onProject = (id: string) => goTo({ project: id });
@@ -40,24 +42,39 @@ export function useService() {
   return { worktree, projects: projects.data, onProject, quickOpenLoaded, definition, ready, waiting, error };
 }
 
-/** Remember each worktree's page, so a reload, a bare address or switching back lands there. */
+/** Remember each worktree's page, so a new tab or switching back lands there. */
 function useRememberPage() {
   const { project, worktree } = useWorktree();
   const pathname = usePathname();
-  const search = useSearchParams().toString();
+  const params = useLocationStore((s) => s.params);
   const remember = useSession((s) => s.remember);
   useEffect(() => {
-    if (worktree) remember(project, worktree, search ? `${pathname}?${search}` : pathname);
-  }, [project, worktree, pathname, search, remember]);
+    if (worktree) remember(project, worktree, locationString(pathname, params));
+  }, [project, worktree, pathname, params, remember]);
 }
 
 /**
- * Without a project in the URL: the last page, else the first project; then
- * that project's main worktree. These replace the history entry.
+ * The address shows only the view. An address from before (or a link) may
+ * still carry parameters: drop them, keeping the token, which the API client
+ * moves into storage itself.
+ */
+function useCleanAddress() {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const extra = [...url.searchParams.keys()].filter((name) => name !== "token");
+    if (extra.length === 0) return;
+    for (const name of extra) url.searchParams.delete(name);
+    window.history.replaceState(null, "", url);
+  }, []);
+}
+
+/**
+ * Without a project in this tab: the last page (a new tab), else the first
+ * project; then that project's main worktree.
  */
 function useDefaultWorktree() {
-  const router = useRouter();
-  const pathname = usePathname();
+  const open = useOpenLocation();
+  const replaceAll = useLocationStore((s) => s.replaceAll);
   const { project, worktree } = useWorktree();
   const projects = useQuery(projectsQuery);
   const worktrees = useQuery({ ...queries.worktrees(project ?? ""), enabled: !!project && projects.isSuccess });
@@ -66,19 +83,16 @@ function useDefaultWorktree() {
     const list = projects.data;
     if (!list || (project && list.some((p) => p.id === project))) return;
     const last = project ? null : savedPage("last");
-    const lastProject = last && new URL(last, window.location.origin).searchParams.get("project");
-    if (last && list.some((p) => p.id === lastProject)) return router.replace(last, { scroll: false });
+    const lastProject = last && new URLSearchParams(last.split("?")[1] ?? "").get("project");
+    if (last && list.some((p) => p.id === lastProject)) return open(last, "replace");
     const first = list[0]?.id;
-    router.replace(first ? `${pathname}?${new URLSearchParams({ project: first })}` : pathname, { scroll: false });
-  }, [projects.data, project, router, pathname]);
+    replaceAll(first ? { project: first } : {});
+  }, [projects.data, project, open, replaceAll]);
 
   useEffect(() => {
     const list = worktrees.data;
     if (!project || !list || (worktree && list.some((w) => w.path === worktree))) return;
     const main = list.find((w) => w.is_main && !w.bare) ?? list.find((w) => !w.bare);
-    if (main)
-      router.replace(`${pathname}?${new URLSearchParams({ project: project, worktree: main.path })}`, {
-        scroll: false,
-      });
-  }, [worktrees.data, project, worktree, router, pathname]);
+    if (main) replaceAll({ project, worktree: main.path });
+  }, [worktrees.data, project, worktree, replaceAll]);
 }

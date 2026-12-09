@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { type Change, queries } from "@/api";
-import { useUrl } from "@/lib/url";
+import { useNavigate } from "@/lib/state/location";
 import { updateSearch } from "@/modules/search/search-store";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
@@ -12,8 +11,7 @@ import { useFileParams, useOpenDiff, useOpenFile, useRevealStore } from "../../n
 import type { ExplorerActions } from "./types";
 
 function useExplorerActions(worktree: string, changes: Change[] | undefined): ExplorerActions {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const open = useOpenFile();
   const openDiff = useOpenDiff();
   const pin = useEditorStore((s) => s.pin);
@@ -23,7 +21,7 @@ function useExplorerActions(worktree: string, changes: Change[] | undefined): Ex
     openDiff: (path) => openDiff(path, changes?.find((c) => c.path === path)?.old_path ?? null),
     findInFolder: (dir) => {
       updateSearch(worktree, { dir: dir || null });
-      router.replace(url({}, "/search"), { scroll: false });
+      navigate({}, "/search");
     },
   };
 }

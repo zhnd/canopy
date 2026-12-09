@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 
 import { api, keys, queries } from "@/api";
-import { useUrl } from "@/lib/url";
+import { useNavigate } from "@/lib/state/location";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { diffStats } from "../../libs";
@@ -12,16 +11,14 @@ import { useFileView } from "../../use-file-view";
 export function useService() {
   const worktree = useOpenWorktree();
   const actions = useGitActions();
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const detail = useDetailParams();
-  // the base and "committed only" are in the URL (`compare`, `committedOnly`), with the file open from it (`detailPath`)
+  // the base and "committed only" are in the location (`compare`, `committedOnly`), with the file open from it (`detailPath`)
   const compare = { base: detail.compare, committedOnly: detail.committedOnly };
   const onCompare = (c: { base: string | null; committedOnly: boolean }) =>
-    router.replace(url({ compare: c.base, committedOnly: c.committedOnly ? "1" : null }), { scroll: false });
+    navigate({ compare: c.base, committedOnly: c.committedOnly ? "1" : null });
   const selectedPath = detail.compare && !detail.commit ? detail.detailPath : null;
-  const onOpenFile = (base: string, path: string) =>
-    router.push(url({ compare: base, detailPath: path, commit: null }), { scroll: false });
+  const onOpenFile = (base: string, path: string) => navigate({ compare: base, detailPath: path, commit: null });
   const repo = useQuery(queries.repo(worktree));
   const base = compare.base ?? repo.data?.default_base ?? null;
   const withUncommitted = !compare.committedOnly;

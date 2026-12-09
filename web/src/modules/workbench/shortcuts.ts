@@ -1,10 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-
+import { useNavigate } from "@/lib/state/location";
 import { usePreferences } from "@/lib/state/preferences";
-import { useUrl } from "@/lib/url";
 import { useFileParams } from "@/modules/files/navigation";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { focusSearch } from "@/modules/search/search-store";
@@ -18,9 +17,8 @@ import { useWorktree } from "./worktree";
  * ⌥↓ / ⌥↑ to the change review.
  */
 export function useGlobalShortcuts() {
-  const router = useRouter();
   const pathname = usePathname();
-  const url = useUrl();
+  const navigate = useNavigate();
   const { worktree } = useWorktree();
   const { path } = useFileParams();
   const toggleWrap = usePreferences((s) => s.toggleWrap);
@@ -33,7 +31,7 @@ export function useGlobalShortcuts() {
     /** Show a view and the side bar; the search box selects itself when it appears. */
     const showView = (route: string) => {
       showSideBar();
-      if (route !== pathname) router.replace(url({}, route), { scroll: false });
+      if (route !== pathname) navigate({}, route);
       else if (route === "/search") focusSearch();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -77,5 +75,5 @@ export function useGlobalShortcuts() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, pathname, url, worktree, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
+  }, [pathname, navigate, worktree, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
 }

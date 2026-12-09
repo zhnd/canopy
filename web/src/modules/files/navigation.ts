@@ -1,21 +1,20 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { create } from "zustand";
 
-import { useUrl } from "@/lib/url";
+import { useLocationParam, useNavigate } from "@/lib/state/location";
 
 /**
- * The files view's URL: `path` (the open file), `line` (`10` or `10-20`),
+ * The files view's location: `path` (the open file), `line` (`10` or `10-20`),
  * `diff=1` (its change against HEAD), `oldPath` (its name before a rename).
  */
 export function useFileParams() {
-  const params = useSearchParams();
-  const path = params.get("path");
-  const lineParam = params.get("line");
-  const oldPath = params.get("oldPath");
-  const diff = params.get("diff") === "1";
+  const path = useLocationParam("path");
+  const lineParam = useLocationParam("line");
+  const oldPath = useLocationParam("oldPath");
+  const diff = useLocationParam("diff") === "1";
   const lines = useMemo(() => {
     const [a, b] = (lineParam ?? "").split("-").map(Number);
     if (!Number.isInteger(a) || a < 1) return null;
@@ -37,29 +36,25 @@ function useEditorRoute() {
   return pathname === "/search" ? "/search" : "/";
 }
 
-/** Open a file's source (at a line), as a history entry. */
+/** Open a file's source (at a line). */
 export function useOpenFile() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const route = useEditorRoute();
   return useCallback(
     (path: string, line: number | null = null) =>
-      router.push(url({ path, line: line ? String(line) : null, oldPath: null, diff: null, ...CLOSE_DETAIL }, route), {
-        scroll: false,
-      }),
-    [router, url, route],
+      navigate({ path, line: line ? String(line) : null, oldPath: null, diff: null, ...CLOSE_DETAIL }, route),
+    [navigate, route],
   );
 }
 
-/** Open a changed file's diff against HEAD, as a history entry. */
+/** Open a changed file's diff against HEAD. */
 export function useOpenDiff() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const route = useEditorRoute();
   return useCallback(
     (path: string, oldPath: string | null = null) =>
-      router.push(url({ path, oldPath: oldPath, diff: "1", line: null, ...CLOSE_DETAIL }, route), { scroll: false }),
-    [router, url, route],
+      navigate({ path, oldPath, diff: "1", line: null, ...CLOSE_DETAIL }, route),
+    [navigate, route],
   );
 }
 
@@ -77,14 +72,13 @@ export const useRevealStore = create<RevealStore>()((set, get) => ({
 
 /** Reveal a folder in the explorer, switching to it. */
 export function useRevealInExplorer() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const reveal = useRevealStore((s) => s.reveal);
   return useCallback(
     (dir: string) => {
       reveal(dir);
-      router.replace(url({}, "/"), { scroll: false });
+      navigate({}, "/");
     },
-    [router, url, reveal],
+    [navigate, reveal],
   );
 }

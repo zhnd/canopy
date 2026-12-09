@@ -1,11 +1,10 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useLocationParam } from "@/lib/state/location";
 
-/** The project (`project`) and worktree (`worktree`) in the URL; every view works inside one worktree. */
+/** The project (`project`) and worktree (`worktree`) this window shows; every view works inside one worktree. */
 export function useWorktree() {
-  const params = useSearchParams();
-  return { project: params.get("project"), worktree: params.get("worktree") };
+  return { project: useLocationParam("project"), worktree: useLocationParam("worktree") };
 }
 
 /** The worktree of a view page: the workbench renders the views only with one open. */

@@ -15,7 +15,7 @@ import { useService } from "./use-service";
  * side bar instead (VS Code).
  */
 export function ActivityBar() {
-  const { pathname, url, changeCount, click } = useService();
+  const { pathname, changeCount, click } = useService();
   return (
     <nav aria-label="视图" className="flex w-12 shrink-0 flex-col items-center gap-1.5 pt-1">
       {VIEWS.map(({ route, label, icon: Icon, keys }) => {
@@ -24,7 +24,7 @@ export function ActivityBar() {
           <Tooltip key={route}>
             <TooltipTrigger asChild>
               <Link
-                href={url({}, route)}
+                href={route}
                 replace
                 scroll={false}
                 aria-label={label}

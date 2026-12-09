@@ -1,12 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { create } from "zustand";
 
 import { queries } from "@/api";
-import { useUrl } from "@/lib/url";
+import { useLocationParam, useNavigate } from "@/lib/state/location";
 import { useOpenFile } from "@/modules/files/navigation";
 import { useSideBar } from "@/modules/workbench/side-bar-store";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
@@ -14,52 +13,44 @@ import { useOpenWorktree } from "@/modules/workbench/worktree";
 import { updateGitView } from "./git-view-store";
 
 /**
- * The Git details in the URL, shown in the dialog over any view: `commit`
- * (a commit, or with `detailPath` one of its files), `revision` + `detailPath` (a file at a
- * revision), `compare` + `detailPath` (a file compared with a base; `committedOnly=1` for
- * committed work only, `compare` alone is the Git view's compare).
+ * The Git details in the location, shown in the dialog over any view:
+ * `commit` (a commit, or with `detailPath` one of its files), `revision` +
+ * `detailPath` (a file at a revision), `compare` + `detailPath` (a file
+ * compared with a base; `committedOnly=1` for committed work only, `compare`
+ * alone is the Git view's compare).
  */
 export function useDetailParams() {
-  const params = useSearchParams();
   return {
-    commit: params.get("commit"),
-    detailPath: params.get("detailPath"),
-    revision: params.get("revision"),
-    compare: params.get("compare"),
-    committedOnly: params.get("committedOnly") === "1",
+    commit: useLocationParam("commit"),
+    detailPath: useLocationParam("detailPath"),
+    revision: useLocationParam("revision"),
+    compare: useLocationParam("compare"),
+    committedOnly: useLocationParam("committedOnly") === "1",
   };
 }
 
-/** Open a commit (or one of its files) in the dialog, as a history entry. */
+/** Open a commit (or one of its files) in the dialog. */
 export function useOpenCommit() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   return useCallback(
-    (sha: string, detailPath: string | null = null) =>
-      router.push(url({ commit: sha, detailPath, revision: null }), { scroll: false }),
-    [router, url],
+    (sha: string, detailPath: string | null = null) => navigate({ commit: sha, detailPath, revision: null }),
+    [navigate],
   );
 }
 
-/** Open a file as it was at a revision in the dialog, as a history entry. */
+/** Open a file as it was at a revision in the dialog. */
 export function useOpenRevision() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   return useCallback(
-    (sha: string, path: string) =>
-      router.push(url({ revision: sha, detailPath: path, commit: null }), { scroll: false }),
-    [router, url],
+    (sha: string, path: string) => navigate({ revision: sha, detailPath: path, commit: null }),
+    [navigate],
   );
 }
 
 /** Close the dialog; the compare base (`compare`) stays, it belongs to the Git view. */
 export function useCloseDetail() {
-  const router = useRouter();
-  const url = useUrl();
-  return useCallback(
-    () => router.push(url({ commit: null, detailPath: null, revision: null }), { scroll: false }),
-    [router, url],
-  );
+  const navigate = useNavigate();
+  return useCallback(() => navigate({ commit: null, detailPath: null, revision: null }), [navigate]);
 }
 
 type LineRangeStore = {
@@ -70,26 +61,21 @@ type LineRangeStore = {
 
 export const useLineRange = create<LineRangeStore>()((set) => ({ range: null, set: (range) => set({ range }) }));
 
-/** The Git view's File History tab, for `path` (opened, as a history entry) or the file open now. */
+/** The Git view's File History tab, for `path` (opened) or the file open now. */
 export function useShowFileHistory() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const worktree = useOpenWorktree();
   const showSideBar = useSideBar((s) => s.show);
   return useCallback(
     (path?: string) => {
       updateGitView(worktree, { sideTab: "file" });
       showSideBar();
-      if (path)
-        router.push(
-          url({ path, line: null, oldPath: null, diff: null, commit: null, detailPath: null, revision: null }, "/git"),
-          {
-            scroll: false,
-          },
-        );
-      else router.replace(url({}, "/git"), { scroll: false });
+      const opening = path
+        ? { path, line: null, oldPath: null, diff: null, commit: null, detailPath: null, revision: null }
+        : {};
+      navigate(opening, "/git");
     },
-    [router, url, worktree, showSideBar],
+    [navigate, worktree, showSideBar],
   );
 }
 
@@ -108,17 +94,14 @@ export function useLineHistory() {
 
 /** Compare the worktree with a ref in the Git view's main area. */
 export function useCompareWith() {
-  const router = useRouter();
-  const url = useUrl();
+  const navigate = useNavigate();
   const worktree = useOpenWorktree();
   return useCallback(
     (ref: string) => {
       updateGitView(worktree, { main: "compare" });
-      router.replace(url({ compare: ref, committedOnly: null, detailPath: null, commit: null }, "/git"), {
-        scroll: false,
-      });
+      navigate({ compare: ref, committedOnly: null, detailPath: null, commit: null }, "/git");
     },
-    [router, url, worktree],
+    [navigate, worktree],
   );
 }
 

@@ -1,9 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 
 import { api, keys } from "@/api";
-import { useUrl } from "@/lib/url";
+import { useNavigate } from "@/lib/state/location";
 import type { DiffSource } from "@/modules/files/components/diff-viewer";
 
 import { NULL_OID } from "../../constants";
@@ -11,9 +10,8 @@ import { useCloseDetail, useOpenCommit } from "../../navigation";
 import type { Props } from "./types";
 
 export function useService({ worktree, base, committedOnly, path }: Props) {
-  const router = useRouter();
-  const url = useUrl();
-  const onOpenFile = (p: string) => router.replace(url({ detailPath: p }), { scroll: false });
+  const navigate = useNavigate();
+  const onOpenFile = (p: string) => navigate({ detailPath: p });
   const openCommit = useOpenCommit();
   const onOpenCommit = (other: string) => openCommit(other);
   const onClose = useCloseDetail();

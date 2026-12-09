@@ -15,7 +15,7 @@ The structure follows the Next.js App Router docs ("store project files outside 
 | `components/`        | `ui/`: shadcn primitives, never edited (style them with `className` or CSS variables); a few generic pieces (`pane`, `virtual-list`, `list-context-menu`)                                                                 | `lib/`                                                                              |
 | `api/`               | the Rust API client, one file per area; query keys (`keys.ts`); shared `queryOptions` (`queries.ts`)                                                                                                                      | `generated/`                                                                        |
 | `generated/`         | API types generated from Rust by ts-rs; never edited (`pnpm generate-types`)                                                                                                                                              |                                                                                     |
-| `lib/`               | small shared helpers, the URL helper, global preferences, IndexedDB storage                                                                                                                                               |                                                                                     |
+| `lib/`               | small shared helpers, the location store, global preferences, IndexedDB storage                                                                                                                                           |                                                                                     |
 
 `api/`, `components/`, `generated/` and `lib/` never import from `modules/`.
 
@@ -27,7 +27,7 @@ The structure follows the Next.js App Router docs ("store project files outside 
 modules/<feature>/
   index.tsx          the entry component (named export, PascalCase), UI only
   use-service.ts     the entry's hooks
-  navigation.ts      hooks other modules may call (useOpenFile, useOpenCommit, ...), and its URL parameters
+  navigation.ts      hooks other modules may call (useOpenFile, useOpenCommit, ...), and its location parameters
   <name>-store.ts    zustand stores
   libs.ts, constants.ts, types.ts, use-<name>.ts   code shared by several of its components
   components/
@@ -43,7 +43,7 @@ modules/<feature>/
 
 Never import another module's component internals (`use-service.ts`, `libs.ts`, `types.ts` inside a component folder). Within a module, import with relative paths (`./`, `../`); across modules and from shared folders, with `@/`.
 
-**Modules talk through hooks and stores, never props.** A component does not take navigation callbacks or refs: it calls the owning module's hook (`useOpenFile()`, `useOpenCommit()`, `useShowFileHistory()`) or changes a store (`useSideBar`, `useRevealStore`, `useQuickOpenStore`). Each module owns its URL parameters and is the only one to read them, through its hook: workbench `project`, `worktree` (`useWorktree`); files `path`, `line`, `oldPath`, `diff` (`useFileParams`); changes `change` (`useReviewedPath`); git `commit`, `detailPath`, `revision`, `compare`, `committedOnly` (`useDetailParams`). To change another module's parameters, call its navigation hook.
+**Modules talk through hooks and stores, never props.** A component does not take navigation callbacks or refs: it calls the owning module's hook (`useOpenFile()`, `useOpenCommit()`, `useShowFileHistory()`) or changes a store (`useSideBar`, `useRevealStore`, `useQuickOpenStore`). Each module owns its location parameters and is the only one to read them, through its hook: workbench `project`, `worktree` (`useWorktree`); files `path`, `line`, `oldPath`, `diff` (`useFileParams`); changes `change` (`useReviewedPath`); git `commit`, `detailPath`, `revision`, `compare`, `committedOnly` (`useDetailParams`). To change another module's parameters, call its navigation hook.
 
 **A component is a folder** (kebab-case):
 
@@ -60,7 +60,7 @@ Never import another module's component internals (`use-service.ts`, `libs.ts`, 
 ## State
 
 - Server data goes through TanStack Query with `staleTime: Infinity`, invalidated precisely by SSE (`modules/workbench/events.ts`); no polling. A component fetches what it shows itself (`useQuery`, shared definitions in `src/api/queries.ts`); never fetch at the top and pass data down.
-- Navigation that can be shared and walked back goes in the URL: the view is the route (`app/(workbench)`), the rest the query. A component reads the parameters it needs with `useSearchParams` (through its module's hook). Navigate the Next.js way: `<Link>`, `router.push` (back should return there) or `router.replace` (view switches, UI state) to a URL from `useUrl` (`src/lib/url.ts`). Compute the final URL and navigate once; two navigations in one action race. Only per-click UI state (selected lines) uses `history.replaceState`.
+- The address bar shows only the view (the route, `app/(workbench)`); nothing else goes in the URL. Where the window is (project, worktree, open file, dialog, ...) is the location store (`src/lib/state/location.ts`): per browser tab in sessionStorage, the last place saved in IndexedDB for new tabs. A component reads the parameters it needs through its module's hook (`useLocationParam` inside). Navigate with `useNavigate()` (change parameters, and switch view in the same call), or `useOpenLocation()` to restore a saved place; `<Link href={route}>` for view switches. Do not add query parameters or read `useSearchParams`.
 - A saved store is one record in IndexedDB's `state` table (see Stores above). Follow the zustand docs: `persist` + `createJSONStorage(() => indexedDbStorage)`, with data and actions in the store. Do not build your own persistence layer, and do not write migrations for versions that never shipped.
 - persist's `set` writes storage on every call: actions check with `get()` first and call `set` only when something changed.
 - The component that shows a piece of state subscribes to it with a selector; do not collect state in the workbench and pass it down. During render, get actions with `useXxx((s) => s.action)`; use `useXxx.getState()` only inside event handlers.

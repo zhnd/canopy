@@ -1,28 +1,28 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback } from "react";
+
+import { locationString, useOpenLocation } from "@/lib/state/location";
 
 import { savedPage } from "./session-store";
 
 /**
  * Switch worktree (or project): back to the page it showed last, else its
- * start in the current view. A switch is a history entry.
+ * start in the current view.
  */
 export function useGoTo() {
-  const router = useRouter();
   const pathname = usePathname();
+  const open = useOpenLocation();
   return useCallback(
     (target: { project: string; worktree?: string } | null) => {
-      if (!target) return router.push("/", { scroll: false });
+      if (!target) return open("/");
       const saved = savedPage(target.worktree ? { worktree: target.worktree } : { project: target.project });
-      if (saved) return router.push(saved, { scroll: false });
-      const params = new URLSearchParams({
-        project: target.project,
-        ...(target.worktree ? { worktree: target.worktree } : {}),
-      });
-      router.push(`${pathname}?${params}`, { scroll: false });
+      if (saved) return open(saved);
+      const params: Record<string, string> = { project: target.project };
+      if (target.worktree) params.worktree = target.worktree;
+      open(locationString(pathname, params));
     },
-    [router, pathname],
+    [pathname, open],
   );
 }
