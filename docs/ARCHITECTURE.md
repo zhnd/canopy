@@ -127,7 +127,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `detailPath`), a compared file (`compare` + `detailPath`) and a revision (`revision` + `detailPath`) all show in one dialog in the workbench. Closing the dialog leaves the list underneath in its place.
 - `/api/git/repo` returns ahead / behind against the upstream (`rev-list --left-right --count @{upstream}...HEAD`), shown in the top bar and the Git side bar.
 - `ChangedFiles`: changed files as a list or a folder tree (chains of single-child folders compacted); the choice is a preference. Used by the compare view and the commit details.
-- Repository tab (`RepoPane`):
+- Repository tab (`RepoPane`): one category at a time, picked from a menu in its header (`SectionPicker`, a preference remembered in every worktree). Collapsible sections stacked in one column used to push each other out of sight; one list now gets the whole pane, and only the shown category is fetched. The filter box shows for the ref lists (local, remote, tags).
   - Local branches: one `for-each-ref` yields ahead / behind, gone upstreams (`gone`) and the worktree a branch is checked out in (`%(worktreepath)`).
   - Remote branches and tags: tens of thousands, filtered on the server, at most 100 returned together with the total.
   - Stashes: `stash list`. A stash is a special commit whose first parent is the commit it was saved on, so the commit view is reused.
@@ -181,7 +181,7 @@ There is one zustand store per concern, in the module it belongs to, each holdin
 
 | File | Store (record) | Concern | Saved |
 |---|---|---|---|
-| `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
+| `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, the repository tab's category, panel layouts | yes |
 | `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | the user's project paths, the only project list. `useProjectList` checks them with the server; a project's id (the `project` location parameter) is a hash of its path (`projectId`) | yes |
 | `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and location parameters) | yes |
 | `modules/workbench/worktree-tabs-store.ts` | `useWorktreeTabs` (`worktree-tabs`) | each project's open worktree tabs, shared by every window | yes |

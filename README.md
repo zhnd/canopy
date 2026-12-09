@@ -12,7 +12,7 @@ A read-only web viewer for git worktrees and the changes coding agents make in t
   - Commits, files of a commit, compared files and old revisions open in a dialog; closing it leaves the graph and the selection as they were.
   - Commit graph: branch lanes, merges, ref labels; current branch / local branches / all. Lanes that only pass by are folded so wide history stays readable. Keyboard navigation (↑↓, Enter) and context menus.
   - Search the graph by message, `@author`, `file:path`, `branch:name` or `#hash`.
-  - Repository tab: local and remote branches (ahead / behind upstream, gone upstreams, checked out in a worktree), tags, stashes and contributors. Clicking a branch or a contributor filters the graph.
+  - Repository tab: local and remote branches (ahead / behind upstream, gone upstreams, checked out in a worktree), tags, stashes or contributors, one at a time, picked from a menu at the top so the list gets the whole side bar. Clicking a branch or a contributor filters the graph.
   - Compare: the current branch plus the working tree against a base branch, counted from where they forked (changed files on the left, commits on the right). The base can be searched among tens of thousands of refs.
   - File history (follows renames), history of selected lines (`git log -L`), any file at any revision, blame gutter, and the hovered line's blame in the status bar.
 

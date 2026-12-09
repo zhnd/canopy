@@ -1,24 +1,17 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useState } from "react";
 
-import { usePreferences } from "@/lib/state/preferences";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { useGitActions, useShowInGraph } from "../../navigation";
-import type { RepoActions, Section } from "./types";
-
-function useOpenSections() {
-  const list = usePreferences((s) => s.repoSections);
-  const toggleSection = usePreferences((s) => s.toggleRepoSection);
-  const open = useMemo(() => new Set(list as Section[]), [list]);
-  const toggle = (s: Section) => toggleSection(s);
-  return [open, toggle] as const;
-}
+import { REPO_SECTIONS, useRepoSection } from "../../use-repo-section";
+import type { RepoActions } from "./types";
 
 export function useService() {
   const worktree = useOpenWorktree();
   const actions: RepoActions = { ...useGitActions(), showInGraph: useShowInGraph() };
-  const [open, toggle] = useOpenSections();
-  const [filter, setFilter] = useState("");
-  const q = useDeferredValue(filter.trim());
-  return { worktree, actions, open, toggle, filter, setFilter, q };
+  const { section } = useRepoSection();
+  const filtered = REPO_SECTIONS.find((s) => s.value === section)?.filter ?? false;
+  const [filterText, setFilterText] = useState("");
+  const q = useDeferredValue(filterText.trim());
+  return { worktree, actions, section, filtered, filterText, setFilterText, q: filtered ? q : "" };
 }

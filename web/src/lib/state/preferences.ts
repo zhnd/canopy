@@ -12,8 +12,8 @@ export type Preferences = {
   diffStyle: "split" | "unified";
   /** Changed-files lists as a flat list or a folder tree. */
   fileView: "list" | "tree";
-  /** Open sections of the Git view's repo tab. */
-  repoSections: string[];
+  /** The category the Git view's repository tab shows (branches, tags, ...). */
+  repoSection: string;
   /** Panel group layouts (react-resizable-panels), by group id. */
   layouts: Record<string, string>;
 };
@@ -22,7 +22,6 @@ type PreferencesStore = Preferences & {
   set: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
   toggleWrap: () => void;
   toggleBlame: () => void;
-  toggleRepoSection: (section: string) => void;
 };
 
 /** Settings apply to every window (like VS Code's). */
@@ -35,7 +34,7 @@ export const usePreferences = create<PreferencesStore>()(
       blame: false,
       diffStyle: "split",
       fileView: "list",
-      repoSections: ["local", "stashes"],
+      repoSection: "local",
       layouts: {},
       // every `set` is a storage write: only call it when the value changed
       set: (key, value) => {
@@ -43,12 +42,6 @@ export const usePreferences = create<PreferencesStore>()(
       },
       toggleWrap: () => set((s) => ({ wrap: !s.wrap })),
       toggleBlame: () => set((s) => ({ blame: !s.blame })),
-      toggleRepoSection: (section) =>
-        set((s) => ({
-          repoSections: s.repoSections.includes(section)
-            ? s.repoSections.filter((x) => x !== section)
-            : [...s.repoSections, section],
-        })),
     }),
     { name: "preferences", version: 1, storage: shared.storage },
   ),

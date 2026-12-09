@@ -12,56 +12,44 @@ import { Tags } from "../tags";
 import { useService } from "./use-service";
 
 /**
- * Branches, remotes, tags, stashes and contributors (GitLens's side views,
- * read-only). One filter box narrows every ref list.
+ * Branches, remotes, tags, stashes or contributors (GitLens's side views,
+ * read-only): one category at a time, picked in the header, so its list
+ * gets the whole pane. The filter box narrows the ref lists.
  */
 export function RepoPane() {
-  const { worktree, actions, open, toggle, filter, setFilter, q } = useService();
+  const { worktree, actions, section, filtered, filterText, setFilterText, q } = useService();
+
+  const filter = filtered ? (
+    <InputGroup className="h-8 bg-background">
+      <InputGroupAddon>
+        <Search className="size-3.5" />
+      </InputGroupAddon>
+      <InputGroupInput
+        value={filterText}
+        onChange={(e) => setFilterText(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && setFilterText("")}
+        placeholder={section === "tags" ? "筛选标签" : "筛选分支"}
+        aria-label={section === "tags" ? "筛选标签" : "筛选分支"}
+        spellCheck={false}
+        className="text-[12.5px]"
+      />
+      {filterText && (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton size="icon-xs" aria-label="清除筛选" onClick={() => setFilterText("")}>
+            <X className="size-3.5" />
+          </InputGroupButton>
+        </InputGroupAddon>
+      )}
+    </InputGroup>
+  ) : undefined;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="px-2.5 pb-2">
-        <InputGroup className="h-8 bg-background">
-          <InputGroupAddon>
-            <Search className="size-3.5" />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setFilter("")}
-            placeholder="筛选分支和标签"
-            aria-label="筛选分支和标签"
-            spellCheck={false}
-            className="text-[12.5px]"
-          />
-          {filter && (
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton size="icon-xs" aria-label="清除筛选" onClick={() => setFilter("")}>
-                <X className="size-3.5" />
-              </InputGroupButton>
-            </InputGroupAddon>
-          )}
-        </InputGroup>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-3">
-        <LocalBranches
-          worktree={worktree}
-          q={q}
-          open={open.has("local")}
-          onToggle={() => toggle("local")}
-          actions={actions}
-        />
-        <RemoteBranches
-          worktree={worktree}
-          q={q}
-          open={open.has("remote")}
-          onToggle={() => toggle("remote")}
-          actions={actions}
-        />
-        <Tags worktree={worktree} q={q} open={open.has("tags")} onToggle={() => toggle("tags")} actions={actions} />
-        <Stashes worktree={worktree} open={open.has("stashes")} onToggle={() => toggle("stashes")} actions={actions} />
-        <People worktree={worktree} open={open.has("people")} onToggle={() => toggle("people")} actions={actions} />
-      </div>
+    <div className="min-h-0 flex-1 overflow-y-auto pb-3">
+      {section === "local" && <LocalBranches worktree={worktree} q={q} filter={filter} actions={actions} />}
+      {section === "remote" && <RemoteBranches worktree={worktree} q={q} filter={filter} actions={actions} />}
+      {section === "tags" && <Tags worktree={worktree} q={q} filter={filter} actions={actions} />}
+      {section === "stashes" && <Stashes worktree={worktree} actions={actions} />}
+      {section === "people" && <People worktree={worktree} actions={actions} />}
     </div>
   );
 }

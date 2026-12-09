@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 export type Props = {
-  label: string;
   count?: ReactNode;
-  open: boolean;
-  onToggle: () => void;
   extra?: ReactNode;
+  /** The filter box, for the categories it applies to. */
+  filter?: ReactNode;
 };

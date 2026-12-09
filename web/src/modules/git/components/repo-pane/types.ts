@@ -7,5 +7,3 @@ export type RepoActions = RowActions & {
   /** Use a ref as the compare base. */
   compareWith: (ref: string) => void;
 };
-
-export type Section = "local" | "remote" | "tags" | "stashes" | "people";
