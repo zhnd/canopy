@@ -1,7 +1,7 @@
 "use client";
 
-import { LINE_HEIGHT } from "@/lib/highlight";
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
+import { absTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { BLAME_WIDTH } from "./constants";
@@ -11,12 +11,12 @@ import { useService } from "./use-service";
 /**
  * GitLens-style file blame next to the code: one block per run of lines from
  * the same commit, with author, age and message on its first line. Positions
- * come from a rendered line element plus the fixed line height, so the column
+ * come from a rendered line element plus the code line height, so the column
  * follows CodeView's virtualized scrolling.
  */
 export function BlameGutter(props: Props) {
   const { path } = props;
-  const { onOpen, q, geo, blocks } = useService(props);
+  const { onOpen, q, geo, blocks, lineHeight } = useService(props);
 
   return (
     <aside
@@ -30,9 +30,9 @@ export function BlameGutter(props: Props) {
         <p className="p-3 text-muted-foreground">追溯中…</p>
       ) : (
         blocks.map((b, i) => {
-          const y = geo.line1 + (b.start - 1) * LINE_HEIGHT - geo.top;
-          const h = b.count * LINE_HEIGHT;
-          if (y + h < -LINE_HEIGHT || y > geo.height + LINE_HEIGHT) return null;
+          const y = geo.line1 + (b.start - 1) * lineHeight - geo.top;
+          const h = b.count * lineHeight;
+          if (y + h < -lineHeight || y > geo.height + lineHeight) return null;
           const prev = blocks[i - 1];
           return (
             <button
@@ -56,9 +56,9 @@ export function BlameGutter(props: Props) {
                 className="relative flex min-w-0 flex-1 items-baseline gap-2"
                 // sticky label: stays in view while the rest of a long block scrolls by
                 style={{
-                  height: LINE_HEIGHT,
-                  lineHeight: `${LINE_HEIGHT}px`,
-                  top: Math.max(0, Math.min(-y, h - LINE_HEIGHT)),
+                  height: lineHeight,
+                  lineHeight: `${lineHeight}px`,
+                  top: Math.max(0, Math.min(-y, h - lineHeight)),
                 }}
               >
                 {b.c.uncommitted ? (
@@ -67,7 +67,7 @@ export function BlameGutter(props: Props) {
                   <>
                     <span className="max-w-20 shrink-0 truncate text-foreground/85">{b.c.author}</span>
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">{b.c.summary}</span>
-                    <span className="shrink-0 text-muted-foreground tabular-nums">{relTime(b.c.time)}</span>
+                    <TimeLabel sec={b.c.time} className="shrink-0 text-muted-foreground tabular-nums" />
                   </>
                 )}
               </span>

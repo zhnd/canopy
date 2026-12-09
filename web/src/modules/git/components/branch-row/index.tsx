@@ -3,7 +3,7 @@
 import { Cloud, GitBranch } from "lucide-react";
 
 import type { BranchInfo } from "@/api";
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 import { cn } from "@/lib/utils";
 
 import { REPO_ROW } from "../../constants";
@@ -49,9 +49,7 @@ export function BranchRow({ b, remote, actions }: { b: BranchInfo; remote?: bool
               )}
             </>
           )}
-          <span className="font-sans" title={absTime(b.time)}>
-            {relTime(b.time)}
-          </span>
+          <TimeLabel sec={b.time} className="font-sans" />
         </span>
       </button>
     </li>

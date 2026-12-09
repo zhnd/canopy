@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import "./globals.css";
@@ -44,11 +45,13 @@ export const metadata: Metadata = {
 };
 
 // The installed window's title bar takes the canvas color (--canvas in globals.css).
-// The theme always follows the system (next-themes, defaultTheme "system").
+// The theme follows the system unless the settings fix one (next-themes keeps it
+// in localStorage and sets it before the page draws); the workbench then points
+// both entries at that theme's color (modules/workbench/use-theme-color.ts).
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#efeff1" },
-    { media: "(prefers-color-scheme: dark)", color: "#141415" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
   ],
   colorScheme: "light dark",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 import { cn } from "@/lib/utils";
 
 import type { Props } from "./types";
@@ -20,7 +20,7 @@ export function HistoryItem({ commit, note, selected, onClick, ...rest }: Props)
       <span className="line-clamp-2 text-[13px] leading-snug">{commit.subject}</span>
       <span className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
         <span className="truncate">{commit.author}</span>
-        <span className="shrink-0 tabular-nums">{relTime(commit.time)}</span>
+        <TimeLabel sec={commit.time} className="shrink-0 tabular-nums" />
         <span className="ml-auto shrink-0 font-mono">{commit.sha.slice(0, 7)}</span>
       </span>
       {note && <span className="truncate font-mono text-[11px] text-muted-foreground">{note}</span>}

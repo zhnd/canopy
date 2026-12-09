@@ -1,8 +1,12 @@
 "use client";
 
-import { i18n } from "@pierre/diffs";
-import { WorkerPoolContextProvider } from "@pierre/diffs/react";
-import type { ReactNode } from "react";
+import { i18n, type ThemeTypes } from "@pierre/diffs";
+import { useWorkerPool, WorkerPoolContextProvider } from "@pierre/diffs/react";
+import { useTheme } from "next-themes";
+import { type ReactNode, useEffect } from "react";
+
+import { lineDiffType } from "./diff-options";
+import { usePreferences } from "./state/preferences";
 
 /**
  * Highlighting setup shared by the file view and the diff view.
@@ -40,31 +44,56 @@ i18n.set({
 
 export const THEME = { dark: "pierre-dark", light: "pierre-light" } as const;
 
-/**
- * Code line height in px. Must match `--diffs-line-height` in globals.css:
- * CodeView's virtualizer sizes the scroll area from this number, so a CSS-only
- * change leaves the last lines unreachable.
- */
-export const LINE_HEIGHT = 22;
-
 export const codeOptions = {
   theme: THEME,
-  themeType: "system",
   preferredHighlighter: HIGHLIGHTER,
   overflow: "scroll",
   // emits per-token `data-char` offsets: required for Cmd/Ctrl+click navigation
   useTokenTransformer: true,
 } as const;
 
+/**
+ * The code views' light or dark theme: the page's (the settings choose light,
+ * dark or the system's). Pass it as `themeType` to every code view: "system"
+ * would follow the operating system even when the page was set otherwise.
+ */
+export function useCodeThemeType(): ThemeTypes {
+  const { resolvedTheme } = useTheme();
+  return resolvedTheme === "dark" || resolvedTheme === "light" ? resolvedTheme : "system";
+}
+
 export function HighlightProvider({ children }: { children: ReactNode }) {
+  const inline = usePreferences((s) => s.diffInline);
   return (
     <WorkerPoolContextProvider
       poolOptions={{
         workerFactory: () => new Worker(new URL("./highlight-worker.ts", import.meta.url), { type: "module" }),
       }}
-      highlighterOptions={{ theme: THEME, preferredHighlighter: HIGHLIGHTER, useTokenTransformer: true }}
+      // read once, when the pool starts (the preferences have loaded: the workbench waits for them);
+      // later changes go through InlineDiffSync
+      highlighterOptions={{
+        theme: THEME,
+        preferredHighlighter: HIGHLIGHTER,
+        useTokenTransformer: true,
+        lineDiffType: lineDiffType(inline),
+      }}
     >
+      <InlineDiffSync />
       {children}
     </WorkerPoolContextProvider>
   );
+}
+
+/**
+ * The pool renders every diff, so the inline highlight setting is the pool's:
+ * a change re-renders the diffs on screen (the pool clears its caches and
+ * tells each view).
+ */
+function InlineDiffSync() {
+  const pool = useWorkerPool();
+  const inline = usePreferences((s) => s.diffInline);
+  useEffect(() => {
+    pool?.setRenderOptions({ lineDiffType: lineDiffType(inline) }).catch(() => {});
+  }, [pool, inline]);
+  return null;
 }

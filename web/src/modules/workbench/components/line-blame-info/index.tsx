@@ -1,6 +1,6 @@
 "use client";
 
-import { relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 
 import type { LineBlameInfoProps } from "./types";
 import { useService } from "./use-service";
@@ -23,7 +23,7 @@ export function LineBlameInfo(props: LineBlameInfoProps) {
     >
       <span className="shrink-0">第 {line} 行</span>
       <span className="shrink-0 text-foreground/80">{info.author}</span>
-      <span className="shrink-0">{relTime(info.time)}</span>
+      <TimeLabel sec={info.time} className="shrink-0" />
       <span className="min-w-0 truncate">{info.summary}</span>
       <span className="shrink-0 font-mono">{hit[2].slice(0, 7)}</span>
     </button>

@@ -27,7 +27,7 @@ export const keys = {
   contributors: (worktree: string, days: number | null) => ["contributors", worktree, days] as const,
   show: (worktree: string, revision: string, path: string) => ["show", worktree, revision, path] as const,
   commit: (worktree: string, sha: string) => ["commit", worktree, sha] as const,
-  patch: (worktree: string, sha: string) => ["patch", worktree, sha] as const,
+  patch: (worktree: string, sha: string, options = "") => ["patch", worktree, sha, options] as const,
   fileHistory: (worktree: string, path: string) => ["fileHistory", worktree, path] as const,
   blame: (worktree: string, path: string) => ["blame", worktree, path] as const,
 };

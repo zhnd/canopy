@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 import { cn } from "@/lib/utils";
 
 import { GRAPH_COLS, GRAPH_ROW_HEIGHT } from "../../constants";
@@ -57,9 +57,7 @@ export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSel
           {c.author}
         </span>
       </span>
-      <span className="truncate text-muted-foreground tabular-nums" title={absTime(c.time)}>
-        {relTime(c.time)}
-      </span>
+      <TimeLabel sec={c.time} className="truncate text-muted-foreground tabular-nums" />
       <span className="font-mono text-[12px] text-muted-foreground">{c.sha.slice(0, 7)}</span>
     </div>
   );

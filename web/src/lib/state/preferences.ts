@@ -1,6 +1,18 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import { DIFF_DEFAULTS, type DiffOptions } from "../diff-options";
+import type { EditorId } from "../editor-links";
+import {
+  applyFonts,
+  codeLineHeightPx,
+  FONT_DEFAULTS,
+  FONT_GROUPS,
+  type FontGroup,
+  type FontSettings,
+  fontsDiffer,
+} from "../fonts";
+import type { TimeFormat } from "../time";
 import { sharedStorage } from "./storage";
 
 /** Display preferences, the same in every worktree. */
@@ -16,12 +28,21 @@ export type Preferences = {
   repoSection: string;
   /** Panel group layouts (react-resizable-panels), by group id. */
   layouts: Record<string, string>;
-};
+  /** Columns a tab advances in code and diffs. */
+  tabSize: number;
+  /** Where "open in editor" opens a file; "none" hides the action. */
+  editor: EditorId;
+  /** How commit and change times show: "3 天前", 2026-03-04, or 2026-03-04 15:20. */
+  timeFormat: TimeFormat;
+} & FontSettings &
+  DiffOptions;
 
 type PreferencesStore = Preferences & {
   set: <K extends keyof Preferences>(key: K, value: Preferences[K]) => void;
   toggleWrap: () => void;
   toggleBlame: () => void;
+  /** One group of font settings (UI, reading, code) back to its defaults, in one write. */
+  resetFonts: (group: FontGroup) => void;
 };
 
 /** Settings apply to every window (like VS Code's). */
@@ -36,18 +57,50 @@ export const usePreferences = create<PreferencesStore>()(
       fileView: "list",
       repoSection: "local",
       layouts: {},
+      tabSize: 2,
+      editor: "vscode",
+      timeFormat: "relative",
+      ...FONT_DEFAULTS,
+      ...DIFF_DEFAULTS,
       // every `set` is a storage write: only call it when the value changed
       set: (key, value) => {
         if (!Object.is(get()[key], value)) set({ [key]: value });
       },
       toggleWrap: () => set((s) => ({ wrap: !s.wrap })),
       toggleBlame: () => set((s) => ({ blame: !s.blame })),
+      resetFonts: (group) => {
+        const keys = FONT_GROUPS[group];
+        if (!fontsDiffer(get(), FONT_DEFAULTS, keys)) return;
+        set(Object.fromEntries(keys.map((k) => [k, FONT_DEFAULTS[k]])));
+      },
     }),
     { name: "preferences", version: 1, storage: shared.storage },
   ),
 );
 
 shared.listen(usePreferences);
+
+// The fonts live in CSS variables: set them when the saved preferences load
+// (before the workbench renders, which waits for them) and on every change,
+// from this window or another.
+usePreferences.subscribe((next, prev) => {
+  if (fontsDiffer(next, prev)) applyFonts(next);
+  if (next.tabSize !== prev.tabSize) applyTabSize(next.tabSize);
+});
+
+/** The tab width, as @pierre/diffs' `--diffs-tab-size` (its default, 2, when unset). */
+function applyTabSize(size: number) {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.setProperty("--diffs-tab-size", String(size));
+}
+
+/**
+ * The code line height in px, for every code view's `itemMetrics.lineHeight`
+ * and for anything positioned by line (the blame gutter).
+ */
+export function useCodeLineHeight() {
+  return usePreferences(codeLineHeightPx);
+}
 
 /** Storage for react-resizable-panels' `useDefaultLayout`: layouts kept with the preferences. */
 export const layoutStorage = {

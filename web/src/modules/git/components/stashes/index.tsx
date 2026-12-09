@@ -3,7 +3,7 @@
 import { Archive } from "lucide-react";
 
 import { PaneMessage } from "@/components/pane";
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 
 import { SectionHeader } from "../section-header";
 import type { Props } from "./types";
@@ -38,9 +38,7 @@ export function Stashes(props: Props) {
                 <span className="flex gap-2 pl-5.5 text-[11.5px] text-muted-foreground">
                   <span className="font-mono">{st.name}</span>
                   <span className="truncate">{st.message.match(/^On ([^:]+):/)?.[1] ?? ""}</span>
-                  <span className="ml-auto shrink-0" title={absTime(st.time)}>
-                    {relTime(st.time)}
-                  </span>
+                  <TimeLabel sec={st.time} className="ml-auto shrink-0" />
                 </span>
               </button>
             </li>

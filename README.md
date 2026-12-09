@@ -28,7 +28,7 @@ pnpm build                  # build the UI, then the release binary
 
 Click "+ 添加仓库" (add repository) on the left to pick a folder with the system dialog. When no dialog is available (remote access, or Linux without zenity / kdialog), you can type a path instead; `~` works.
 
-Canopy writes nothing to disk. The project list, preferences and each worktree's page state (last page, tabs, searches, Git view settings) live in the browser's IndexedDB. The server keeps no list of its own: each browser sees only the projects added in it (a private window starts empty), and a project whose folder is gone or is no longer a repository shows as missing, with a button to remove it. The address bar shows only the view (`/`, `/changes`, `/git`, `/search`); which project, worktree, file or commit you are looking at is kept per browser tab, so a reload keeps your place, two tabs can show different worktrees, and a new tab opens where you were last. Copying the address does not carry the project or file along. Browsers keep this data per host and port, so always open Canopy at the same address (default `http://127.0.0.1:7878`).
+Canopy writes nothing to disk. The project list, preferences and each worktree's page state (last page, tabs, searches, Git view settings) live in the browser's IndexedDB; the theme alone lives in its localStorage, so the page opens in the right colors without a flash. The server keeps no list of its own: each browser sees only the projects added in it (a private window starts empty), and a project whose folder is gone or is no longer a repository shows as missing, with a button to remove it. The address bar shows only the view (`/`, `/changes`, `/git`, `/search`); which project, worktree, file or commit you are looking at is kept per browser tab, so a reload keeps your place, two tabs can show different worktrees, and a new tab opens where you were last. Copying the address does not carry the project or file along. Browsers keep this data per host and port, so always open Canopy at the same address (default `http://127.0.0.1:7878`).
 
 | Flag | Environment | Default | Meaning |
 |---|---|---|---|
@@ -51,12 +51,13 @@ Canopy can be installed as a desktop app: in Chrome or Edge, open it at its usua
 | F7 / ⇧F7 | Next / previous change in a diff |
 | ⌥Z | Toggle word wrap |
 | ⌥B | Blame gutter: author, date and commit title beside each block of lines, warmer colors for newer changes; click to see that commit's change to the file |
+| ⌘, | Settings (or the gear at the right of the top bar). Appearance: the theme (follow the system, light or dark) and how times show ("3 天前", a date, or date and time). Fonts: three fonts set apart: the UI font, the reading font of rendered Markdown (with its size and line height) and the code font (with its size, line height and ligatures), each picked from a searchable list: the bundled iA Writer fonts, the system's, and every font installed on the machine (Chrome and Edge list them once you allow "use fonts on this device"; elsewhere, common fonts and any name typed in). Editor: word wrap, blame, tab width, and which editor "open in …" uses (VS Code, VS Code Insiders, Cursor, Windsurf, Zed, or none). Diffs: layout, ignoring whitespace, context lines, the inline highlight (by word, by character, none), changed-files list or tree. Changes apply at once, in every window |
 | ⌘B | Show / hide the side bar (or click the active view's icon again) |
 | ⌘⇧E / ⌃⇧G | Explorer / Changes |
 | ⌥↓ / ⌥↑ | Next / previous changed file in the Changes view |
 | Click a line number, Shift + click | Select a line or a range. With lines selected, the header offers their history (`git log -L`) |
 | Click / double-click a file | Click opens a preview tab (italic, replaced by the next file); double-click keeps it open |
-| Right-click a file or folder | Open, show changes, find in folder, copy path, copy relative path, reveal in Finder, open in VS Code |
+| Right-click a file or folder | Open, show changes, find in folder, copy path, copy relative path, reveal in Finder, open in your editor (chosen in the settings) |
 | Click a breadcrumb | List that folder's entries and jump |
 
 ## Development

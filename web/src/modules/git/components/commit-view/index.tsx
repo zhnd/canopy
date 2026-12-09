@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { codeOptions, LINE_HEIGHT } from "@/lib/highlight";
+import { codeOptions } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
 
 import { CommitHeader } from "../commit-header";
@@ -32,6 +32,9 @@ export function CommitView(props: Props) {
     items,
     loadDiffFiles,
     scrollToFile,
+    lineHeight,
+    themeType,
+    inline,
   } = useService(props);
 
   return (
@@ -108,11 +111,12 @@ export function CommitView(props: Props) {
           )}
           options={{
             ...codeOptions,
-            itemMetrics: { lineHeight: LINE_HEIGHT },
+            themeType,
+            itemMetrics: { lineHeight },
             diffStyle: style,
             overflow: wrap ? "wrap" : "scroll",
             stickyHeaders: true,
-            lineDiffType: "word",
+            lineDiffType: inline,
             diffIndicators: "bars",
             hunkSeparators: "line-info",
             lineHoverHighlight: "both",

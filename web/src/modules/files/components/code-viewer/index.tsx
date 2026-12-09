@@ -2,7 +2,7 @@
 
 import { CodeView } from "@pierre/diffs/react";
 
-import { codeOptions, LINE_HEIGHT } from "@/lib/highlight";
+import { codeOptions } from "@/lib/highlight";
 
 import { formatSize, tokenClickOption } from "../../libs";
 import { BlameGutter } from "../blame-gutter";
@@ -29,6 +29,8 @@ export function CodeViewer(props: Props) {
     reason,
     lineCount,
     lines,
+    lineHeight,
+    themeType,
   } = useService(props);
 
   return (
@@ -73,8 +75,9 @@ export function CodeViewer(props: Props) {
             items={items}
             options={{
               ...codeOptions,
+              themeType,
               // keep the virtualizer's row height in sync with the CSS line height
-              itemMetrics: { lineHeight: LINE_HEIGHT },
+              itemMetrics: { lineHeight },
               // blame rows are positioned by line height: no wrapping while it shows
               overflow: wrap && !blameOn ? "wrap" : "scroll",
               disableFileHeader: true,

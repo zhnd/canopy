@@ -1,10 +1,10 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-
 import type { LogScope } from "@/api";
+import { usePreferences } from "@/lib/state/preferences";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
-import { GRAPH_ROW_HEIGHT } from "../../constants";
+import { GRAPH_DATE_COL, GRAPH_ROW_HEIGHT } from "../../constants";
 import { parseLogQuery } from "../../git-links";
 import { updateGitView, useGitView } from "../../git-view-store";
 import { lanePositions } from "../../graph";
@@ -66,7 +66,9 @@ export function useService() {
 
   const onScopeChange = (v: string) => updateGitView(worktree, { logScope: v as LogScope });
 
+  const dateCol = GRAPH_DATE_COL[usePreferences((s) => s.timeFormat)];
   return {
+    dateCol,
     worktree,
     actions,
     openCommit,

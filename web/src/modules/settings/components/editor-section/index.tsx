@@ -1,0 +1,51 @@
+"use client";
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+
+import { TAB_SIZES } from "../../constants";
+import { Segmented } from "../segmented";
+import { SettingRow } from "../setting-row";
+import { SettingsSection } from "../settings-section";
+import { useService } from "./use-service";
+
+export function EditorSection() {
+  const { wrap, blame, tabSize, editor, editors, setWrap, setBlame, setTabSize, setEditor } = useService();
+  return (
+    <SettingsSection title="编辑器">
+      <SettingRow
+        label="自动换行"
+        description="长行在代码和差异视图里折行显示，不横向滚动"
+        htmlFor="setting-wrap"
+        keys={["⌥", "Z"]}
+      >
+        <Switch id="setting-wrap" checked={wrap} onCheckedChange={setWrap} />
+      </SettingRow>
+      <SettingRow
+        label="行责任信息"
+        description="在文件左侧显示每行最后由哪个提交修改"
+        htmlFor="setting-blame"
+        keys={["⌥", "B"]}
+      >
+        <Switch id="setting-blame" checked={blame} onCheckedChange={setBlame} />
+      </SettingRow>
+      <SettingRow label="Tab 宽度" description="一个 Tab 字符占几列，代码、差异和 Markdown 代码块通用">
+        <Segmented label="Tab 宽度" value={tabSize} options={TAB_SIZES} onChange={setTabSize} />
+      </SettingRow>
+      <SettingRow label="外部编辑器" description="文件标题栏和右键菜单里「在…中打开」用的编辑器，需要本机已安装">
+        <Select value={editor} onValueChange={setEditor}>
+          <SelectTrigger aria-label="外部编辑器" className="w-44 text-[12.5px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="end">
+            {editors.map((e) => (
+              <SelectItem key={e.value} value={e.value}>
+                {e.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingRow>
+    </SettingsSection>
+  );
+}

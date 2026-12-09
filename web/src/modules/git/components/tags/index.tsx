@@ -4,8 +4,8 @@ import { Tag } from "lucide-react";
 
 import { ListContextMenu } from "@/components/list-context-menu";
 import { PaneMessage } from "@/components/pane";
+import { TimeLabel } from "@/components/time-label";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
-import { absTime, relTime } from "@/lib/time";
 
 import { REPO_ROW } from "../../constants";
 import { hostName, webCommitUrl } from "../../git-links";
@@ -53,9 +53,7 @@ export function Tags(props: Props) {
                 <button type="button" onClick={() => actions.openCommit(t.sha)} className={REPO_ROW} title={t.subject}>
                   <Tag className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 truncate">{t.name}</span>
-                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground" title={absTime(t.time)}>
-                    {relTime(t.time)}
-                  </span>
+                  <TimeLabel sec={t.time} className="ml-auto shrink-0 text-[11px] text-muted-foreground" />
                 </button>
               </li>
             ))}

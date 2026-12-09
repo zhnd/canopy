@@ -160,8 +160,26 @@ pub struct CommitPatch {
     pub truncated: bool,
 }
 
+/// How a patch is computed: the diff settings of the UI, which the browser
+/// applies itself to the diffs it computes.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct PatchOptions {
+    /// Lines that differ only in whitespace count as unchanged (`git diff -w`).
+    pub ignore_whitespace: bool,
+    /// Unchanged lines around each change (`-U<n>`); git's default (3) when `None`.
+    pub context: Option<u32>,
+}
+
+/// The most context lines a patch may ask for: more only makes huge commits hit the size cap.
+pub const MAX_PATCH_CONTEXT: u32 = 1000;
+
 /// Unified patch of a commit against its first parent, optionally one file.
-pub fn commit_patch(root: &Path, sha: &str, path: Option<&str>) -> Result<CommitPatch> {
+pub fn commit_patch(
+    root: &Path,
+    sha: &str,
+    path: Option<&str>,
+    opts: PatchOptions,
+) -> Result<CommitPatch> {
     let sha = check_sha(sha)?;
     let base = gitcli::run_string(root, &["rev-parse", &format!("{sha}^@")])?;
     let first = base.lines().next().map(str::to_string);
@@ -175,6 +193,15 @@ pub fn commit_patch(root: &Path, sha: &str, path: Option<&str>) -> Result<Commit
         "--no-ext-diff",
         "--full-index",
     ];
+    let unified = opts
+        .context
+        .map(|n| format!("-U{}", n.min(MAX_PATCH_CONTEXT)));
+    if let Some(u) = &unified {
+        args.push(u.as_str());
+    }
+    if opts.ignore_whitespace {
+        args.push("-w");
+    }
     args.extend(diff_base_args(first.as_deref(), sha));
     let validated;
     if let Some(p) = path {
@@ -203,4 +230,96 @@ fn cut_at_file_boundary(patch: &[u8]) -> &[u8] {
         .windows(marker.len())
         .rposition(|w| w == marker)
         .map_or(window, |i| &patch[..i + 1])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::process::Command;
+
+    fn git(root: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    /// A commit that re-indents three lines and changes one, ten lines below.
+    fn repo() -> (std::path::PathBuf, String) {
+        let root = std::env::temp_dir().join(format!("canopy-patch-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        git(&root, &["init", "-q"]);
+        let lines: Vec<String> = (1..=20).map(|i| format!("line {i}")).collect();
+        fs::write(root.join("a.txt"), lines.join("\n") + "\n").unwrap();
+        git(&root, &["add", "."]);
+        git(&root, &["commit", "-qm", "one"]);
+        let mut next = lines.clone();
+        for l in &mut next[0..3] {
+            *l = format!("    {l}");
+        }
+        next[15] = "line sixteen".into();
+        fs::write(root.join("a.txt"), next.join("\n") + "\n").unwrap();
+        git(&root, &["commit", "-qam", "two"]);
+        let sha = git(&root, &["rev-parse", "HEAD"]);
+        (root, sha)
+    }
+
+    fn changed(patch: &str) -> Vec<&str> {
+        patch
+            .lines()
+            .filter(|l| {
+                (l.starts_with('+') || l.starts_with('-'))
+                    && !l.starts_with("+++")
+                    && !l.starts_with("---")
+            })
+            .collect()
+    }
+
+    #[test]
+    fn patch_options_ignore_whitespace_and_context() {
+        let (root, sha) = repo();
+        let plain = commit_patch(&root, &sha, None, PatchOptions::default())
+            .unwrap()
+            .patch;
+        assert_eq!(
+            changed(&plain).len(),
+            8,
+            "three re-indented lines and one change, each - and +"
+        );
+
+        let ws = PatchOptions {
+            ignore_whitespace: true,
+            context: None,
+        };
+        let ws = commit_patch(&root, &sha, None, ws).unwrap().patch;
+        assert_eq!(changed(&ws), ["-line 16", "+line sixteen"]);
+
+        let tight = PatchOptions {
+            ignore_whitespace: true,
+            context: Some(0),
+        };
+        let tight = commit_patch(&root, &sha, None, tight).unwrap().patch;
+        assert!(
+            !tight.lines().any(|l| l.starts_with(' ')),
+            "no context lines with -U0"
+        );
+        fs::remove_dir_all(&root).unwrap();
+    }
 }

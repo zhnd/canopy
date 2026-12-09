@@ -14,9 +14,10 @@
  */
 
 @theme inline {
-  --font-sans: var(--font-quattro), "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-  --font-mono: var(--font-ia-mono), "SF Mono", Menlo, monospace;
-  --font-heading: var(--font-duo), var(--font-quattro), "PingFang SC", sans-serif;
+  /* the settings' fonts (lib/fonts.ts): defaults in :root below */
+  --font-sans: var(--app-font-ui);
+  --font-mono: var(--app-font-code);
+  --font-heading: var(--app-font-ui-heading);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -136,19 +137,45 @@
   }
 }
 
+/* ---- Fonts: the settings' three (lib/fonts.ts) ------------------------ */
+
+/* Defaults; a font chosen in the settings overrides its variables on <html>. */
+:root {
+  --app-font-ui: var(--font-quattro), "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --app-font-ui-heading: var(--font-duo), var(--app-font-ui);
+  --app-font-reading: var(--app-font-ui);
+  --app-font-reading-heading: var(--font-duo), var(--app-font-reading);
+  --app-reading-size: 15px;
+  --app-reading-line-height: 1.75;
+  --app-font-code: var(--font-ia-mono), "SF Mono", Menlo, monospace;
+}
+
 /* ---- @pierre/diffs & @pierre/trees: same fonts and surfaces ----------- */
 
+/* The file tree draws in "light dark" (its own :host rule), which follows the
+   operating system; a rule on its host element from the page wins over that, so
+   it follows the theme the settings chose. The code views take it as themeType. */
+:root.light file-tree-container {
+  color-scheme: light;
+}
+:root.dark file-tree-container {
+  color-scheme: dark;
+}
+
 :root {
-  /* iA-style reading rhythm: generous line height, roomy gutters */
-  --diffs-font-family: var(--font-ia-mono), "SF Mono", Menlo, monospace;
-  --diffs-header-font-family: var(--font-quattro), system-ui, sans-serif;
+  /* iA-style reading rhythm: generous line height, roomy gutters.
+     Size, line height and features are the code font's defaults (lib/fonts.ts);
+     the settings override them on <html>. */
+  --diffs-font-family: var(--app-font-code);
+  --diffs-header-font-family: var(--app-font-ui);
   --diffs-font-size: 13px;
-  --diffs-line-height: 22px; /* = LINE_HEIGHT in lib/highlight.tsx */
+  --diffs-line-height: 22px; /* = codeLineHeightPx(FONT_DEFAULTS) */
+  --diffs-font-features: "liga" 0, "calt" 0;
   --diffs-gap-inline: 20px;
   --diffs-light-bg: #ffffff;
   --diffs-dark-bg: #0a0a0a;
 
-  --trees-font-family: var(--font-quattro), "PingFang SC", system-ui, sans-serif;
+  --trees-font-family: var(--app-font-ui);
   --trees-font-size: 13px;
   --trees-level-gap: 10px;
   --trees-bg-override: var(--island);
@@ -209,29 +236,34 @@
     -8px 0;
 }
 
-/* Rendered Markdown (files/components/markdown-preview): document type, like the welcome page */
+/* Rendered Markdown (files/components/markdown-preview): document type, like the welcome page.
+   The reading font of the settings: family, size and line height; sizes inside are relative to it. */
 .md-preview {
-  @apply text-[15px] leading-[1.75] text-foreground;
+  @apply text-foreground;
+  font-family: var(--app-font-reading);
+  font-size: var(--app-reading-size);
+  line-height: var(--app-reading-line-height);
   overflow-wrap: anywhere;
 }
 .md-preview > :first-child {
   @apply mt-0;
 }
 .md-preview :is(h1, h2, h3, h4, h5, h6) {
-  @apply mt-8 mb-3 font-heading font-bold tracking-tight;
+  @apply mt-8 mb-3 font-bold tracking-tight;
+  font-family: var(--app-font-reading-heading);
   line-height: 1.3;
 }
 .md-preview h1 {
-  @apply border-b pb-2 text-[28px];
+  @apply border-b pb-2 text-[1.867em];
 }
 .md-preview h2 {
-  @apply border-b pb-1.5 text-[22px];
+  @apply border-b pb-1.5 text-[1.467em];
 }
 .md-preview h3 {
-  @apply text-[18px];
+  @apply text-[1.2em];
 }
 .md-preview :is(h4, h5, h6) {
-  @apply text-[15px];
+  @apply text-[1em];
 }
 .md-preview :is(p, ul, ol, blockquote, pre, table) {
   @apply my-4;
@@ -266,6 +298,7 @@
 }
 .md-preview pre {
   @apply overflow-x-auto rounded-lg bg-muted px-4 py-3 text-[13px] leading-[1.6];
+  tab-size: var(--diffs-tab-size, 2);
 }
 .md-preview pre code {
   @apply bg-transparent p-0 text-inherit;
@@ -280,7 +313,7 @@
   @apply inline-block max-w-full;
 }
 .md-preview table {
-  @apply block w-max max-w-full overflow-x-auto border-collapse text-[14px];
+  @apply block w-max max-w-full overflow-x-auto border-collapse text-[0.933em];
 }
 .md-preview :is(th, td) {
   @apply border px-3 py-1.5 text-left;
@@ -312,7 +345,7 @@
   @apply my-1;
 }
 .md-preview .md-alert-title {
-  @apply mb-1 text-[13px] font-bold;
+  @apply mb-1 text-[0.867em] font-bold;
 }
 .md-preview .md-alert[data-alert="note"] {
   @apply border-signal;

@@ -7,6 +7,7 @@ import { usePreferences } from "@/lib/state/preferences";
 import { useFileParams } from "@/modules/files/navigation";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { focusSearch } from "@/modules/search/search-store";
+import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { useSideBar } from "./side-bar-store";
 import { useWorktree } from "./worktree";
@@ -14,7 +15,7 @@ import { useWorktree } from "./worktree";
 /**
  * Global shortcuts, VS Code bindings where the browser lets us have them.
  * ⌘F belongs to the code views (each opens its own find panel), F7 to diffs,
- * ⌥↓ / ⌥↑ to the change review.
+ * ⌥↓ / ⌥↑ to the change review. ⌘, opens the settings.
  */
 export function useGlobalShortcuts() {
   const pathname = usePathname();
@@ -26,6 +27,7 @@ export function useGlobalShortcuts() {
   const showQuickOpen = useQuickOpenStore((s) => s.show);
   const showSideBar = useSideBar((s) => s.show);
   const toggleSideBar = useSideBar((s) => s.toggle);
+  const showSettings = useSettingsStore((s) => s.show);
 
   useEffect(() => {
     /** Show a view and the side bar; the search box selects itself when it appears. */
@@ -47,6 +49,12 @@ export function useGlobalShortcuts() {
       if (e.altKey && !mod && e.code === "KeyB") {
         e.preventDefault();
         toggleBlame();
+        return;
+      }
+      // ⌘,: settings, also without a worktree
+      if (mod && !e.altKey && !e.shiftKey && e.key === ",") {
+        e.preventDefault();
+        showSettings();
         return;
       }
       // ⌃G: go to line in the open file
@@ -75,5 +83,16 @@ export function useGlobalShortcuts() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, navigate, worktree, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
+  }, [
+    pathname,
+    navigate,
+    worktree,
+    path,
+    toggleWrap,
+    toggleBlame,
+    showQuickOpen,
+    showSideBar,
+    toggleSideBar,
+    showSettings,
+  ]);
 }

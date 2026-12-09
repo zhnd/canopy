@@ -1,0 +1,60 @@
+"use client";
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+
+import { DIFF_STYLE_OPTIONS, FILE_VIEW_OPTIONS, INLINE_OPTIONS } from "../../constants";
+import { Segmented } from "../segmented";
+import { SettingRow } from "../setting-row";
+import { SettingsSection } from "../settings-section";
+import { useService } from "./use-service";
+
+export function DiffSection() {
+  const {
+    diffStyle,
+    fileView,
+    ignoreWhitespace,
+    context,
+    contexts,
+    inline,
+    setDiffStyle,
+    setFileView,
+    setIgnoreWhitespace,
+    setContext,
+    setInline,
+  } = useService();
+  return (
+    <SettingsSection title="差异">
+      <SettingRow label="差异布局" description="改动前后左右并排，或合并成一栏上下显示">
+        <Segmented label="差异布局" value={diffStyle} options={DIFF_STYLE_OPTIONS} onChange={setDiffStyle} />
+      </SettingRow>
+      <SettingRow
+        label="忽略空白"
+        description="只有空白不同的行算作没改：缩进、行尾空格、行内多余的空格（同 git diff -w）"
+        htmlFor="setting-ws"
+      >
+        <Switch id="setting-ws" checked={ignoreWhitespace} onCheckedChange={setIgnoreWhitespace} />
+      </SettingRow>
+      <SettingRow label="上下文行数" description="每处改动前后显示几行未改的代码，其余折叠，可点开">
+        <Select value={context} onValueChange={setContext}>
+          <SelectTrigger aria-label="上下文行数" className="w-28 text-[12.5px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" align="end">
+            {contexts.map((c) => (
+              <SelectItem key={c.value} value={c.value}>
+                {c.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </SettingRow>
+      <SettingRow label="行内差异" description="改动的行里，标出具体改了哪些词或字符">
+        <Segmented label="行内差异" value={inline} options={INLINE_OPTIONS} onChange={setInline} />
+      </SettingRow>
+      <SettingRow label="改动文件列表" description="提交详情和分支对比里的改动文件，按路径平铺或按目录成树">
+        <Segmented label="改动文件列表" value={fileView} options={FILE_VIEW_OPTIONS} onChange={setFileView} />
+      </SettingRow>
+    </SettingsSection>
+  );
+}

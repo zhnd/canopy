@@ -47,8 +47,17 @@ export const gitApi = {
     request<FileContent | null>(`/git/show?${qs({ worktree, revision, path })}`, { signal }),
   commit: (worktree: string, sha: string, signal?: AbortSignal) =>
     request<CommitDetail>(`/git/commit?${qs({ worktree, sha })}`, { signal }),
-  patch: (worktree: string, sha: string, signal?: AbortSignal) =>
-    request<CommitPatch>(`/git/patch?${qs({ worktree, sha })}`, { signal }),
+  /** A commit's patch; `ignoreWhitespace` and `context` are the diff settings (git's `-w`, `-U`). */
+  patch: (
+    worktree: string,
+    sha: string,
+    { ignoreWhitespace, context }: { ignoreWhitespace: boolean; context: number },
+    signal?: AbortSignal,
+  ) =>
+    request<CommitPatch>(
+      `/git/patch?${qs({ worktree, sha, ignore_whitespace: String(ignoreWhitespace), context: String(context) })}`,
+      { signal },
+    ),
   fileHistory: (worktree: string, path: string, skip: number, signal?: AbortSignal) =>
     request<FileHistoryPage>(`/git/file-history?${qs({ worktree, path, skip: String(skip), limit: "200" })}`, {
       signal,

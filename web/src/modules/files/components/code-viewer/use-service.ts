@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, type FileContent, keys } from "@/api";
-import { usePreferences } from "@/lib/state/preferences";
+import { useCodeThemeType } from "@/lib/highlight";
+import { useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 
 import { useGoToDefinition } from "../../definition";
 import { unrenderable } from "../../libs";
@@ -74,7 +75,11 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
   const lineCount = q.data?.kind === "text" ? q.data.content.split("\n").length : null;
   useFindShortcut(handle, scroller);
 
+  const lineHeight = useCodeLineHeight();
+  const themeType = useCodeThemeType();
   return {
+    lineHeight,
+    themeType,
     handle,
     goToDefinition,
     onLineHover,

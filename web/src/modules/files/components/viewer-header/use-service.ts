@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { useEditor } from "@/lib/editor-links";
 
 import { usePreferences } from "@/lib/state/preferences";
 import { useLineHistory, useShowFileHistory } from "@/modules/git/navigation";
@@ -24,5 +25,19 @@ export function useService({ path }: Props) {
     toast.success("已复制相对路径", { description: path });
     setTimeout(() => setCopied(false), 1500);
   };
-  return { reveal, openFile, showFileHistory, lineHistory, wrap, blame, toggleWrap, toggleBlame, parts, copied, copy };
+  const editor = useEditor();
+  return {
+    editor,
+    reveal,
+    openFile,
+    showFileHistory,
+    lineHistory,
+    wrap,
+    blame,
+    toggleWrap,
+    toggleBlame,
+    parts,
+    copied,
+    copy,
+  };
 }

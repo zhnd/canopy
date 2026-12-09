@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { queries } from "@/api";
+import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { useGoTo } from "../../navigation";
 import { useProjectEntry } from "../../projects-store";
@@ -15,5 +16,6 @@ export function useService() {
   // a project the server could not find has no worktrees to list
   const found = !!entry && !entry.error;
   const upstream = useQuery({ ...queries.repo(worktree ?? ""), enabled: !!worktree }).data?.upstream ?? null;
-  return { project, worktree, onProject, onWorktree, upstream, found };
+  const showSettings = useSettingsStore((s) => s.show);
+  return { project, worktree, onProject, onWorktree, upstream, found, showSettings: () => showSettings() };
 }

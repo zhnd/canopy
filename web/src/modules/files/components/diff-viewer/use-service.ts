@@ -1,10 +1,11 @@
-import { parseDiffFromFile } from "@pierre/diffs";
 import type { CodeViewDiffItem } from "@pierre/diffs/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { api, type FileContent, keys } from "@/api";
-import { type Preferences, usePreferences } from "@/lib/state/preferences";
+import { diffFiles, diffSignature, diffVersion, lineDiffType } from "@/lib/diff-options";
+import { useCodeThemeType } from "@/lib/highlight";
+import { type Preferences, useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 
 import { useGoToDefinition } from "../../definition";
 import { unrenderable } from "../../libs";
@@ -26,6 +27,9 @@ export function useService({ worktree, path, oldPath, source }: Props) {
   const goToDefinition = useGoToDefinition(worktree);
   const [style, setStyle] = useDiffStyle();
   const wrap = usePreferences((s) => s.wrap);
+  const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
+  const context = usePreferences((s) => s.diffContext);
+  const inline = lineDiffType(usePreferences((s) => s.diffInline));
   const q = useQuery({
     queryKey: source?.queryKey ?? keys.diff(worktree, path),
     queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(worktree, path, oldPath, signal)),
@@ -35,12 +39,17 @@ export function useService({ worktree, path, oldPath, source }: Props) {
     if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return [];
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
     const v = q.dataUpdatedAt;
-    const fileDiff = parseDiffFromFile(
-      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}` },
-      { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}` },
+    // the diff settings change the diff, so they are part of its cache keys
+    const opts = { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context };
+    const sig = diffSignature(opts);
+    const fileDiff = diffFiles(
+      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}:${sig}` },
+      { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}:${sig}` },
+      opts,
     );
-    return [{ id: path, type: "diff", fileDiff, version: v }];
-  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath]);
+    const version = diffVersion(v, opts);
+    return [{ id: path, type: "diff", fileDiff, version }];
+  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath, ignoreWhitespace, context]);
 
   const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   const fileDiff = items[0]?.fileDiff;
@@ -85,5 +94,24 @@ export function useService({ worktree, path, oldPath, source }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  return { handle, setScroller, goToDefinition, style, setStyle, wrap, q, items, reason, stops, stats, at, go };
+  const lineHeight = useCodeLineHeight();
+  const themeType = useCodeThemeType();
+  return {
+    handle,
+    setScroller,
+    goToDefinition,
+    style,
+    setStyle,
+    wrap,
+    lineHeight,
+    themeType,
+    inline,
+    q,
+    items,
+    reason,
+    stops,
+    stats,
+    at,
+    go,
+  };
 }

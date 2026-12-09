@@ -1,15 +1,16 @@
 import { toast } from "sonner";
 
 import { api } from "@/api";
-import { vscodeUrl } from "@/lib/editor-links";
 
 import { MenuItem } from "../menu-item";
 import { MenuSep } from "../menu-sep";
 import { clean, copy } from "./libs";
 import type { Props } from "./types";
+import { useService } from "./use-service";
 
 /** Right-click menu, mirroring VS Code's explorer context menu. */
 export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
+  const { editor } = useService();
   const path = clean(item.path);
   const isDir = item.kind === "directory";
   const abs = `${worktree}/${path}`;
@@ -41,7 +42,7 @@ export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
       >
         在 Finder 中显示
       </MenuItem>
-      <MenuItem onSelect={run(() => window.open(vscodeUrl(abs), "_self"))}>在 VS Code 中打开</MenuItem>
+      {editor && <MenuItem onSelect={run(() => editor.open(abs))}>{editor.label}</MenuItem>}
     </div>
   );
 }

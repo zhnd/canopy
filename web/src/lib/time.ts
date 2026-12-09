@@ -19,3 +19,15 @@ export function absTime(sec: number) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+
+/** 2026-03-04 */
+export function dateOnly(sec: number) {
+  return absTime(sec).slice(0, 10);
+}
+
+export type TimeFormat = "relative" | "date" | "datetime";
+
+/** A time in the format the settings chose. */
+export function formatTime(sec: number, format: TimeFormat) {
+  return format === "relative" ? relTime(sec) : format === "date" ? dateOnly(sec) : absTime(sec);
+}

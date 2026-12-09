@@ -4,7 +4,7 @@ import { CodeView } from "@pierre/diffs/react";
 import { ArrowDown, ArrowUp, Columns2, Rows2 } from "lucide-react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { codeOptions, LINE_HEIGHT } from "@/lib/highlight";
+import { codeOptions } from "@/lib/highlight";
 import type { Preferences } from "@/lib/state/preferences";
 
 import { tokenClickOption } from "../../libs";
@@ -19,8 +19,24 @@ export { useDiffStyle } from "./use-service";
 
 export function DiffViewer(props: Props) {
   const { path, worktree, banner, modeSwitch } = props;
-  const { handle, setScroller, goToDefinition, style, setStyle, wrap, q, items, reason, stops, stats, at, go } =
-    useService(props);
+  const {
+    handle,
+    setScroller,
+    goToDefinition,
+    style,
+    setStyle,
+    wrap,
+    lineHeight,
+    themeType,
+    inline,
+    q,
+    items,
+    reason,
+    stops,
+    stats,
+    at,
+    go,
+  } = useService(props);
 
   return (
     <>
@@ -78,15 +94,16 @@ export function DiffViewer(props: Props) {
           items={items}
           options={{
             ...codeOptions,
+            themeType,
             // keep the virtualizer's row height in sync with the CSS line height
-            itemMetrics: { lineHeight: LINE_HEIGHT },
+            itemMetrics: { lineHeight },
             diffStyle: style,
             overflow: wrap ? "wrap" : "scroll",
             disableFileHeader: true,
             lineHoverHighlight: "both",
             // VS Code diff editor: word-level highlights, gutter bars, unchanged
             // regions collapsed behind "N 行未修改" separators that expand
-            lineDiffType: "word",
+            lineDiffType: inline,
             diffIndicators: "bars",
             hunkSeparators: "line-info",
             expansionLineCount: 20,

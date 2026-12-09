@@ -28,6 +28,7 @@ const DefinitionPicker = dynamic(
   () => import("@/modules/files/components/definition-picker").then((m) => m.DefinitionPicker),
   { ssr: false },
 );
+const SettingsDialog = dynamic(() => import("@/modules/settings").then((m) => m.SettingsDialog), { ssr: false });
 
 /**
  * Title bar, activity bar, status bar and what opens over the views. The
@@ -41,6 +42,7 @@ export function Shell({ children }: ShellProps) {
     projects,
     onProject,
     quickOpenLoaded,
+    settingsLoaded,
     definition,
     ready,
     waiting,
@@ -83,6 +85,7 @@ export function Shell({ children }: ShellProps) {
       <StatusBar />
       {worktree && !missing && !missingWorktree && quickOpenLoaded && <QuickOpen />}
       {definition && <DefinitionPicker />}
+      {settingsLoaded && <SettingsDialog />}
     </div>
   );
 }

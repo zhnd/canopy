@@ -2,7 +2,6 @@
 
 import { Check, ChevronRight, Copy, History, SquareArrowOutUpRight, UserRound, WrapText } from "lucide-react";
 
-import { vscodeUrl } from "@/lib/editor-links";
 import { cn } from "@/lib/utils";
 
 import { Crumb } from "../crumb";
@@ -12,8 +11,20 @@ import { useService } from "./use-service";
 
 export function ViewerHeader(props: Props) {
   const { worktree, path, line, lines, hideBlame, modeSwitch, children } = props;
-  const { reveal, openFile, showFileHistory, lineHistory, wrap, blame, toggleWrap, toggleBlame, parts, copied, copy } =
-    useService(props);
+  const {
+    editor,
+    reveal,
+    openFile,
+    showFileHistory,
+    lineHistory,
+    wrap,
+    blame,
+    toggleWrap,
+    toggleBlame,
+    parts,
+    copied,
+    copy,
+  } = useService(props);
   return (
     <div className="flex h-9 shrink-0 items-center gap-1 border-b px-3">
       <nav aria-label="文件路径" className="flex min-w-0 items-center text-[12.5px]">
@@ -63,12 +74,11 @@ export function ViewerHeader(props: Props) {
         <IconAction label="自动换行" keys="⌥Z" pressed={wrap} onClick={toggleWrap}>
           <WrapText className="size-3.5" />
         </IconAction>
-        <IconAction
-          label="在 VS Code 中打开"
-          onClick={() => window.open(vscodeUrl(`${worktree}/${path}`, line), "_self")}
-        >
-          <SquareArrowOutUpRight className="size-3.5" />
-        </IconAction>
+        {editor && (
+          <IconAction label={editor.label} onClick={() => editor.open(`${worktree}/${path}`, line)}>
+            <SquareArrowOutUpRight className="size-3.5" />
+          </IconAction>
+        )}
         {modeSwitch}
       </div>
     </div>

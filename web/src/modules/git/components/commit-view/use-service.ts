@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { api, keys } from "@/api";
-import { usePreferences } from "@/lib/state/preferences";
+import { diffSignature, diffVersion, lineDiffType } from "@/lib/diff-options";
+import { useCodeThemeType } from "@/lib/highlight";
+import { useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
 import { useDiffStyle } from "@/modules/files/components/diff-viewer";
 import { useOpenFile } from "@/modules/files/navigation";
 import { useFindShortcut, type ViewerHandle } from "@/modules/files/viewer";
@@ -27,9 +29,17 @@ export function useService({ worktree, sha, focusPath }: Props) {
     queryKey: keys.commit(worktree, sha),
     queryFn: ({ signal }) => api.commit(worktree, sha, signal),
   });
+  // the diff settings: git computes this patch, so it is asked for them
+  const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
+  const context = usePreferences((s) => s.diffContext);
+  const inline = lineDiffType(usePreferences((s) => s.diffInline));
+  const opts = { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context };
+  const signature = diffSignature(opts);
+  // other diff options replace the shown files: CodeView keeps an item until its version changes
+  const version = diffVersion(0, opts);
   const patch = useQuery({
-    queryKey: keys.patch(worktree, sha),
-    queryFn: ({ signal }) => api.patch(worktree, sha, signal),
+    queryKey: keys.patch(worktree, sha, signature),
+    queryFn: ({ signal }) => api.patch(worktree, sha, { ignoreWhitespace, context }, signal),
   });
   // same preference as every other diff: two columns unless the reader chose unified
   const [style, setStyle] = useDiffStyle();
@@ -40,11 +50,13 @@ export function useService({ worktree, sha, focusPath }: Props) {
 
   const items = useMemo((): CodeViewDiffItem[] => {
     if (!patch.data) return [];
-    const files = parsePatchFiles(patch.data.patch, { cacheKeyPrefix: `${worktree}:${sha}` }).flatMap((p) => p.files);
+    const files = parsePatchFiles(patch.data.patch, { cacheKeyPrefix: `${worktree}:${sha}:${signature}` }).flatMap(
+      (p) => p.files,
+    );
     // big commits: start collapsed so the page opens instantly
     const collapse = files.length > 30;
-    return files.map((fileDiff) => ({ id: fileDiff.name, type: "diff", fileDiff, collapsed: collapse }));
-  }, [patch.data, worktree, sha]);
+    return files.map((fileDiff) => ({ id: fileDiff.name, type: "diff", fileDiff, collapsed: collapse, version }));
+  }, [patch.data, worktree, sha, signature, version]);
 
   // focus a file (from file history) once its diff exists
   useEffect(() => {
@@ -73,7 +85,12 @@ export function useService({ worktree, sha, focusPath }: Props) {
   const scrollToFile = (path: string) =>
     handle.current?.scrollTo({ type: "item", id: path, align: "start", behavior: "smooth" });
 
+  const lineHeight = useCodeLineHeight();
+  const themeType = useCodeThemeType();
   return {
+    inline,
+    lineHeight,
+    themeType,
     handle,
     setScroller,
     onOpenCommit,

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { api, keys } from "@/api";
-import { LINE_HEIGHT } from "@/lib/highlight";
+import { useCodeLineHeight } from "@/lib/state/preferences";
 import { useOpenCommit } from "@/modules/git/navigation";
 
 import { heat } from "./libs";
@@ -15,10 +15,11 @@ export function useService({ worktree, path, scroller }: Props) {
     queryFn: ({ signal }) => api.blame(worktree, path, signal),
     staleTime: 60_000,
   });
+  const lineHeight = useCodeLineHeight();
   // y of line 1's top inside the scroll content, the scroll offset, viewport height
   const [geo, setGeo] = useState<{ line1: number; top: number; height: number } | null>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: q.data re-measures once the blame has arrived
+  // biome-ignore lint/correctness/useExhaustiveDependencies: q.data re-measures once the blame has arrived, lineHeight once the code font changed
   useEffect(() => {
     if (!scroller) return;
     let raf = 0;
@@ -30,7 +31,7 @@ export function useService({ worktree, path, scroller }: Props) {
         if (!el) continue;
         const n = Number(el.getAttribute("data-line"));
         const y = el.getBoundingClientRect().top - box.top + scroller.scrollTop;
-        setGeo({ line1: y - (n - 1) * LINE_HEIGHT, top: scroller.scrollTop, height: scroller.clientHeight });
+        setGeo({ line1: y - (n - 1) * lineHeight, top: scroller.scrollTop, height: scroller.clientHeight });
         return;
       }
     };
@@ -48,7 +49,7 @@ export function useService({ worktree, path, scroller }: Props) {
       scroller.removeEventListener("scroll", schedule);
       ro.disconnect();
     };
-  }, [scroller, q.data]);
+  }, [scroller, q.data, lineHeight]);
 
   const blocks = useMemo(() => {
     if (!q.data) return [];
@@ -64,5 +65,5 @@ export function useService({ worktree, path, scroller }: Props) {
     });
   }, [q.data]);
 
-  return { onOpen, q, geo, blocks };
+  return { onOpen, q, geo, blocks, lineHeight };
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 import { ListContextMenu } from "@/components/list-context-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -36,10 +38,11 @@ export function GraphView() {
     visible,
     laneXs,
     onKeyDown,
+    dateCol,
   } = useService();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col" style={{ "--graph-date-col": dateCol } as CSSProperties}>
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
         <GitMainSwitch />
         <Select value={scope} onValueChange={onScopeChange}>

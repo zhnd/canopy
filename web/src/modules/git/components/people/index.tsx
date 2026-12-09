@@ -1,7 +1,8 @@
 "use client";
 
 import { PaneMessage } from "@/components/pane";
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
+import { absTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 import { Avatar } from "../avatar";
@@ -69,7 +70,7 @@ export function People(props: Props) {
                     />
                   </span>
                 </span>
-                <span className="w-14 shrink-0 text-right text-[11px] text-muted-foreground">{relTime(c.last)}</span>
+                <TimeLabel sec={c.last} className="min-w-14 shrink-0 text-right text-[11px] text-muted-foreground" />
               </button>
             </li>
           ))}

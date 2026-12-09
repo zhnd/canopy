@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, FileCode2, GitCompareArrows, History, X } from "lucide-react";
 
-import { absTime, relTime } from "@/lib/time";
+import { TimeLabel } from "@/components/time-label";
 import { CodeViewer } from "@/modules/files/components/code-viewer";
 
 import { StripButton } from "../strip-button";
@@ -27,9 +27,7 @@ export function RevisionView(props: Props) {
         <>
           <span className="min-w-0 truncate">{detail.data.subject}</span>
           <span className="shrink-0 text-muted-foreground">{detail.data.author}</span>
-          <span className="shrink-0 text-muted-foreground" title={absTime(detail.data.time)}>
-            {relTime(detail.data.time)}
-          </span>
+          <TimeLabel sec={detail.data.time} className="shrink-0 text-muted-foreground" />
         </>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1">

@@ -74,7 +74,6 @@ async fn git_log(
 struct ShaParams {
     worktree: String,
     sha: String,
-    path: Option<String>,
 }
 
 async fn git_commit(
@@ -90,14 +89,29 @@ async fn git_commit(
     ))
 }
 
+#[derive(Deserialize)]
+struct PatchParams {
+    worktree: String,
+    sha: String,
+    path: Option<String>,
+    /// The diff settings: ignore whitespace (`-w`), context lines (`-U<n>`).
+    #[serde(default)]
+    ignore_whitespace: bool,
+    context: Option<u32>,
+}
+
 async fn git_patch(
     State(c): State<AppState>,
-    Query(p): Query<ShaParams>,
+    Query(p): Query<PatchParams>,
 ) -> ApiResult<Json<history::CommitPatch>> {
     Ok(Json(
         blocking(move || {
             let root = c.authorize(&p.worktree)?;
-            history::commit_patch(&root, &p.sha, p.path.as_deref())
+            let opts = history::PatchOptions {
+                ignore_whitespace: p.ignore_whitespace,
+                context: p.context,
+            };
+            history::commit_patch(&root, &p.sha, p.path.as_deref(), opts)
         })
         .await?,
     ))

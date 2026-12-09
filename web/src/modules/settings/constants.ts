@@ -1,0 +1,148 @@
+import {
+  Code,
+  Columns2,
+  FolderTree,
+  GitCompareArrows,
+  List,
+  Monitor,
+  Moon,
+  Palette,
+  Rows2,
+  Sun,
+  Type,
+} from "lucide-react";
+import type { ComponentType } from "react";
+
+/** The dialog's sections, in navigation order. */
+export const SECTIONS = [
+  { id: "appearance", label: "外观", icon: Palette },
+  { id: "font", label: "字体", icon: Type },
+  { id: "editor", label: "编辑器", icon: Code },
+  { id: "diff", label: "差异", icon: GitCompareArrows },
+] as const satisfies readonly { id: string; label: string; icon: ComponentType<{ className?: string }> }[];
+
+export type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** A font offered by name; `label` when the name alone says too little. */
+export type FontOption = { value: string; label?: string };
+
+export type FontSlot = "ui" | "reading" | "code";
+
+export type SlotConfig = {
+  setting: "uiFont" | "readingFont" | "codeFont";
+  /** Accessible name of the slot's control. */
+  name: string;
+  /** Generic family that names are drawn in after themselves. */
+  generic: string;
+  /** Offer only monospaced installed fonts unless asked for all. */
+  monoOnly: boolean;
+  bundled: readonly string[];
+  system: readonly FontOption[];
+  common: readonly FontOption[];
+};
+
+/**
+ * What each font setting offers, before the machine's own fonts:
+ * - bundled: the iA Writer fonts shipped with Canopy; the first is the default (stored as "")
+ * - system: the system's own fonts (SF, New York on macOS), reachable only by
+ *   generic names: browsers do not give pages them by name
+ * - common: fonts offered by name while the machine's list cannot be read
+ *   (not allowed yet, or a browser without Local Font Access)
+ */
+export const FONT_SLOTS = {
+  ui: {
+    setting: "uiFont",
+    name: "界面字体",
+    generic: "sans-serif",
+    monoOnly: false,
+    bundled: ["iA Writer Quattro", "iA Writer Duo"],
+    system: [{ value: "system-ui", label: "系统字体" }],
+    common: [
+      { value: "PingFang SC", label: "苹方" },
+      { value: "Inter" },
+      { value: "Helvetica Neue" },
+      { value: "Microsoft YaHei", label: "微软雅黑" },
+    ],
+  },
+  reading: {
+    setting: "readingFont",
+    name: "阅读字体",
+    generic: "serif",
+    monoOnly: false,
+    bundled: ["iA Writer Quattro", "iA Writer Duo", "iA Writer Mono"],
+    system: [
+      { value: "system-ui", label: "系统字体" },
+      { value: "ui-serif", label: "系统衬线字体" },
+    ],
+    common: [
+      { value: "Georgia" },
+      { value: "Charter" },
+      { value: "Songti SC", label: "宋体" },
+      { value: "PingFang SC", label: "苹方" },
+      { value: "LXGW WenKai", label: "霞鹜文楷" },
+    ],
+  },
+  code: {
+    setting: "codeFont",
+    name: "代码字体",
+    generic: "monospace",
+    monoOnly: true,
+    bundled: ["iA Writer Mono"],
+    system: [{ value: "ui-monospace", label: "系统等宽字体" }],
+    common: [
+      { value: "Menlo" },
+      { value: "Monaco" },
+      { value: "JetBrains Mono" },
+      { value: "Fira Code" },
+      { value: "Cascadia Code" },
+      { value: "Source Code Pro" },
+      { value: "IBM Plex Mono" },
+      { value: "Hack" },
+      { value: "Consolas" },
+    ],
+  },
+} as const satisfies Record<FontSlot, SlotConfig>;
+
+/** One slot's options, widened (`FONT_SLOTS[slot]` alone is a union of literal types). */
+export function slotConfig(slot: FontSlot): SlotConfig {
+  return FONT_SLOTS[slot];
+}
+
+/** Line heights offered, as multiples of the font size. */
+export const READING_LINE_HEIGHTS = [1.5, 1.6, 1.75, 1.9, 2] as const;
+export const CODE_LINE_HEIGHTS = [1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2] as const;
+
+/** The choices of the segmented settings. */
+export const THEME_OPTIONS = [
+  { value: "system", label: "跟随系统", icon: Monitor },
+  { value: "light", label: "浅色", icon: Sun },
+  { value: "dark", label: "深色", icon: Moon },
+] as const;
+
+export const TIME_OPTIONS = [
+  { value: "relative", label: "相对时间" },
+  { value: "date", label: "日期" },
+  { value: "datetime", label: "日期和时间" },
+] as const;
+
+export const DIFF_STYLE_OPTIONS = [
+  { value: "split", label: "左右对比", icon: Columns2 },
+  { value: "unified", label: "上下合并", icon: Rows2 },
+] as const;
+
+export const FILE_VIEW_OPTIONS = [
+  { value: "list", label: "列表", icon: List },
+  { value: "tree", label: "树", icon: FolderTree },
+] as const;
+
+export const INLINE_OPTIONS = [
+  { value: "word", label: "按词" },
+  { value: "char", label: "按字符" },
+  { value: "none", label: "不标出" },
+] as const;
+
+export const TAB_SIZES = [
+  { value: "2", label: "2" },
+  { value: "4", label: "4" },
+  { value: "8", label: "8" },
+] as const;

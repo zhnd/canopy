@@ -1,9 +1,8 @@
 "use client";
 
 import { FileStack, GitCompareArrows } from "lucide-react";
-
+import { TimeLabel } from "@/components/time-label";
 import { Button } from "@/components/ui/button";
-import { absTime, relTime } from "@/lib/time";
 
 import { Avatar } from "../avatar";
 import { ChangedFiles } from "../changed-files";
@@ -32,7 +31,7 @@ export function CommitDetails(props: Props) {
         <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
           <Avatar name={c.author} size={20} />
           <span className="text-foreground/85">{c.author}</span>
-          <span title={absTime(c.time)}>{relTime(c.time)}</span>
+          <TimeLabel sec={c.time} />
           <span className="ml-auto font-mono">{c.sha.slice(0, 7)}</span>
         </div>
         {c.refs.length > 0 && (

@@ -107,8 +107,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn missing_favicon_returns_404() {
-        let res = serve(Uri::from_static("/favicon.ico"), HeaderMap::new()).await;
+    async fn missing_file_returns_404() {
+        // a name the UI will never ship: debug builds serve web/out from disk, whatever it holds
+        let res = serve(
+            Uri::from_static("/no-such-asset-7f3a.ico"),
+            HeaderMap::new(),
+        )
+        .await;
         assert_eq!(res.status(), StatusCode::NOT_FOUND);
     }
 }

@@ -6,6 +6,7 @@ import { queries } from "@/api";
 import { locationString, useLocationStore, useOpenLocation } from "@/lib/state/location";
 import { useDefinitionStore } from "@/modules/files/definition";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
+import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { useWorktreeEvents } from "../../events";
 import { useMissing } from "../../missing-store";
@@ -13,6 +14,7 @@ import { useGoTo } from "../../navigation";
 import { useProjectList } from "../../projects-store";
 import { savedPage, useSession } from "../../session-store";
 import { useGlobalShortcuts } from "../../shortcuts";
+import { useThemeColor } from "../../use-theme-color";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
@@ -22,6 +24,7 @@ export function useService() {
 
   useWorktreeEvents(worktreeGone ? null : worktree);
   useGlobalShortcuts();
+  useThemeColor();
   useRememberPage();
   useCleanAddress();
   useDefaultWorktree();
@@ -32,6 +35,10 @@ export function useService() {
   const quickOpen = useQuickOpenStore((s) => s.open);
   const [quickOpenLoaded, setQuickOpenLoaded] = useState(false);
   if (quickOpen && !quickOpenLoaded) setQuickOpenLoaded(true);
+  // the same for settings, which open with or without a worktree
+  const settings = useSettingsStore((s) => s.open);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  if (settings && !settingsLoaded) setSettingsLoaded(true);
   const definition = useDefinitionStore((s) => s.name !== null);
 
   // the saved projects, checked with the server: names, paths, and which are missing
@@ -48,6 +55,7 @@ export function useService() {
     projects: projects.data,
     onProject,
     quickOpenLoaded,
+    settingsLoaded,
     definition,
     ready,
     waiting,
