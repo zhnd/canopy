@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Canopy</title>
+  <!-- Canopy app icon: the wordmark's three leaves on a rounded tile, with the
+       transparent margin desktop icons use. Rendered to PNG by `pnpm icons`. -->
+  <rect x="50" y="50" width="412" height="412" rx="92" fill="#141415"/>
+  <g fill="#ffffff" transform="translate(256 256) scale(15.5) translate(-10 -9)">
+    <circle cx="7" cy="11" r="5" opacity="0.35"/>
+    <circle cx="13" cy="11" r="5" opacity="0.55"/>
+    <circle cx="10" cy="7" r="5"/>
+  </g>
+</svg>

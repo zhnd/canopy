@@ -35,6 +35,10 @@ Canopy writes nothing to disk. The project list, preferences and each worktree's
 | `--bind` | `CANOPY_BIND` | `127.0.0.1:7878` | Address to listen on |
 | `--token` | `CANOPY_TOKEN` | none | Token required on `/api`. Generated automatically when listening on a non-loopback address |
 
+### Install as an app
+
+Canopy can be installed as a desktop app: in Chrome or Edge, open it at its usual address and choose "Install" from the icon at the right of the address bar or from the browser menu; in Safari on macOS, choose File → Add to Dock. It then opens in its own window with its own icon in the Dock or taskbar. In Chrome and Edge the top bar takes the place of the window's title bar (the arrow button there switches back to a normal one). The app needs the server running, like a browser tab does, and it shares the tab's projects and preferences because it is the same address; if you change `--bind`, install it again from the new address. Browsers install apps only from `https://` or a local address (`127.0.0.1`, `localhost`), so a Canopy reached over the network by plain HTTP opens only as a tab. The development UI (`pnpm dev`, port 3300) installs as a separate app named "Canopy (dev)".
+
 ## Shortcuts (aligned with VS Code)
 
 | Shortcut / action | Does |

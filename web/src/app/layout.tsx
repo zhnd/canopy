@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
@@ -43,10 +43,24 @@ export const metadata: Metadata = {
   description: "Read what your agents changed, across every worktree",
 };
 
+// The installed window's title bar takes the canvas color (--canvas in globals.css).
+// The theme always follows the system (next-themes, defaultTheme "system").
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#efeff1" },
+    { media: "(prefers-color-scheme: dark)", color: "#141415" },
+  ],
+  colorScheme: "light dark",
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN" suppressHydrationWarning className={cn(quattro.variable, mono.variable, duo.variable)}>
       <body>
+        {/* Installed app with the window controls overlay: the title bar area drags the
+            window in every state, also before the workbench renders (see globals.css).
+            First in the document, so the title bar's controls and overlays cut holes in it. */}
+        <div className="window-drag-strip" aria-hidden />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider delayDuration={400}>{children}</TooltipProvider>
           <Toaster position="bottom-right" />

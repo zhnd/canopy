@@ -347,3 +347,52 @@
 .md-preview .katex-display {
   @apply my-4 overflow-x-auto overflow-y-hidden;
 }
+
+/*
+ * Installed as an app with the window controls overlay (manifest
+ * display_override): the page reaches the window's top edge, beside the
+ * system's own window buttons; env(titlebar-area-*) is the free part.
+ *
+ * Chromium works out where the window can be dragged from app-region alone,
+ * in document order (each `drag` box adds to the region, each `no-drag` box
+ * cuts it out), whatever is painted on top. So:
+ * - .window-drag-strip (first in <body>) drags in every state, also while the
+ *   workbench is loading or waiting for the server;
+ * - in the title bar, controls and elements with a tooltip cut themselves out
+ *   (a drag region gets no clicks or hovers);
+ * - dialog overlays and popups (portals at the end of <body>) cut themselves
+ *   out, or a click on them over the title bar would move the window. A modal
+ *   dialog's overlay covers the window, so it cannot be moved while one is open.
+ */
+.window-drag-strip {
+  display: none;
+}
+@media (display-mode: window-controls-overlay) {
+  .window-drag-strip {
+    display: block;
+    position: fixed;
+    /* beneath the page: it only marks the drag region, clicks go to what is painted */
+    z-index: -1;
+    top: env(titlebar-area-y, 0px);
+    left: env(titlebar-area-x, 0px);
+    width: env(titlebar-area-width, 100%);
+    height: env(titlebar-area-height, 0px);
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .title-bar {
+    /* as tall as the system's title bar area, so its content lines up with the window buttons */
+    height: max(env(titlebar-area-height, 0px), 2.25rem);
+    padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
+    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem);
+    -webkit-app-region: drag;
+    app-region: drag;
+  }
+  .title-bar :is(button, a, input, [role="tab"], [title]),
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"],
+  [data-radix-popper-content-wrapper] {
+    -webkit-app-region: no-drag;
+    app-region: no-drag;
+  }
+}
