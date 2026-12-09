@@ -5,14 +5,15 @@ import { Lock, X } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
 
-import { worktreeLabel } from "../../libs";
 import type { WorktreeTabsProps } from "./types";
 import { useService } from "./use-service";
 
 /**
  * The project's open worktrees, one tab each. Showing a worktree opens its
  * tab; closing one forgets only the tab, not the worktree's page state.
- * Middle-click closes; the last tab cannot be closed.
+ * A tab whose worktree turned out to be gone is struck through until
+ * closed. Middle-click closes; the last tab cannot be closed (a gone one is
+ * closed from its notice).
  */
 export function WorktreeTabs(props: WorktreeTabsProps) {
   const { tabs, worktree, changeCount, select, closeTab, closeOthers } = useService(props);
@@ -25,7 +26,7 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
       className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
     >
       {tabs.map((w) => {
-        const label = worktreeLabel(w);
+        const label = w.label;
         const isActive = w.path === worktree;
         return (
           <ContextMenu key={w.path}>
@@ -34,7 +35,7 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                 role="tab"
                 aria-selected={isActive}
                 tabIndex={isActive ? 0 : -1}
-                title={w.path}
+                title={w.gone ? `${w.path}（已删除）` : w.path}
                 onClick={() => select(w.path)}
                 onKeyDown={(e) => e.key === "Enter" && select(w.path)}
                 onAuxClick={(e) => e.button === 1 && closable && closeTab(w.path)}
@@ -45,8 +46,8 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                     "bg-island text-foreground shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)] hover:bg-island dark:hover:bg-island",
                 )}
               >
-                <span className="truncate">{label}</span>
-                {w.is_main && <span className="shrink-0 font-sans text-[11px] text-muted-foreground">主</span>}
+                <span className={cn("truncate", w.gone && "line-through decoration-muted-foreground/60")}>{label}</span>
+                {w.main && <span className="shrink-0 font-sans text-[11px] text-muted-foreground">主</span>}
                 {w.locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="已锁定" />}
                 {isActive && changeCount > 0 && (
                   <span

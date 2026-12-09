@@ -2,7 +2,7 @@
 
 A read-only web viewer for git worktrees and the changes coding agents make in them. Agents edit the code; Canopy is for looking at it:
 
-- Add several git repositories and keep several of a repository's worktrees open as tabs in the title bar. The + button opens another worktree; closing a tab (its ×, a middle-click or the context menu) only hides it, and each worktree keeps its own page state. A worktree removed with `git worktree remove` loses its tab.
+- Add several git repositories and keep several of a repository's worktrees open as tabs in the title bar. The + button opens another worktree; closing a tab (its ×, a middle-click or the context menu) only hides it, and each worktree keeps its own page state. If the worktree you are looking at was removed (`git worktree remove`) or its project deleted, the next request about it (opening something, a reload) finds it and the view shows a notice with a button to close the tab or remove the project; nothing polls for it.
 - File tree (gitignore-aware, filter by name, git status marks) and a syntax-highlighted code viewer.
 - Quick open, project-wide content search, find in file, and Cmd+click to jump to a definition or an imported file.
 - Changes view: the files changed against HEAD (untracked files included) on the left, their diffs reviewed one at a time in the middle (⌥↓ / ⌥↑ to step), without taking over the editor tabs. Split or unified diffs.

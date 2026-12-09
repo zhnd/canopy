@@ -10,14 +10,14 @@ import type { WorktreeSwitcherProps } from "./types";
 const NONE: string[] = [];
 
 export function useService({ project, worktree, onWorktree }: WorktreeSwitcherProps) {
-  const [open, setOpen] = useState(false);
-  // agents add / remove worktrees out of band
+  const [open, setOpenState] = useState(false);
   const entry = useProjectEntry(project);
-  const worktrees = useQuery({
-    ...queries.worktrees(entry?.path ?? ""),
-    enabled: !!entry && !entry.error,
-    refetchInterval: 10_000,
-  });
+  const worktrees = useQuery({ ...queries.worktrees(entry?.path ?? ""), enabled: !!entry && !entry.error });
+  // agents add and remove worktrees out of band: read the list again when the picker opens (no polling)
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (next) worktrees.refetch();
+  };
   const list = worktrees.data?.filter((w) => !w.bare) ?? [];
   const mainPath = list.find((w) => w.is_main)?.path ?? null;
 

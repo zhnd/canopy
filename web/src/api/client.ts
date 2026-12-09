@@ -22,6 +22,8 @@ export class ApiError extends Error {
     message: string,
     /** No JSON error body: the answer came from something in front of the server (the dev proxy), not from Canopy. */
     public unreachable = false,
+    /** What the server says is wrong, when the page acts on it: `project_missing`, `worktree_missing`. */
+    public code: string | null = null,
   ) {
     super(message);
   }
@@ -47,12 +49,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   if (!res.ok) {
-    // the server always answers errors as {"error": "..."}
-    const error = await res
-      .json()
-      .then((body) => body?.error as string | undefined)
-      .catch(() => undefined);
-    throw new ApiError(res.status, error ?? res.statusText, error === undefined);
+    // the server always answers errors as {"error": "...", "code": ...}
+    const body: { error?: string; code?: string | null } | undefined = await res.json().catch(() => undefined);
+    const error = body?.error;
+    throw new ApiError(res.status, error ?? res.statusText, error === undefined, body?.code ?? null);
   }
   return res.status === 204 ? (undefined as T) : res.json();
 }

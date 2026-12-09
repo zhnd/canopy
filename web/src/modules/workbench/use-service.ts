@@ -1,5 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+
+import { ApiError } from "@/api";
 import { useLocationStore } from "@/lib/state/location";
 import { usePreferences } from "@/lib/state/preferences";
 import { useHydrated } from "@/lib/state/storage";
@@ -7,24 +9,31 @@ import { useEditorStore } from "@/modules/files/editor-store";
 import { useGitViewStore } from "@/modules/git/git-view-store";
 import { useSearchStore } from "@/modules/search/search-store";
 
+import { noticeFound, noticeMissing } from "./missing-store";
 import { useProjects } from "./projects-store";
 import { useSession } from "./session-store";
 import { useWorktreeTabs } from "./worktree-tabs-store";
 
 export function useService() {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            // Freshness comes from the SSE stream (events.ts), not polling.
-            staleTime: Infinity,
-            refetchOnWindowFocus: false,
-            retry: 1,
-          },
-        },
+  const [client] = useState(() => {
+    const client: QueryClient = new QueryClient({
+      // a request that finds its project or worktree gone puts a notice in place of the view
+      queryCache: new QueryCache({
+        onError: (error, query) => noticeMissing(error, query, client),
+        onSuccess: (_, query) => noticeFound(query),
       }),
-  );
+      defaultOptions: {
+        queries: {
+          // Freshness comes from the SSE stream (events.ts), not polling.
+          staleTime: Infinity,
+          refetchOnWindowFocus: false,
+          // once, but not when the server says the project or worktree is gone
+          retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.code),
+        },
+      },
+    });
+    return client;
+  });
   // The saved stores load from IndexedDB asynchronously: render once they
   // all have, so nothing flashes its defaults first (zustand docs, "useHydration").
   const preferences = useHydrated(usePreferences);

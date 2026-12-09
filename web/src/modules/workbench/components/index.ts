@@ -18,5 +18,6 @@ export { Tip } from "./tip";
 export { TitleBar } from "./title-bar";
 export { Wordmark } from "./wordmark";
 export { WorktreeArt } from "./worktree-art";
+export { WorktreeMissing } from "./worktree-missing";
 export { WorktreeSwitcher } from "./worktree-switcher";
 export { WorktreeTabs } from "./worktree-tabs";

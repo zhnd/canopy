@@ -47,9 +47,9 @@ impl Canopy {
     pub fn project(&self, path: &Path) -> Result<Project> {
         let path = path
             .canonicalize()
-            .map_err(|_| Error::NotFound(format!("no such directory: {}", path.display())))?;
+            .map_err(|_| Error::ProjectMissing(format!("no such directory: {}", path.display())))?;
         let main = worktree::main_root(&path).map_err(|e| {
-            Error::NotFound(format!("not a git repository: {} ({e})", path.display()))
+            Error::ProjectMissing(format!("not a git repository: {} ({e})", path.display()))
         })?;
         Ok(Project::at(main))
     }
@@ -64,7 +64,7 @@ impl Canopy {
     /// it (404) when it is not an existing git worktree. Checked once per
     /// worktree; a removed worktree fails at `canonicalize`.
     pub fn authorize(&self, worktree: &str) -> Result<PathBuf> {
-        let missing = || Error::NotFound(format!("not a git worktree: {worktree}"));
+        let missing = || Error::WorktreeMissing(format!("not a git worktree: {worktree}"));
         let Ok(path) = Path::new(worktree).canonicalize() else {
             self.forget(Path::new(worktree));
             return Err(missing());

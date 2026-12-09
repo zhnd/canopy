@@ -11,6 +11,7 @@ import { ProjectMissing } from "../project-missing";
 import { ServerWaiting } from "../server-waiting";
 import { StatusBar } from "../status-bar";
 import { TitleBar } from "../title-bar";
+import { WorktreeMissing } from "../worktree-missing";
 import type { ShellProps } from "./types";
 import { useService } from "./use-service";
 
@@ -35,7 +36,18 @@ const DefinitionPicker = dynamic(
  * paths and missing projects are known.
  */
 export function Shell({ children }: ShellProps) {
-  const { worktree, projects, onProject, quickOpenLoaded, definition, ready, waiting, error, missing } = useService();
+  const {
+    worktree,
+    projects,
+    onProject,
+    quickOpenLoaded,
+    definition,
+    ready,
+    waiting,
+    error,
+    missing,
+    missingWorktree,
+  } = useService();
   if (!ready) return waiting ? <ServerWaiting error={error} /> : null;
 
   return (
@@ -46,6 +58,12 @@ export function Shell({ children }: ShellProps) {
           <div className="flex min-h-0 flex-1 pl-2.5">
             <section className={cn(ISLAND, "flex flex-1")}>
               <ProjectMissing project={missing} />
+            </section>
+          </div>
+        ) : missingWorktree ? (
+          <div className="flex min-h-0 flex-1 pl-2.5">
+            <section className={cn(ISLAND, "flex flex-1")}>
+              <WorktreeMissing worktree={missingWorktree} />
             </section>
           </div>
         ) : worktree ? (
@@ -63,7 +81,7 @@ export function Shell({ children }: ShellProps) {
       </div>
       <GitDetailDialog />
       <StatusBar />
-      {worktree && !missing && quickOpenLoaded && <QuickOpen />}
+      {worktree && !missing && !missingWorktree && quickOpenLoaded && <QuickOpen />}
       {definition && <DefinitionPicker />}
     </div>
   );

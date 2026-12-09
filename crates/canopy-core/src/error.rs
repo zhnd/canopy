@@ -4,6 +4,12 @@ use std::io;
 pub enum Error {
     #[error("not found: {0}")]
     NotFound(String),
+    /// The project's folder is gone or no longer a git repository.
+    #[error("project not found: {0}")]
+    ProjectMissing(String),
+    /// The worktree's folder is gone or no longer a git worktree.
+    #[error("worktree not found: {0}")]
+    WorktreeMissing(String),
     #[error("forbidden: {0}")]
     Forbidden(String),
     #[error("bad request: {0}")]

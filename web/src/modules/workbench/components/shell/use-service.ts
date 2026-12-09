@@ -8,6 +8,7 @@ import { useDefinitionStore } from "@/modules/files/definition";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 
 import { useWorktreeEvents } from "../../events";
+import { useMissing } from "../../missing-store";
 import { useGoTo } from "../../navigation";
 import { useProjectList } from "../../projects-store";
 import { savedPage, useSession } from "../../session-store";
@@ -17,8 +18,9 @@ import { useWorktree } from "../../worktree";
 export function useService() {
   const { project, worktree } = useWorktree();
   const projects = useProjectList();
+  const worktreeGone = useMissing((s) => !!worktree && s.worktrees.includes(worktree));
 
-  useWorktreeEvents(worktree);
+  useWorktreeEvents(worktreeGone ? null : worktree);
   useGlobalShortcuts();
   useRememberPage();
   useCleanAddress();
@@ -39,6 +41,7 @@ export function useService() {
   const error = projects.isError ? projects.error.message : null;
   // the project this tab shows, when the server could not find it
   const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
+  const missingWorktree = !missing && worktreeGone ? worktree : null;
 
   return {
     worktree,
@@ -50,6 +53,7 @@ export function useService() {
     waiting,
     error,
     missing,
+    missingWorktree,
   };
 }
 
@@ -81,7 +85,8 @@ function useCleanAddress() {
 
 /**
  * Without a project in this tab: the last page (a new tab), else the first
- * project; then that project's main worktree.
+ * project; then, without a worktree, that project's main worktree. A
+ * worktree that is gone stays: the view says so.
  */
 function useDefaultWorktree() {
   const open = useOpenLocation();
@@ -103,7 +108,7 @@ function useDefaultWorktree() {
 
   useEffect(() => {
     const list = worktrees.data;
-    if (!project || !list || (worktree && list.some((w) => w.path === worktree))) return;
+    if (!project || !list || worktree) return;
     const main = list.find((w) => w.is_main && !w.bare) ?? list.find((w) => !w.bare);
     if (main) replaceAll({ project, worktree: main.path });
   }, [worktrees.data, project, worktree, replaceAll]);
