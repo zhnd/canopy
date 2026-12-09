@@ -1,0 +1,68 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+
+import { api, keys } from "@/api";
+import { LINE_HEIGHT } from "@/lib/highlight";
+import { useOpenCommit } from "@/modules/git/navigation";
+
+import { heat } from "./libs";
+import type { Props } from "./types";
+
+export function useService({ wt, path, scroller }: Props) {
+  const onOpen = useOpenCommit();
+  const q = useQuery({
+    queryKey: keys.blame(wt, path),
+    queryFn: ({ signal }) => api.blame(wt, path, signal),
+    staleTime: 60_000,
+  });
+  // y of line 1's top inside the scroll content, the scroll offset, viewport height
+  const [geo, setGeo] = useState<{ line1: number; top: number; height: number } | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: q.data re-measures once the blame has arrived
+  useEffect(() => {
+    if (!scroller) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const box = scroller.getBoundingClientRect();
+      for (const host of scroller.querySelectorAll("*")) {
+        const el = host.shadowRoot?.querySelector<HTMLElement>("[data-line]");
+        if (!el) continue;
+        const n = Number(el.getAttribute("data-line"));
+        const y = el.getBoundingClientRect().top - box.top + scroller.scrollTop;
+        setGeo({ line1: y - (n - 1) * LINE_HEIGHT, top: scroller.scrollTop, height: scroller.clientHeight });
+        return;
+      }
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    const settle = setTimeout(schedule, 300); // first paint of highlighted rows
+    scroller.addEventListener("scroll", schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(scroller);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(settle);
+      scroller.removeEventListener("scroll", schedule);
+      ro.disconnect();
+    };
+  }, [scroller, q.data]);
+
+  const blocks = useMemo(() => {
+    if (!q.data) return [];
+    const times = Object.values(q.data.commits)
+      .filter((c) => !c.uncommitted)
+      .map((c) => c.time);
+    const lo = Math.min(...times);
+    const hi = Math.max(...times);
+    return q.data.ranges.map(([start, count, sha]) => {
+      const c = q.data.commits[sha];
+      const t = c.uncommitted || hi === lo ? 0 : 1 - (c.time - lo) / (hi - lo);
+      return { start, count, sha, c, color: c.uncommitted ? "var(--signal)" : heat(t) };
+    });
+  }, [q.data]);
+
+  return { onOpen, q, geo, blocks };
+}

@@ -3,7 +3,8 @@
 ## Overview
 
 ```
-Browser (static Next.js page + shadcn/ui + Tailwind v4)
+Browser (static Next.js export, App Router + shadcn/ui + Tailwind v4)
+  ├─ routes          one per view: / files, /changes, /search, /git; the workbench is their layout
   ├─ @pierre/trees    file tree: virtual scrolling, search, git status marks
   ├─ @pierre/diffs    code view and diffs, virtualized (only visible lines render)
   │    └─ @pierre/highlights (Wasm) highlights in a pool of web workers
@@ -15,9 +16,11 @@ Browser (static Next.js page + shadcn/ui + Tailwind v4)
   └─ EventSource      /api/events → invalidates exactly the affected queries
         │ JSON / SSE
 Rust server (axum)              crates/canopy
-  ├─ security   Host check (against DNS rebinding) / optional token
-  ├─ api        every disk and git operation runs in spawn_blocking
-  └─ assets     rust-embed of web/out; _next/static cached forever, with ETags
+  ├─ server/    the app: Host check (against DNS rebinding) / optional token, compression
+  ├─ api/       one file per area (projects, files, search, git, events, system);
+  │             every disk and git operation runs in spawn_blocking
+  └─ server/assets  rust-embed of web/out: each route's .html and its .txt route data;
+                _next/static cached forever, with ETags
         │
 Domain layer                    crates/canopy-core (HTTP-agnostic, all synchronous)
   ├─ projects   in-memory allow-list of projects (registered by the page, never written to disk)
@@ -27,7 +30,7 @@ Domain layer                    crates/canopy-core (HTTP-agnostic, all synchrono
   ├─ fs         read one file: 4 MB limit, binary detected by NUL bytes
   ├─ search     content search: parallel walk (ignore) + grep-searcher (ripgrep's engine), cancellable
   ├─ git        status through the git CLI; files at HEAD read with gix
-  ├─ history    log, commits, blame, compare, refs (git CLI)
+  ├─ history/   log, commit, compare, file history, repository views, blame (git CLI)
   └─ watch      one notify watcher per worktree, alive only while someone subscribes, with caches
                  (events filtered against every .gitignore in the callback, then debounced)
 ```
@@ -37,13 +40,13 @@ Domain layer                    crates/canopy-core (HTTP-agnostic, all synchrono
 Inspired by WebStorm's New UI (islands), modern VS Code (tabs, breadcrumbs, one file switching between source and changes) and iA Writer (type and reading rhythm).
 
 - **Layout**:
-  - The window background is a grey canvas (`--canvas`); the navigation panel and the main area are rounded "islands" (`--island`) floating on it, with a gap between them that doubles as the resize handle.
+  - The window background is a grey canvas (`--canvas`); the navigation panel and the main area are rounded "islands" (`--island`) floating on it; the resize handle between them is shadcn's `ResizableHandle` with its line made transparent, so only the gap shows.
   - The top bar, the activity bar on the left and the status bar sit directly on the canvas, without borders.
   - In the Files view the main area is the editor: tabs (kept per worktree in IndexedDB), then the path breadcrumb, then the code. The Changes and Git views own the main area themselves (see below).
 - **Type**: iA Writer Quattro for the UI, iA Writer Mono for code, iA Writer Duo for headings. All three are SIL OFL 1.1, bundled as is in `web/app/fonts` (license included) and loaded with `next/font/local`, so no network is needed. Code lines are 22px high with generous side padding.
 - **Welcome page**: typography instead of cards. The project name as the title, a sentence on the worktree's state, then changes, recent files and shortcuts, left-aligned like a document.
 - **Color**: neutral greys with Pierre's `#009fff` as the accent, Pierre's semantic colors for git status. Light mode: islands `#fff`, canvas `#efeff1`; dark mode: islands `#0a0a0a` (matching pierre-dark's code area), canvas `#141415`. State is shown with small marks only: letters, dots, the 2px line on top of a tab.
-- **Components**: shadcn/ui (Radix flavor) in `web/components/ui`; shell pieces in `web/components/shell`.
+- **Components**: shadcn/ui (Radix flavor) in `web/src/components/ui`, used as installed; the app's own in `web/src/modules` (see Front-end structure).
 - **Adding a shadcn component**: `cd web && pnpm dlx shadcn@latest add <name>`. Behind an HTTP proxy the CLI may fail; run it without the proxy variables (`env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY ...`). Afterwards:
   1. change `from "cn"` in the new component to `from "@/lib/utils"`;
   2. run `pnpm remove cn` (the CLI adds this unrelated npm package every time).
@@ -95,7 +98,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - Quick open runs in the browser over the path list `/api/paths` already returned, scored by fuzzy matching (hits in the file name, consecutive characters and word starts score higher).
 - The code view is `@pierre/diffs`' `CodeView`: its own Cmd+F panel, `scrollTo` a line, `setSelectedLines` for highlighting. Cmd+click relies on `onTokenClick`, which needs `useTokenTransformer` (otherwise tokens carry no `data-char` and clicks cannot be resolved).
 - Navigation needs no language server: import specifiers are resolved against the path list (relative paths exactly, aliases such as `@/` by the closest matching path); "go to definition" searches the project with regexes for common declaration forms, jumps straight to a single hit and otherwise shows a picker.
-- The jump history lives in the URL (`path`, `line`): opening a file or jumping to a line calls `pushState`, so browser back and forward just work.
+- The jump history lives in the URL (`path`, `line`): opening a file or jumping to a line is a `router.push`, so browser back and forward just work.
 
 **Git history (modeled on GitLens, read-only).**
 - The server side is `history.rs`, built on the git CLI. Fields are separated by `\x1f` and records by `\x1e`, so any character in a commit message is safe. Hashes are checked first, refusing arguments that start with `-`.
@@ -106,7 +109,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
   - `/api/git/blob`: file content by object id, read with gix, used to expand diff context.
   - `/api/git/file-history`: a file's history, following renames (`--follow`).
   - `/api/git/blame`: blame in `--porcelain` format, merged into runs of lines.
-- Lane layout and drawing are ported from VS Code's Source Control Graph (`scmHistory.ts`, MIT; attribution in the header of `web/lib/graph.ts`). Changes: the output is plain data rendered by React; parents are looked up in a Map instead of a linear scan; rows are 26px high, with the arc endpoints adjusted to match. The list is virtualized with `@tanstack/react-virtual` and loads the next page as you scroll.
+- Lane layout and drawing are ported from VS Code's Source Control Graph (`scmHistory.ts`, MIT; attribution in the header of `web/modules/git/graph.ts`). Changes: the output is plain data rendered by React; parents are looked up in a Map instead of a linear scan; rows are 26px high, with the arc endpoints adjusted to match. The list is virtualized with `@tanstack/react-virtual` and loads the next page as you scroll.
   - Incremental layout (`layoutPages`): each row depends only on the lanes left by the row above, so every laid-out page is cached (WeakMap keyed by the commits array TanStack Query returned) together with its final lane state. Loading the next page lays out only that page, continuing from the previous one; rows already laid out keep their objects, so memoized rows stay memoized. Everything is laid out again only when the colors of the current branch or its upstream change. A merge parent's color is looked up within its page. On a large monorepo, 6,000 commits lay out exactly as with a full pass, and loading a page went from up to 37ms to 1–5ms.
   - Lane folding (after GitLens' lane folding and JetBrains' long edges): the rows on screen share one set of lane positions (`lanePositions`), so lanes stay aligned. Lanes with a node, or ending at / branching from one, in those rows keep the full width (11px); lanes that only pass by (straight, or shifting left because a lane before them ended) fold to 3px, consecutive folded lanes bundle into at most 9px, drawn thinner and lighter, and shift curves tighten to the room available. Equal positions return the same array, so rows do not re-render for nothing. On a large monorepo, the graph of a 40-row screen went from 300–850px to mostly 60–250px (current branch) and from 870–1700px to 185–550px (all branches). Without folding, the drawing matches the VS Code port exactly.
   - The commit cell never overflows into the author column: ref badges shrink and then clip first, and the message keeps at least 6rem.
@@ -117,7 +120,7 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - A file at a revision: `/api/git/show` resolves the revision with gix's `rev_parse_single` (needs gix's `revision` feature) and finds the file in that commit, returning `null` when it did not exist. `RevisionView` reuses `CodeViewer` (with a data source and an info bar) and can step to neighbouring revisions in the file's history.
 - Main areas: the Files view is the editor (tabs); the Changes view is `ChangeReview` (one diff at a time, URL parameter `chg`, no editor tabs); the Git view is `GraphView` (graph plus details) or `CompareView`, switched at the top of the main area. The Git side bar (`GitPane`) has only the Repository and File History tabs. "Open file" from these views goes back to the Files view.
 - The graph's search text, scope and the Git view's tabs live in the `git-view` store, so clicking a branch or a contributor in the side bar sets the graph's filter.
-- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `cpath`), a compared file (`cmp` + `cpath`) and a revision (`rev` + `cpath`) all show in one dialog in the App. They are still in the URL, so browser back closes the dialog, and the list underneath keeps its place.
+- Git detail dialog: a commit (`commit`), a file of a commit (`commit` + `cpath`), a compared file (`cmp` + `cpath`) and a revision (`rev` + `cpath`) all show in one dialog in the workbench. They are still in the URL, so browser back closes the dialog, and the list underneath keeps its place.
 - `/api/git/repo` returns ahead / behind against the upstream (`rev-list --left-right --count @{upstream}...HEAD`), shown in the top bar and the Git side bar.
 - `ChangedFiles`: changed files as a list or a folder tree (chains of single-child folders compacted); the choice is a preference. Used by the compare view and the commit details.
 - Repository tab (`RepoPane`):
@@ -132,6 +135,32 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 
 **Diffs are computed in the browser.** The server returns both sides (HEAD and the working tree); `@pierre/diffs` computes the diff and highlights it in workers.
 
+**Front-end structure.** Everything is under `web/src`. `app` holds only routes; the code lives outside it (the Next.js docs' "store project files outside of `app`"), split into modules by feature. The conventions follow [lumo](https://github.com/zhnd/lumo), a similar Rust daemon with a Next.js static UI.
+
+```
+web/src/app/(workbench)/    layout.tsx → the workbench; page.tsx (/), changes/, search/, git/ → each module
+web/src/modules/workbench/  shell: title bar, activity bar, status bar, side bar, project / worktree switching,
+                            adding a repository, the empty page, global shortcuts, live updates, the last page
+web/src/modules/files/      file tree, editor tabs, code and diff viewers, welcome page, quick open, go to definition
+web/src/modules/changes/    the changes list and the change review
+web/src/modules/search/     content search
+web/src/modules/git/        repository and file history, commit graph, compare, the Git detail dialog
+web/src/components/         shadcn/ui primitives (components/ui) and a few generic pieces (virtual list, list menu, pane)
+web/src/api/                the Rust API client, one file per area; query keys; shared queryOptions
+web/src/generated/          the API types, generated from the Rust types (ts-rs)
+web/src/lib/                the URL helper, preferences and IndexedDB storage, small shared helpers
+```
+
+A module's `index.tsx` is its entry component (what a route renders), with its hooks in `use-service.ts`. Its components are folders under `components/`: `index.tsx` only renders, `use-service.ts` holds the hooks, state and handlers, `types.ts`, `libs.ts` (pure functions) and `constants.ts` hold the rest. A module owns its components, its stores and its part of the URL, and exports hooks for what others may ask of it (`useOpenFile`, `useOpenCommit`, `useShowFileHistory`, ...).
+
+**Views are routes, so switching never blanks the page.** The four views are App Router routes in `web/app/(workbench)`, whose layout is the workbench: title bar, activity bar, the Git detail dialog, the status bar and the overlays stay mounted while the views change. Each view page renders its side bar and main area (`Panels`). React runs a navigation as a transition: the old view stays on screen until the new one's code and data are ready.
+- **Components read the URL and their data themselves.** The route is the view; everything else is the query (`p`, `wt`, `path`, `line`, `commit`, ...). A component reads the parameters it needs with `useSearchParams` (through its module's hook, such as `useFileParams`) and fetches what it shows with `useQuery`; shared query definitions are `queryOptions` in `lib/queries.ts`, and the cache serves one request to every reader. Nothing is computed at the top and passed down.
+- **Navigation is plain Next.js.** The activity bar is `<Link>`s (prefetched). Actions call `router.push` (opening a file, a tab, a commit: back returns to it) or `router.replace` (switching view, UI state) with a URL from `useUrl` (`lib/url.ts`): the current query with some parameters changed, the docs' `createQueryString` pattern, so the project and worktree carry over. Each action computes its final URL and navigates once. Selecting lines, which changes with every click, uses `history.replaceState`, which Next.js feeds to `useSearchParams` without a navigation.
+- **UI that several parts drive is state, not refs.** The side bar's visibility is a store (`useSideBar`) that the activity bar, ⌘B and "file history" change and `Panels` follows. The search box focuses itself (`autoFocus`) and answers a focus request for ⌘⇧F. Each code viewer handles ⌘F for itself (inside an open dialog only the dialog's viewer answers).
+- The workbench runs only in the browser (data from the Rust API, state in IndexedDB): the layout loads it with `next/dynamic` and `ssr: false`, so the static export holds only the routes' shells.
+- A lazy component needs a Suspense boundary of its own. `next/dynamic` adds one only with `ssr: false` or a `loading` component; without it, a loading view suspended up to the workbench's boundary and blanked the whole page on the first switch to Git.
+- The static export writes, per route, an `.html` page and `.txt` route data (the whole route, plus one file per segment for prefetching). The Rust server serves them like any embedded file (`/git` → `git.html`, `text/plain` for `.txt`, which Next.js accepts in an export); only `_next/static` is cached forever, since these names carry no hash. If a route data file were missing, Next.js would fall back to a full page load, which is how to notice.
+
 ## Client state and rendering
 
 State is split by where it comes from:
@@ -139,39 +168,42 @@ State is split by where it comes from:
 | State | Lives in | Examples |
 |---|---|---|
 | Server data | TanStack Query (invalidated precisely by SSE) | files, changes, history, search results |
-| Navigation that can be shared and walked back | the URL (`lib/selection.ts`) | project, worktree, view, file and line, the commit in the dialog |
-| Page state to remember | zustand + `persist`, in IndexedDB (`lib/state/`) | preferences, project list, per-worktree tabs, Git view settings, searches |
-| Short-lived UI state | zustand, in memory only (`lib/state/line-blame.ts`) | the code line under the pointer |
+| Navigation that can be shared and walked back | the URL: the route is the view, the query the rest; each module reads its parameters | the view; project, worktree, file and line, the commit in the dialog |
+| Page state to remember | zustand + `persist`, in IndexedDB (each module's stores) | preferences, project list, per-worktree tabs, Git view settings, searches |
+| Short-lived UI state | zustand, in memory only | the code line under the pointer, the side bar, the definition picker |
 
-`lib/state/` has one zustand store per concern, each holding its data and the actions that change it. Saved stores use zustand's `persist` + `createJSONStorage` with an idb-keyval `StateStorage` (the custom storage pattern from the zustand docs). IndexedDB holds one database, `canopy`, with one table, `state`; **each store is one record** in it, keyed by the store's `name`, holding its JSON:
+There is one zustand store per concern, in the module it belongs to, each holding its data and the actions that change it. Saved stores use zustand's `persist` + `createJSONStorage` with an idb-keyval `StateStorage` (the custom storage pattern from the zustand docs). IndexedDB holds one database, `canopy`, with one table, `state`; **each store is one record** in it, keyed by the store's `name`, holding its JSON:
 
 | File | Store (record) | Concern | Saved |
 |---|---|---|---|
-| `preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
-| `projects.ts` | `useProjects` (`projects`) | project paths. `loadProjects` is the query function of `keys.projects`: on first use it registers the saved projects with the server in order, then saves the server's list | yes |
-| `session.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page | yes |
-| `editor.ts` | `useEditorStore` (`editor`) | each worktree's tabs (VS Code preview rules) and recent files | yes |
-| `git-view.ts` | `useGitViewStore` (`git-view`) | each worktree's Git side bar tab, main area (graph / compare), graph search and scope | yes |
-| `search.ts` | `useSearchStore` (`search`) | each worktree's content search: query and options | yes |
-| `line-blame.ts` | `useLineBlame` | the code line under the pointer (status bar blame) | no |
-| `connection.ts` | `useConnection` | whether the live change stream is connected (top bar warning) | no |
+| `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
+| `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | project paths. `loadProjects` is the query function of `projectsQuery`: on first use it registers the saved projects with the server in order, then saves the server's list | yes |
+| `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and query) | yes |
+| `modules/files/editor-store.ts` | `useEditorStore` (`editor`) | each worktree's tabs (VS Code preview rules) and recent files | yes |
+| `modules/git/git-view-store.ts` | `useGitViewStore` (`git-view`) | each worktree's Git side bar tab, main area (graph / compare), graph search and scope | yes |
+| `modules/search/search-store.ts` | `useSearchStore` (`search`) | each worktree's content search: query and options | yes |
+| `modules/files/line-blame-store.ts` | `useLineBlame` | the code line under the pointer (status bar blame) | no |
+| `modules/workbench/connection-store.ts` | `useConnection` | whether the live change stream is connected (top bar warning) | no |
+| `modules/workbench/side-bar-store.ts` | `useSideBar` | whether the side bar shows | no |
+| `modules/files/*` | `useRevealStore`, `useDefinitionStore`, `useQuickOpenStore` | a folder to reveal in the tree, the definition picker, quick open | no |
+| `modules/git/navigation.ts` | `useLineRange` | lines whose history the File History tab shows | no |
 
 Shared pieces:
 
-- `storage.ts`: the IndexedDB storage (`createJSONStorage(() => indexedDbStorage)`) and `useHydrated`.
+- `lib/state/storage.ts`: the IndexedDB storage (`createJSONStorage(() => indexedDbStorage)`) and `useHydrated`.
 - Several windows: only `preferences` is shared between windows, since it is global (like VS Code settings). After a write, a BroadcastChannel tells the other windows, which `rehydrate()` that store (the docs' "rehydrate on storage events", for IndexedDB, which has no `storage` event). The other records are "what this window is looking at" and are not synced; the project list follows the server on every load.
-- `worktrees.ts`: `patchWorktree`, shared by the per-worktree stores: returns null when nothing changes; at most 60 worktrees are remembered, least recently used first out.
-- Loading: each store reads its record when it is created (persist's default). IndexedDB is asynchronous, so the stores are not ready at the first render; the App waits for them with `useHydrated` (the docs' `useHydration`: `hasHydrated` + `onFinishHydration`). Later re-reads (preferences changed in another window) do not count, so they never unmount the app. Going back to the last page on a bare address is in `session`'s `onRehydrateStorage`.
+- `lib/state/worktrees.ts`: `patchWorktree`, shared by the per-worktree stores: returns null when nothing changes; at most 60 worktrees are remembered, least recently used first out.
+- Loading: each store reads its record when it is created (persist's default). IndexedDB is asynchronous, so the stores are not ready at the first render; the workbench waits for them with `useHydrated` (the docs' `useHydration`: `hasHydrated` + `onFinishHydration`). Later re-reads (preferences changed in another window) do not count, so they never unmount the app. Going back to the last page on a bare address is a navigation by the workbench, once the project list has loaded (`savedPage`).
 - persist's `set` writes the store every time it is called, so actions check with `get()` first and call `set` only when something changed.
 
 Keeping renders down:
 
-- The component that shows a piece of state subscribes to it; nothing is threaded through `Workbench`. The status bar subscribes to the hovered line, the graph to its search and scope, the Git side bar to its tab.
+- The component that shows a piece of state subscribes to it; nothing is threaded through the workbench. The status bar subscribes to the hovered line, the graph to its search and scope, the Git side bar to its tab.
 - Text boxes are components of their own with `useDebouncedInput`: a keystroke re-renders the box only; the store (and the list) updates when typing pauses.
 - Rows of virtual lists are `memo` components (`CommitRow`, `FileLine`, ...), so scrolling renders only rows coming into view.
 - Every list that can be long is virtual: changed files (`ChangedFiles`, list and tree, the tree flattened by its open folders), the Changes list, search results, file history and the compare view's commits (`shell/VirtualList`, rows measured, the next page loaded near the end).
 - One context menu per list (`shell/ListContextMenu`): rows carry `data-menu-key`, and the menu shows the items of the row right-clicked. There is no commit hover card: what it showed is already in the graph's details, the file history rows and the status bar.
-- The first screen loads only the file tree, the code view and search; the Git view, the Changes view, the commit dialog, quick open and the definition picker load with `next/dynamic` when first used, and quick open and the picker mount on first use.
+- Each view is a route, so Next.js splits its code, and the activity bar's links prefetch all four. The commit dialog, quick open and the definition picker load with `next/dynamic` when first used, and quick open and the picker mount on first use.
 - React Compiler memoizes JSX and callbacks inside components.
 
 Rendered components counted with a React commit hook on a large monorepo, before and after this work:
@@ -187,6 +219,8 @@ Rendered components counted with a React commit hook on a large monorepo, before
 | Content search with 5,000+ matches | 529 | 173 |
 
 ## API
+
+The front end's types for these responses are generated from the Rust types: each derives `ts_rs::TS` and `pnpm generate-types` writes `web/src/generated` (serde's `flatten`, `tag` and `rename_all` carry over, so the TypeScript matches the JSON exactly). When Rust files change, the pre-commit hook refuses a commit whose `web/src/generated` is out of date.
 
 | Method | Path | Does |
 |---|---|---|

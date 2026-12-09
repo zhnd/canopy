@@ -1,0 +1,51 @@
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+
+import { api, keys } from "@/api";
+import type { FileSource } from "@/modules/files/components/code-viewer";
+import { useOpenFile } from "@/modules/files/navigation";
+
+import { useCloseDetail, useOpenCommit, useOpenRevision } from "../../navigation";
+import type { Props } from "./types";
+
+export function useService({ wt, rev, path }: Props) {
+  const onOpenRevision = useOpenRevision();
+  const openCommit = useOpenCommit();
+  const onOpenCommitFile = (sha: string, p: string) => openCommit(sha, p);
+  const openFile = useOpenFile();
+  const onOpenCurrent = () => openFile(path);
+  const onClose = useCloseDetail();
+  const detail = useQuery({ queryKey: keys.commit(wt, rev), queryFn: ({ signal }) => api.commit(wt, rev, signal) });
+  // neighbours come from the file's history (newest first)
+  const history = useQuery({
+    queryKey: [...keys.fileHistory(wt, path), "revnav"],
+    queryFn: ({ signal }) => api.fileHistory(wt, path, 0, signal),
+    staleTime: 60_000,
+  });
+  const entries = history.data?.entries ?? [];
+  const at = entries.findIndex((e) => e.sha.startsWith(rev) || rev.startsWith(e.sha.slice(0, 7)));
+  const older = at >= 0 ? entries[at + 1] : undefined;
+  const newer = at > 0 ? entries[at - 1] : undefined;
+
+  const source = useMemo(
+    (): FileSource => ({
+      queryKey: keys.show(wt, rev, path),
+      load: (signal) => api.show(wt, rev, path, signal),
+    }),
+    [wt, rev, path],
+  );
+
+  return {
+    onOpenRevision,
+    onOpenCommitFile,
+    onOpenCurrent,
+    onClose,
+    detail,
+    more: !!history.data?.more,
+    entries,
+    at,
+    older,
+    newer,
+    source,
+  };
+}

@@ -39,7 +39,8 @@ const MAX_BATCH_DELAY: Duration = Duration::from_secs(1);
 const MAX_PATHS_PER_EVENT: usize = 256;
 const CHANNEL_CAPACITY: usize = 64;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
+#[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum ChangeScope {
     /// Working-tree files changed.
@@ -50,7 +51,8 @@ pub enum ChangeScope {
     Resync,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct ChangeEvent {
     pub scope: ChangeScope,
     /// Root-relative paths; `None` means "unknown / too many".

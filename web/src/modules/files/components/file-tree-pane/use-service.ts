@@ -1,0 +1,43 @@
+import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { type Change, queries } from "@/api";
+import { useUrl } from "@/lib/url";
+import { updateSearch } from "@/modules/search/search-store";
+import { useOpenWorktree } from "@/modules/workbench/worktree";
+
+import { useEditorStore } from "../../editor-store";
+import { useFileParams, useOpenDiff, useOpenFile, useRevealStore } from "../../navigation";
+import type { ExplorerActions } from "./types";
+
+function useExplorerActions(wt: string, changes: Change[] | undefined): ExplorerActions {
+  const router = useRouter();
+  const url = useUrl();
+  const open = useOpenFile();
+  const openDiff = useOpenDiff();
+  const pin = useEditorStore((s) => s.pin);
+  return {
+    open: (path) => open(path),
+    pin: (path) => pin(wt, path),
+    openDiff: (path) => openDiff(path, changes?.find((c) => c.path === path)?.old_path ?? null),
+    findInFolder: (dir) => {
+      updateSearch(wt, { dir: dir || null });
+      router.replace(url({}, "/search"), { scroll: false });
+    },
+  };
+}
+
+export function useService() {
+  const wt = useOpenWorktree();
+  const selected = useFileParams().path;
+  // a folder to expand and scroll to (from a breadcrumb); `n` re-triggers
+  const reveal = useRevealStore((s) => s.target);
+  const paths = useQuery(queries.paths(wt));
+  const changes = useQuery(queries.changes(wt));
+  const actions = useExplorerActions(wt, changes.data);
+  const fileCount = paths.data?.paths.filter((p) => !p.endsWith("/")).length;
+  const [collapse, setCollapse] = useState(0);
+  const collapseAll = () => setCollapse((n) => n + 1);
+  return { wt, selected, reveal, paths, changes: changes.data, actions, fileCount, collapse, collapseAll };
+}

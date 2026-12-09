@@ -6,6 +6,7 @@ license.workspace = true
 description = "Canopy domain logic: projects, worktrees, read-only fs access, git status/diff, fs watching"
 
 [dependencies]
+ts-rs.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

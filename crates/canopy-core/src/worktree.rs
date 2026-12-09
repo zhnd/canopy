@@ -6,7 +6,8 @@ use serde::Serialize;
 
 use crate::{Result, gitcli};
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct Worktree {
     /// Canonical absolute path; this is the worktree's identity in the API.
     pub path: PathBuf,

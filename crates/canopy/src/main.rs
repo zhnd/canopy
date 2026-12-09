@@ -1,18 +1,14 @@
 mod api;
-mod assets;
 mod error;
 mod picker;
-mod security;
+mod server;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
 
 use anyhow::Context;
-use axum::Router;
-use axum::middleware;
 use canopy_core::Canopy;
 use clap::Parser;
-use tower_http::compression::CompressionLayer;
 use tracing_subscriber::EnvFilter;
 
 /// Read-only web viewer for git worktrees and agent changes.
@@ -55,21 +51,9 @@ async fn main() -> anyhow::Result<()> {
 
     let token = match args.token {
         Some(t) => Some(t),
-        None if !addr.ip().is_loopback() => Some(security::random_token()),
+        None if !addr.ip().is_loopback() => Some(server::security::random_token()),
         None => None,
     };
-
-    let guard = security::Guard {
-        token: token.clone().map(Into::into),
-    };
-
-    let app = Router::new()
-        // the native dialog would open on the server's screen: local use only
-        .nest("/api", api::router(token.is_none()).with_state(core))
-        .fallback(assets::serve)
-        // gzip/br/zstd; the default predicate already skips SSE and images
-        .layer(CompressionLayer::new())
-        .layer(middleware::from_fn_with_state(guard, security::guard));
 
     let mut url = format!("http://{addr}");
     if let Some(t) = &token {
@@ -77,10 +61,6 @@ async fn main() -> anyhow::Result<()> {
     }
     tracing::info!("canopy listening on {url}");
 
-    axum::serve(listener, app)
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await?;
+    server::serve(listener, server::app(core, token)).await?;
     Ok(())
 }

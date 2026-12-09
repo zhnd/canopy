@@ -11,7 +11,9 @@
 - The repository is a pnpm workspace (root and `web`); run commands from the root. Install: `pnpm install`.
 - Develop: `pnpm dev` runs the stack in `dekit.yaml` (needs `watchexec`) and attaches its console; it keeps running in the background after the console closes. The UI is at http://127.0.0.1:3300 and hot-reloads; the server on :7979 is rebuilt and restarted by watchexec when `crates/` change, and watchexec holds the port so the page stays connected. Ports: the server's in `dekit.yaml`, the UI's (`PORT`) and its proxy target in `web/.env.development`, which the dev script sources into the shell first because Next reads `PORT` before its own `.env` loading (`node --env-file` breaks: Next passes it to its child process through `NODE_OPTIONS`, where Node refuses it); keep them off 3000, 3100, 4000-4200 and 7878, which other local projects use.
 - Build: `pnpm build` (the UI first, then the release binary that embeds it); run: `./target/release/canopy`.
-- Check: `pnpm check` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `tsc --noEmit`); test: `pnpm test`.
+- Check: `pnpm check` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `biome check`, `tsc --noEmit`); format: `pnpm format` (rustfmt + Biome); test: `pnpm test`.
+- API types: the front end's are generated from the Rust types with ts-rs into `web/src/generated` (do not edit them); `pnpm generate-types` regenerates them (it runs the export tests; the output folder and `number` for 64-bit integers are set in `.cargo/config.toml`).
+- Git hooks: Lefthook (`lefthook.yml`), installed by `pnpm install`. Before a commit: Biome and rustfmt on the staged files (fixes re-staged), and the API types must match the Rust types; before a push: clippy and the TypeScript check. Run them by hand with `./node_modules/.bin/lefthook run pre-commit --all-files`. Hooks call `./node_modules/.bin/...` directly: `pnpm exec` may run `pnpm install` inside a commit.
 
 ## Product Invariants
 

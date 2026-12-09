@@ -17,7 +17,8 @@ use crate::{Result, paths};
 /// Stop collecting beyond this many entries; the client shows a notice.
 pub const MAX_PATHS: usize = 300_000;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct PathList {
     /// Files as `a/b.rs`; empty directories as `a/empty/` (trailing slash).
     pub paths: Vec<String>,

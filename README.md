@@ -62,11 +62,15 @@ Canopy writes nothing to disk. The project list, preferences and each worktree's
 pnpm install
 pnpm dev                # UI with hot reload at http://127.0.0.1:3300, server on :7979
 pnpm exec dekit down    # stop the development stack
-pnpm check              # fmt + clippy + tsc
+pnpm check              # rustfmt, clippy, Biome, tsc
+pnpm format             # rustfmt + Biome, writing the fixes
 pnpm test
+pnpm generate-types     # the front end's API types, from the Rust types (ts-rs)
 ```
 
 `pnpm dev` starts both halves with [dekit](https://dekit.run) (`dekit.yaml`) and opens its console; the stack keeps running after you close it, and `pnpm dev` reattaches. Editing the UI updates the open page in place. Editing the server rebuilds and restarts it: watchexec keeps the port open in the meantime, so requests made during the rebuild wait instead of failing, and the page registers its projects with the new server by itself. The development ports (3300 and 7979) stay clear of 3000 and of a release instance on 7878; the page at :3300 has its own saved state, separate from :7878.
+
+`pnpm install` also installs the git hooks ([Lefthook](https://lefthook.dev), `lefthook.yml`): Biome and rustfmt on the staged files (fixes are re-staged) and a check that the API types are regenerated before a commit, clippy and the TypeScript check before a push.
 
 Requirements: Rust 1.85+ (edition 2024), Node 20+, pnpm, `git` on the PATH, and [watchexec](https://github.com/watchexec/watchexec) for `pnpm dev` (`brew install watchexec` or `cargo install watchexec-cli`).
 

@@ -10,7 +10,8 @@ use serde::Serialize;
 use crate::fs::{FileContent, classify, read_path};
 use crate::{Error, Result, gitcli, paths};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ts_rs::TS)]
+#[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum ChangeKind {
     Added,
@@ -23,7 +24,8 @@ pub enum ChangeKind {
     Conflicted,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct Change {
     pub path: String,
     pub old_path: Option<String>,
@@ -32,7 +34,8 @@ pub struct Change {
     pub unstaged: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct FileDiff {
     pub path: String,
     pub old_path: Option<String>,

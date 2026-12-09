@@ -14,7 +14,8 @@ pub const MAX_TEXT_BYTES: u64 = 4 * 1024 * 1024;
 /// How much of a file is sniffed for NUL bytes to decide "binary".
 const SNIFF_BYTES: usize = 8 * 1024;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 #[serde(rename_all = "snake_case")]
 pub enum EntryKind {
     Dir,
@@ -22,7 +23,8 @@ pub enum EntryKind {
     Symlink,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct DirEntry {
     pub name: String,
     /// Root-relative path, `/`-separated.
@@ -30,7 +32,8 @@ pub struct DirEntry {
     pub kind: EntryKind,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum FileContent {
     Text { size: u64, content: String },

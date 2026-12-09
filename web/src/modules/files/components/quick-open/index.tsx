@@ -1,0 +1,87 @@
+"use client";
+
+import { CornerDownLeft, FileCode2 } from "lucide-react";
+
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { Kbd } from "@/components/ui/kbd";
+
+import { HighlightedPath } from "../highlighted-path";
+import { useService } from "./use-service";
+
+/** Cmd/Ctrl+P. Fuzzy file finder; `name:42` opens at a line, `:42` jumps in the current file. */
+export function QuickOpen() {
+  const { currentPath, open, onOpen, paths, input, setInput, query, line, gotoLineOnly, hits, close, onInputKeyDown } =
+    useService();
+
+  return (
+    <CommandDialog
+      open={open}
+      onOpenChange={close}
+      title="快速打开文件"
+      description="按文件名查找"
+      className="sm:max-w-2xl"
+    >
+      <Command shouldFilter={false} loop>
+        <CommandInput
+          value={input}
+          onValueChange={setInput}
+          onKeyDown={onInputKeyDown}
+          placeholder="按文件名查找　name:42 打开到行　:42 跳到当前文件的行"
+        />
+        <CommandList className="max-h-[min(60vh,28rem)]">
+          {gotoLineOnly ? (
+            <CommandGroup>
+              <CommandItem value="goto-line" onSelect={() => onOpen(currentPath!, line)}>
+                <CornerDownLeft className="text-muted-foreground" />
+                跳到第 {line} 行
+                <span className="ml-auto truncate font-mono text-xs text-muted-foreground">{currentPath}</span>
+              </CommandItem>
+            </CommandGroup>
+          ) : !paths ? (
+            <div className="py-6 text-center text-sm text-muted-foreground">正在读取文件列表…</div>
+          ) : !query ? (
+            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+              输入文件名的一部分，比如 <span className="font-mono text-foreground">btn</span> 能找到 button.tsx
+            </div>
+          ) : (
+            <>
+              <CommandEmpty>没有匹配的文件</CommandEmpty>
+              <CommandGroup heading={`${hits.length >= 60 ? "前 60 个" : `${hits.length} 个`}匹配`}>
+                {hits.map((h) => (
+                  <CommandItem key={h.path} value={h.path} onSelect={() => onOpen(h.path, line)} className="gap-2.5">
+                    <FileCode2 className="text-muted-foreground" />
+                    <HighlightedPath path={h.path} positions={h.positions} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+        </CommandList>
+        <div className="flex items-center gap-3 border-t px-3 py-2 text-[11.5px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd>
+            选择
+          </span>
+          <span className="flex items-center gap-1">
+            <Kbd>↵</Kbd>
+            打开
+          </span>
+          <span className="flex items-center gap-1">
+            <Kbd>esc</Kbd>
+            关闭
+          </span>
+          <span className="ml-auto">{paths && `${paths.paths.length.toLocaleString()} 个文件`}</span>
+        </div>
+      </Command>
+    </CommandDialog>
+  );
+}

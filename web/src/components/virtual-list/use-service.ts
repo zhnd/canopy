@@ -1,0 +1,27 @@
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useRef } from "react";
+
+import type { VirtualListProps } from "./types";
+
+export function useService<T>({
+  items,
+  getKey,
+  estimateSize,
+  onEndReached,
+}: Pick<VirtualListProps<T>, "items" | "getKey" | "estimateSize" | "onEndReached">) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const virtual = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scroller.current,
+    estimateSize: () => estimateSize,
+    getItemKey: (i) => getKey(items[i]),
+    overscan: 8,
+  });
+  const visible = virtual.getVirtualItems();
+  const last = visible.at(-1)?.index ?? 0;
+  useEffect(() => {
+    if (onEndReached && items.length > 0 && last >= items.length - 8) onEndReached();
+  }, [last, items.length, onEndReached]);
+
+  return { scroller, virtual, visible };
+}

@@ -4,10 +4,15 @@
   "scripts": {
     "dev": "dekit",
     "build": "pnpm --filter canopy-web build && cargo build --release",
-    "check": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && pnpm --filter canopy-web typecheck",
-    "test": "cargo test"
+    "check": "cargo fmt --check && cargo clippy --all-targets -- -D warnings && biome check && pnpm --filter canopy-web typecheck",
+    "format": "cargo fmt && biome check --write",
+    "test": "cargo test",
+    "generate-types": "cargo test --quiet export_bindings",
+    "prepare": "test -e .git && lefthook install || true"
   },
   "devDependencies": {
-    "@dekit/cli": "^0.11.0"
+    "@biomejs/biome": "2.6.10",
+    "@dekit/cli": "^0.11.0",
+    "lefthook": "2.3.2"
   }
 }

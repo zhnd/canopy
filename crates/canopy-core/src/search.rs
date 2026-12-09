@@ -39,7 +39,8 @@ pub struct SearchQuery {
     pub dir: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct LineMatch {
     /// 1-based.
     pub line: u64,
@@ -48,13 +49,15 @@ pub struct LineMatch {
     pub ranges: Vec<[u32; 2]>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct FileMatches {
     pub path: String,
     pub matches: Vec<LineMatch>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
 pub struct SearchResult {
     pub files: Vec<FileMatches>,
     pub total_matches: usize,

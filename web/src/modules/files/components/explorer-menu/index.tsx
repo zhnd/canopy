@@ -1,0 +1,47 @@
+import { toast } from "sonner";
+
+import { api } from "@/api";
+import { vscodeUrl } from "@/lib/editor-links";
+
+import { MenuItem } from "../menu-item";
+import { MenuSep } from "../menu-sep";
+import { clean, copy } from "./libs";
+import type { Props } from "./types";
+
+/** Right-click menu, mirroring VS Code's explorer context menu. */
+export function ExplorerMenu({ item, ctx, wt, changed, actions }: Props) {
+  const path = clean(item.path);
+  const isDir = item.kind === "directory";
+  const abs = `${wt}/${path}`;
+  const run = (fn: () => void) => () => {
+    ctx.close({ restoreFocus: false });
+    fn();
+  };
+
+  return (
+    <div
+      role="menu"
+      aria-label={item.name}
+      className="min-w-52 rounded-lg border bg-popover p-1 text-[13px] text-popover-foreground shadow-lg"
+    >
+      {!isDir && <MenuItem onSelect={run(() => actions.open(path))}>打开</MenuItem>}
+      {!isDir && <MenuItem onSelect={run(() => actions.pin(path))}>保持打开</MenuItem>}
+      {!isDir && changed.has(path) && <MenuItem onSelect={run(() => actions.openDiff(path))}>查看改动</MenuItem>}
+      <MenuItem onSelect={run(() => actions.findInFolder(isDir ? path : path.split("/").slice(0, -1).join("/")))}>
+        在{isDir ? "文件夹" : "所在文件夹"}中查找…
+      </MenuItem>
+      <MenuSep />
+      <MenuItem onSelect={run(() => copy(abs, "已复制路径"))}>复制路径</MenuItem>
+      <MenuItem onSelect={run(() => copy(path, "已复制相对路径"))}>复制相对路径</MenuItem>
+      <MenuSep />
+      <MenuItem
+        onSelect={run(() => {
+          api.reveal(wt, path).catch((e) => toast.error("无法在 Finder 中显示", { description: e.message }));
+        })}
+      >
+        在 Finder 中显示
+      </MenuItem>
+      <MenuItem onSelect={run(() => window.open(vscodeUrl(abs), "_self"))}>在 VS Code 中打开</MenuItem>
+    </div>
+  );
+}

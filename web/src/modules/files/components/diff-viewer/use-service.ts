@@ -1,0 +1,89 @@
+import { parseDiffFromFile } from "@pierre/diffs";
+import type { CodeViewDiffItem } from "@pierre/diffs/react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { api, type FileContent, keys } from "@/api";
+import { type Preferences, usePreferences } from "@/lib/state/preferences";
+
+import { useGoToDefinition } from "../../definition";
+import { unrenderable } from "../../libs";
+import { useFindShortcut, type ViewerHandle } from "../../viewer";
+import { changeStops } from "./libs";
+import type { Props } from "./types";
+
+/** Two columns unless the reader chose unified; shared by every diff. */
+export function useDiffStyle() {
+  const style = usePreferences((s) => s.diffStyle);
+  const set = usePreferences((s) => s.set);
+  return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
+}
+
+export function useService({ wt, path, oldPath, source }: Props) {
+  const handle = useRef<ViewerHandle | null>(null);
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  useFindShortcut(handle, scroller);
+  const goToDefinition = useGoToDefinition(wt);
+  const [style, setStyle] = useDiffStyle();
+  const wrap = usePreferences((s) => s.wrap);
+  const q = useQuery({
+    queryKey: source?.queryKey ?? keys.diff(wt, path),
+    queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(wt, path, oldPath, signal)),
+  });
+
+  const items = useMemo((): CodeViewDiffItem[] => {
+    if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return [];
+    const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
+    const v = q.dataUpdatedAt;
+    const fileDiff = parseDiffFromFile(
+      { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${wt}:old:${path}:${v}` },
+      { name: path, contents: text(q.data.new), cacheKey: `${wt}:new:${path}:${v}` },
+    );
+    return [{ id: path, type: "diff", fileDiff, version: v }];
+  }, [q.data, q.dataUpdatedAt, wt, path, oldPath]);
+
+  const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
+  const fileDiff = items[0]?.fileDiff;
+  const stops = useMemo(() => changeStops(fileDiff), [fileDiff]);
+  const stats = useMemo(() => {
+    if (!fileDiff) return null;
+    let add = 0;
+    let del = 0;
+    for (const h of fileDiff.hunks) {
+      add += h.additionLines;
+      del += h.deletionLines;
+    }
+    return { add, del, created: !q.data?.old, removed: !q.data?.new };
+  }, [fileDiff, q.data]);
+
+  // Change navigation: F7 / ⇧F7 (VS Code) and the ↑↓ buttons.
+  // back to "no change selected" when the diff changes (React docs: adjust state while rendering, not in an effect)
+  const [at, setAt] = useState(-1);
+  const [atFor, setAtFor] = useState(fileDiff);
+  if (atFor !== fileDiff) {
+    setAtFor(fileDiff);
+    setAt(-1);
+  }
+  const go = useCallback(
+    (dir: 1 | -1) => {
+      if (!stops.length) return;
+      const next = at < 0 ? (dir === 1 ? 0 : stops.length - 1) : (at + dir + stops.length) % stops.length;
+      setAt(next);
+      const s = stops[next];
+      handle.current?.scrollTo({ type: "line", id: path, lineNumber: s.line, side: s.side, align: "center" });
+      handle.current?.setSelectedLines({ id: path, range: { start: s.line, end: s.line, side: s.side } });
+    },
+    [stops, at, path],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F7" || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      go(e.shiftKey ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go]);
+
+  return { handle, setScroller, goToDefinition, style, setStyle, wrap, q, items, reason, stops, stats, at, go };
+}

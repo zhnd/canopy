@@ -1,0 +1,36 @@
+# Git hooks (https://lefthook.dev), installed by the root `prepare` script on
+# `pnpm install`. Run them by hand with `./node_modules/.bin/lefthook run pre-commit --all-files`.
+# The binaries are called directly: `pnpm exec` first checks the install and
+# may run `pnpm install`, which a commit should not trigger.
+
+pre-commit:
+  parallel: true
+  commands:
+    # Format, lint and apply safe fixes to the staged web files, then re-stage
+    # them (recipe from https://biomejs.dev/recipes/git-hooks/). Lint errors
+    # Biome cannot fix block the commit.
+    biome:
+      glob: "{web/**/*.{js,jsx,ts,tsx,json,jsonc,css},biome.json}"
+      run: ./node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true --colors=off {staged_files}
+      stage_fixed: true
+    rustfmt:
+      glob: "*.rs"
+      run: cargo fmt --all
+      stage_fixed: true
+    # The front end's API types come from the Rust types: a commit that
+    # changes those must carry the regenerated `web/src/generated`.
+    api-types:
+      glob: "crates/**/*.rs"
+      run: cargo test --quiet export_bindings && git diff --quiet -- web/src/generated && test -z "$(git ls-files --others --exclude-standard web/src/generated)"
+      fail_text: "API types changed: `pnpm generate-types`, then stage web/src/generated"
+
+# Slower: the rest of `pnpm check`, before the code leaves the machine.
+pre-push:
+  parallel: true
+  commands:
+    clippy:
+      glob: "{*.rs,**/Cargo.toml,Cargo.lock}"
+      run: cargo clippy --all-targets -- -D warnings
+    typecheck:
+      glob: "web/**/*.{ts,tsx}"
+      run: pnpm --filter canopy-web typecheck

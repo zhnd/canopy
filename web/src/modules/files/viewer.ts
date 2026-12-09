@@ -1,0 +1,24 @@
+import type { CodeViewHandle } from "@pierre/diffs/react";
+import { type RefObject, useEffect } from "react";
+
+export type ViewerHandle = CodeViewHandle<undefined, undefined>;
+
+export type LineRange = { start: number; end: number };
+
+/**
+ * ⌘F opens this viewer's find panel even when focus is elsewhere (the file
+ * tree, the page). With a dialog open, only viewers inside it answer.
+ */
+export function useFindShortcut(handle: RefObject<ViewerHandle | null>, root: HTMLElement | null) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return;
+      if (!root || !handle.current) return;
+      if (document.querySelector('[role="dialog"]') && !root.closest('[role="dialog"]')) return;
+      e.preventDefault();
+      handle.current.openSearch();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handle, root]);
+}

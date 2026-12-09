@@ -1,0 +1,66 @@
+"use client";
+
+import { memo } from "react";
+
+import { absTime, relTime } from "@/lib/time";
+import { cn } from "@/lib/utils";
+
+import { GRAPH_COLS, GRAPH_ROW_HEIGHT } from "../../constants";
+import { Avatar } from "../avatar";
+import { GraphSvg } from "../graph-svg";
+import { RefBadge } from "../ref-badge";
+import type { Props } from "./types";
+
+/**
+ * One commit row. Memoized: scrolling (new virtual positions) and selection
+ * changes re-render only the rows whose position or selection changed.
+ */
+export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSelect, actions }: Props) {
+  const c = row.commit;
+  return (
+    // biome-ignore lint/a11y/useFocusableInteractive: the listbox around the rows has the focus and the keys (↑↓, Enter)
+    // biome-ignore lint/a11y/useKeyWithClickEvents: same
+    <div
+      role="option"
+      data-menu-key={c.sha}
+      aria-selected={selected}
+      onClick={() => onSelect(c.sha)}
+      onDoubleClick={() => actions.openCommit(c.sha)}
+      className={cn(
+        "absolute inset-x-0 grid cursor-default items-center gap-3 px-3 text-[13px] hover:bg-chrome-hover",
+        GRAPH_COLS,
+        selected && "bg-signal-soft hover:bg-signal-soft",
+      )}
+      style={{ top, height: GRAPH_ROW_HEIGHT }}
+    >
+      {/* Stays inside its column. When narrow, the ref badges give way first
+          (they shrink, then are cut off); the message keeps at least 6rem. */}
+      <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+        <GraphSvg row={row} xs={xs} />
+        <span className={cn("min-w-24 truncate", row.isHead && "font-bold")}>{c.subject}</span>
+        {c.refs.length > 0 && (
+          <span className="flex min-w-0 shrink-[999] items-center gap-1 overflow-hidden">
+            {c.refs.slice(0, 3).map((r) => (
+              <span key={`${r.kind}:${r.name}`} className="flex min-w-0 max-w-48">
+                <RefBadge r={r} short />
+              </span>
+            ))}
+            {c.refs.length > 3 && (
+              <span className="shrink-0 text-[11px] text-muted-foreground">+{c.refs.length - 3}</span>
+            )}
+          </span>
+        )}
+      </span>
+      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <Avatar name={c.author} size={16} />
+        <span className="truncate" title={c.email}>
+          {c.author}
+        </span>
+      </span>
+      <span className="truncate text-muted-foreground tabular-nums" title={absTime(c.time)}>
+        {relTime(c.time)}
+      </span>
+      <span className="font-mono text-[12px] text-muted-foreground">{c.sha.slice(0, 7)}</span>
+    </div>
+  );
+});

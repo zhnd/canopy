@@ -1,0 +1,72 @@
+"use client";
+
+import { ArrowDown, ArrowUp, FileCode2, GitCompareArrows, History, X } from "lucide-react";
+
+import { absTime, relTime } from "@/lib/time";
+import { CodeViewer } from "@/modules/files/components/code-viewer";
+
+import { StripButton } from "../strip-button";
+import type { Props } from "./types";
+import { useService } from "./use-service";
+
+/**
+ * Read-only snapshot of a file at a revision (WebStorm "Show Revision",
+ * GitLens "Open File at Revision"), with previous / next revision of that file.
+ */
+export function RevisionView(props: Props) {
+  const { wt, rev, path } = props;
+  const { onOpenRevision, onOpenCommitFile, onOpenCurrent, onClose, detail, more, entries, at, older, newer, source } =
+    useService(props);
+
+  const banner = (
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-canvas/50 px-3 text-[12.5px]">
+      <History className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="shrink-0 text-muted-foreground">版本</span>
+      <span className="shrink-0 font-mono">{rev.slice(0, 7)}</span>
+      {detail.data && (
+        <>
+          <span className="min-w-0 truncate">{detail.data.subject}</span>
+          <span className="shrink-0 text-muted-foreground">{detail.data.author}</span>
+          <span className="shrink-0 text-muted-foreground" title={absTime(detail.data.time)}>
+            {relTime(detail.data.time)}
+          </span>
+        </>
+      )}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {entries.length > 1 && at >= 0 && (
+          <>
+            <StripButton
+              label="更早的版本"
+              onClick={() => older && onOpenRevision(older.sha, older.path)}
+              disabled={!older}
+            >
+              <ArrowDown className="size-3.5" />
+            </StripButton>
+            <span className="min-w-20 text-center text-[11.5px] text-muted-foreground tabular-nums">
+              第 {entries.length - at}/{entries.length}
+              {more ? "+" : ""} 个版本
+            </span>
+            <StripButton
+              label="更新的版本"
+              onClick={() => newer && onOpenRevision(newer.sha, newer.path)}
+              disabled={!newer}
+            >
+              <ArrowUp className="size-3.5" />
+            </StripButton>
+          </>
+        )}
+        <StripButton label="查看这次提交的改动" onClick={() => onOpenCommitFile(rev, path)}>
+          <GitCompareArrows className="size-3.5" />
+        </StripButton>
+        <StripButton label="打开当前版本" onClick={onOpenCurrent}>
+          <FileCode2 className="size-3.5" />
+        </StripButton>
+        <StripButton label="关闭" onClick={onClose}>
+          <X className="size-3.5" />
+        </StripButton>
+      </div>
+    </div>
+  );
+
+  return <CodeViewer wt={wt} path={path} lines={null} source={source} banner={banner} />;
+}

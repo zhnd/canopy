@@ -7,6 +7,7 @@
 ## Structure Rules
 
 - `canopy-core` stays synchronous and free of axum / HTTP types; `canopy` always calls it inside `spawn_blocking`.
+- `canopy`: `main.rs` (flags, listener), `server/` (the app: `/api`, the embedded UI, compression, the access guard), `api/` one file per area (projects, files, search, git, events, system) holding its routes and handlers. `canopy-core`'s git history is `history/` (log, commit, compare, file history, repository views, blame).
 - Plain routes sit under the 30-second `TimeoutLayer`; long-lived routes or routes waiting on the user (like `/events`, `/pick-folder`) go in the group of routes without a timeout.
 
 ## Access Control
@@ -26,5 +27,6 @@
 
 ## Adding An Endpoint
 
-- Update the front end too: types, request function and query key in `web/lib/api.ts`; if the data changes with files or git, invalidate it in `web/lib/events.ts`.
+- Every type a response carries derives `ts_rs::TS` with `#[ts(export)]` (request-side types the UI builds, too); run `pnpm generate-types` and commit `web/src/generated`. Keep serde attributes the source of truth: ts-rs follows `flatten`, `tag` and `rename_all`.
+- Update the front end too: the request function in its area's file under `web/src/api/` and the query key in `web/src/api/keys.ts`; if the data changes with files or git, invalidate it in `web/src/modules/workbench/events.ts`.
 - Add a row to the API table in `docs/ARCHITECTURE.md`.
