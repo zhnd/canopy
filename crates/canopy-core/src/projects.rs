@@ -27,7 +27,6 @@ pub struct ProjectStore {
 }
 
 impl ProjectStore {
-
     pub fn list(&self) -> Vec<Project> {
         self.items.read().clone()
     }
