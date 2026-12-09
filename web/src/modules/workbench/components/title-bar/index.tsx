@@ -4,21 +4,24 @@ import { ConnectionWarning } from "../connection-warning";
 import { ProjectSwitcher } from "../project-switcher";
 import { Wordmark } from "../wordmark";
 import { WorktreeSwitcher } from "../worktree-switcher";
+import { WorktreeTabs } from "../worktree-tabs";
 import { useService } from "./use-service";
 
-/** The top bar: project and worktree switchers, ahead / behind the upstream, the connection state. */
+/** The top bar: project switcher, open worktree tabs and the switcher to open more, ahead / behind the upstream, the connection state. */
 export function TitleBar() {
-  const { project, wt, onProject, onWorktree, changeCount, upstream } = useService();
+  const { project, wt, onProject, onWorktree, upstream } = useService();
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 px-3">
       <Wordmark />
       <ProjectSwitcher project={project} onProject={onProject} />
       {project && (
         <>
-          <WorktreeSwitcher project={project} wt={wt} changeCount={changeCount} onWorktree={onWorktree} />
+          <span className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
+          <WorktreeTabs project={project} />
+          <WorktreeSwitcher project={project} wt={wt} onWorktree={onWorktree} />
           {upstream && (upstream.ahead > 0 || upstream.behind > 0) && (
             <span
-              className="font-mono text-[12px] text-muted-foreground"
+              className="shrink-0 font-mono text-[12px] text-muted-foreground"
               title={`相对 ${upstream.upstream}：${upstream.ahead} 个提交未推送，${upstream.behind} 个提交未拉取`}
             >
               {upstream.ahead > 0 && <span className="text-foreground">↑{upstream.ahead}</span>}{" "}

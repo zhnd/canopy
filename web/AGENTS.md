@@ -8,14 +8,14 @@
 
 The structure follows the Next.js App Router docs ("store project files outside of `app`") and [zhnd/lumo](https://github.com/zhnd/lumo). Everything is under `web/src`:
 
-| Folder | Holds | May import |
-|---|---|---|
-| `app/` | routes (`layout.tsx` files, `page.tsx` files of a few lines) and what the root layout loads: `globals.css` and `fonts/` (local fonts, where the Next.js docs put them, loaded with `next/font/local` in `app/layout.tsx`) | `modules/` entries; the root layout also `components/ui` and `lib/` (its providers) |
-| `modules/<feature>/` | the code of one feature (`workbench`, `files`, `changes`, `search`, `git`) | `api/`, `generated/`, `lib/`, `components/`, other modules' public surface (below) |
-| `components/` | `ui/`: shadcn primitives, never edited (style them with `className` or CSS variables); a few generic pieces (`pane`, `virtual-list`, `list-context-menu`) | `lib/` |
-| `api/` | the Rust API client, one file per area; query keys (`keys.ts`); shared `queryOptions` (`queries.ts`) | `generated/` |
-| `generated/` | API types generated from Rust by ts-rs; never edited (`pnpm generate-types`) | |
-| `lib/` | small shared helpers, the URL helper, global preferences, IndexedDB storage | |
+| Folder               | Holds                                                                                                                                                                                                                     | May import                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `app/`               | routes (`layout.tsx` files, `page.tsx` files of a few lines) and what the root layout loads: `globals.css` and `fonts/` (local fonts, where the Next.js docs put them, loaded with `next/font/local` in `app/layout.tsx`) | `modules/` entries; the root layout also `components/ui` and `lib/` (its providers) |
+| `modules/<feature>/` | the code of one feature (`workbench`, `files`, `changes`, `search`, `git`)                                                                                                                                                | `api/`, `generated/`, `lib/`, `components/`, other modules' public surface (below)  |
+| `components/`        | `ui/`: shadcn primitives, never edited (style them with `className` or CSS variables); a few generic pieces (`pane`, `virtual-list`, `list-context-menu`)                                                                 | `lib/`                                                                              |
+| `api/`               | the Rust API client, one file per area; query keys (`keys.ts`); shared `queryOptions` (`queries.ts`)                                                                                                                      | `generated/`                                                                        |
+| `generated/`         | API types generated from Rust by ts-rs; never edited (`pnpm generate-types`)                                                                                                                                              |                                                                                     |
+| `lib/`               | small shared helpers, the URL helper, global preferences, IndexedDB storage                                                                                                                                               |                                                                                     |
 
 `api/`, `components/`, `generated/` and `lib/` never import from `modules/`.
 
@@ -36,6 +36,7 @@ modules/<feature>/
 ```
 
 **A module's public surface** — all another module may import:
+
 - its entry (`@/modules/files`), for routes and the workbench only;
 - its root files: `navigation.ts`, `*-store.ts` and other root hooks (`@/modules/workbench/worktree`, `@/modules/files/viewer`, ...);
 - a component folder by path (`@/modules/files/components/diff-viewer`), never the `components` barrel: a barrel pulls every component into the importer's chunk, which breaks route splitting and the lazy overlays.
@@ -45,6 +46,7 @@ Never import another module's component internals (`use-service.ts`, `libs.ts`, 
 **Modules talk through hooks and stores, never props.** A component does not take navigation callbacks or refs: it calls the owning module's hook (`useOpenFile()`, `useOpenCommit()`, `useShowFileHistory()`) or changes a store (`useSideBar`, `useRevealStore`, `useQuickOpenStore`). Each module owns its URL parameters and is the only one to read them, through its hook: workbench `p`, `wt` (`useWorktree`); files `path`, `line`, `old`, `diff` (`useFileParams`); changes `chg` (`useReviewedPath`); git `commit`, `cpath`, `rev`, `cmp`, `cmpc` (`useDetailParams`). To change another module's parameters, call its navigation hook.
 
 **A component is a folder** (kebab-case):
+
 - `index.tsx`: renders only. No `useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`, queries, store selectors or router hooks; it calls `useService(props)` and renders what it returns. A `memo` row stays `memo` here.
 - `use-service.ts`: every hook, query, store read, handler and effect; exports one `useService`.
 - `types.ts`: props and other types; no `enum` (`as const` objects).

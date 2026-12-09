@@ -1,35 +1,25 @@
 "use client";
 
-import { ChevronsUpDown, GitBranch, Lock } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 import { WIDGET } from "../../constants";
-import { worktreeLabel } from "./libs";
+import { worktreeLabel } from "../../libs";
 import type { WorktreeSwitcherProps } from "./types";
 import { useService } from "./use-service";
 
 export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
-  const { wt, changeCount } = props;
-  const { open, setOpen, list, current, select } = useService(props);
+  const { wt } = props;
+  const { open, setOpen, list, isOpen, select } = useService(props);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(WIDGET, "max-w-[24rem]")}>
-          <GitBranch className="size-4 text-muted-foreground" />
-          <span className="truncate">{current ? worktreeLabel(current) : "选择工作区"}</span>
-          {changeCount > 0 && (
-            <span
-              className="rounded-full bg-git-mod/12 px-1.5 text-[11px] leading-[18px] text-git-mod tabular-nums"
-              title={`${changeCount} 个文件有改动`}
-            >
-              {changeCount}
-            </span>
-          )}
-          <ChevronsUpDown className="size-3 text-muted-foreground" />
+        <button type="button" className={cn(WIDGET, "px-2")} aria-label="打开工作区" title="打开工作区">
+          <Plus className="size-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[26rem] p-0">
@@ -58,6 +48,9 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
                       <span className="truncate">{worktreeLabel(w)}</span>
                       {w.is_main && <span className="font-sans text-[11px] text-muted-foreground">主工作区</span>}
                       {w.locked && <Lock className="size-3 text-muted-foreground" aria-label="已锁定" />}
+                      {isOpen(w.path) && w.path !== wt && (
+                        <span className="font-sans text-[11px] text-muted-foreground">已打开</span>
+                      )}
                     </span>
                     <span className="truncate font-mono text-[11px] text-muted-foreground" title={w.path}>
                       {w.path}

@@ -42,6 +42,7 @@ Inspired by WebStorm's New UI (islands), modern VS Code (tabs, breadcrumbs, one 
 - **Layout**:
   - The window background is a grey canvas (`--canvas`); the navigation panel and the main area are rounded "islands" (`--island`) floating on it; the resize handle between them is shadcn's `ResizableHandle` with its line made transparent, so only the gap shows.
   - The top bar, the activity bar on the left and the status bar sit directly on the canvas, without borders.
+  - The top bar holds the project switcher, then the project's open worktrees as tabs, then a + button listing every worktree. Only open worktrees get a tab because agents create many; showing a worktree opens its tab, closing one hides only the tab (the last cannot close). The tab list is per project, in the session store, and a worktree that disappears from `git worktree list` loses its tab. Only the shown worktree is watched; the other tabs show the branch name and no live state, so several tabs on a huge repository cost nothing.
   - In the Files view the main area is the editor: tabs (kept per worktree in IndexedDB), then the path breadcrumb, then the code. The Changes and Git views own the main area themselves (see below).
 - **Type**: iA Writer Quattro for the UI, iA Writer Mono for code, iA Writer Duo for headings. All three are SIL OFL 1.1, bundled as is in `web/src/app/fonts` (license included; the Next.js docs' place for local fonts) and loaded with `next/font/local`, so no network is needed. Code lines are 22px high with generous side padding.
 - **Welcome page**: typography instead of cards. The project name as the title, a sentence on the worktree's state, then changes, recent files and shortcuts, left-aligned like a document.
@@ -178,7 +179,7 @@ There is one zustand store per concern, in the module it belongs to, each holdin
 |---|---|---|---|
 | `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
 | `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | project paths. `loadProjects` is the query function of `projectsQuery`: on first use it registers the saved projects with the server in order, then saves the server's list | yes |
-| `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and query) | yes |
+| `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project), each worktree's last page (route and query), and each project's open worktree tabs | yes |
 | `modules/files/editor-store.ts` | `useEditorStore` (`editor`) | each worktree's tabs (VS Code preview rules) and recent files | yes |
 | `modules/git/git-view-store.ts` | `useGitViewStore` (`git-view`) | each worktree's Git side bar tab, main area (graph / compare), graph search and scope | yes |
 | `modules/search/search-store.ts` | `useSearchStore` (`search`) | each worktree's content search: query and options | yes |

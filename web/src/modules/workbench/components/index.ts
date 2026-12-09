@@ -17,3 +17,4 @@ export { TitleBar } from "./title-bar";
 export { Wordmark } from "./wordmark";
 export { WorktreeArt } from "./worktree-art";
 export { WorktreeSwitcher } from "./worktree-switcher";
+export { WorktreeTabs } from "./worktree-tabs";
