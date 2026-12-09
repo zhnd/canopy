@@ -5,7 +5,6 @@ import { useEffect } from "react";
 import { api, type ChangeEvent, keys } from "@/api";
 import { recordTouches } from "./activity";
 import { useConnection } from "./connection-store";
-import { reregisterProjects } from "./projects-store";
 
 /**
  * Subscribe to the worktree's change stream and invalidate exactly the
@@ -37,12 +36,10 @@ export function useWorktreeEvents(worktree: string | null) {
       es = new EventSource(api.eventsUrl(worktree));
       es.onerror = () => {
         setLive(false);
-        // The browser retries a dropped stream but not a refused one: the
-        // daemon restarted and forgot the projects. Register them, then retry.
+        // The browser retries a dropped stream but not a refused one (the dev
+        // proxy answers 500 while the server restarts): retry ourselves.
         if (es.readyState !== EventSource.CLOSED) return;
-        retry = setTimeout(async () => {
-          const list = await reregisterProjects().catch(() => null);
-          if (list) qc.setQueryData(keys.projects, list);
+        retry = setTimeout(() => {
           if (!stopped) connect();
         }, 3_000);
       };

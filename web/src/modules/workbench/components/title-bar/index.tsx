@@ -9,12 +9,12 @@ import { useService } from "./use-service";
 
 /** The top bar: project switcher, open worktree tabs and the switcher to open more, ahead / behind the upstream, the connection state. */
 export function TitleBar() {
-  const { project, worktree, onProject, onWorktree, upstream } = useService();
+  const { project, worktree, onProject, onWorktree, upstream, found } = useService();
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 px-3">
       <Wordmark />
       <ProjectSwitcher project={project} onProject={onProject} />
-      {project && (
+      {project && found && (
         <>
           <span className="mx-1 h-4 w-px shrink-0 bg-border" aria-hidden />
           <WorktreeTabs project={project} />

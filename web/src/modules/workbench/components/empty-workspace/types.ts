@@ -1,6 +1,6 @@
-import type { Project } from "@/api";
+import type { ProjectEntry } from "../../projects-store";
 
 export type EmptyWorkspaceProps = {
-  projects: Project[] | undefined;
+  projects: ProjectEntry[] | undefined;
   onProject: (id: string) => void;
 };

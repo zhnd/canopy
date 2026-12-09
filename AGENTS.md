@@ -18,7 +18,7 @@
 ## Product Invariants
 
 - **Read-only**: no endpoint changes a repository, and the UI never writes to one. Editing code is the agents' job.
-- **Nothing on disk**: the server writes no files and keeps the project list in memory. Everything to remember lives in the browser's IndexedDB; the page registers the projects with the server again on load.
+- **Nothing on disk, no server-side list**: the server writes no files and keeps no project list. The project list and everything else to remember live in the browser's IndexedDB; every request names its project or worktree path, and the server only checks it (404 when it is not a git repository or worktree). A browser sees only the projects it added itself.
 - **Huge repositories**: a million files, a hundred thousand commits, tens of thousands of branches and tags. Design and verify every list, walk and git call at that scale.
 
 ## Verification

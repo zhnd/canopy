@@ -15,7 +15,7 @@ Two crates, one direction: `canopy` (the binary: HTTP) depends on `canopy-core` 
 | `canopy/src/api/` | `mod.rs` composes the areas into the router (with or without the timeout) and holds what every area shares: `AppState`, `blocking`, the `WorktreeQuery` / `WorktreePathQuery` query types. One file per area (`projects`, `files`, `search`, `git`, `events`, `system`) |
 | `canopy/src/error.rs` | `ApiError`: how a `canopy_core::Error` becomes an HTTP status and JSON |
 | `canopy/src/picker.rs` | the OS folder dialog and "reveal in Finder" |
-| `canopy-core/src/lib.rs` | the `Canopy` facade the API calls: the project allow-list, `authorize`, watches and their caches |
+| `canopy-core/src/lib.rs` | the `Canopy` facade the API calls: resolving projects, `authorize`, watches and their caches |
 | `canopy-core/src/<domain>.rs` or `<domain>/` | one module per domain (`fs`, `git`, `pathlist`, `paths`, `search`, `watch`, `worktree`, `history/`, ...) |
 
 **`canopy-core` stays plain:** synchronous, no axum / tokio / HTTP types, results as `canopy_core::Result`. `canopy` calls it only inside `blocking(...)` (`spawn_blocking`).
@@ -36,7 +36,7 @@ Two crates, one direction: `canopy` (the binary: HTTP) depends on `canopy-core` 
 
 ## Access Control
 
-- A request with a path must carry `worktree` and pass `Canopy::authorize` (the allow-list of registered projects' worktrees) first.
+- A request with a path must carry `worktree` and pass `Canopy::authorize` first (it must be an existing git worktree). The server keeps no project list: do not add one, the browser owns it.
 - Relative paths always go through `paths::resolve` / `resolve_existing`; never join paths yourself.
 - Hashes go through `check_sha` and ref names through `check_ref` before they reach git arguments (so a leading `-` is not read as an option, and `..` not as a range).
 - Without a token only loopback `Host` headers are accepted (against DNS rebinding); with a token, `/api` requires it. The folder dialog and "reveal in Finder" are only available without a token.

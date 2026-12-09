@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { queries } from "@/api";
 
 import { useGoTo } from "../../navigation";
+import { useProjectEntry } from "../../projects-store";
 import { useWorktree } from "../../worktree";
 import { useWorktreeTabs } from "../../worktree-tabs-store";
 import type { WorktreeTabsProps } from "./types";
@@ -17,7 +18,8 @@ export function useService({ project }: WorktreeTabsProps) {
   const add = useWorktreeTabs((s) => s.add);
   const close = useWorktreeTabs((s) => s.close);
   // the worktree switcher refetches this list: agents add and remove worktrees out of band
-  const worktrees = useQuery(queries.worktrees(project));
+  const entry = useProjectEntry(project);
+  const worktrees = useQuery({ ...queries.worktrees(entry?.path ?? ""), enabled: !!entry && !entry.error });
   const changeCount = useQuery({ ...queries.changes(worktree ?? ""), enabled: !!worktree }).data?.length ?? 0;
 
   const byPath = new Map(worktrees.data?.filter((w) => !w.bare).map((w) => [w.path, w]));

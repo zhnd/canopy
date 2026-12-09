@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "@/api";
 
 import { useGoTo } from "../../navigation";
+import { useProjectEntry } from "../../projects-store";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
@@ -10,6 +11,9 @@ export function useService() {
   const goTo = useGoTo();
   const onProject = (id: string | null) => goTo(id ? { project: id } : null);
   const onWorktree = (path: string) => project && goTo({ project, worktree: path });
+  const entry = useProjectEntry(project);
+  // a project the server could not find has no worktrees to list
+  const found = !!entry && !entry.error;
   const upstream = useQuery({ ...queries.repo(worktree ?? ""), enabled: !!worktree }).data?.upstream ?? null;
-  return { project, worktree, onProject, onWorktree, upstream };
+  return { project, worktree, onProject, onWorktree, upstream, found };
 }

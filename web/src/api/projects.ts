@@ -1,14 +1,14 @@
-// Registered projects and their worktrees.
+// Projects and their worktrees. The server keeps no list: the page sends the
+// paths from its own list (IndexedDB) and the server checks them.
 
 import type { Project } from "@/generated/Project";
 import type { Worktree } from "@/generated/Worktree";
 
-import { request } from "./client";
+import { qs, request } from "./client";
 
 export const projectsApi = {
-  projects: (signal?: AbortSignal) => request<Project[]>("/projects", { signal }),
-  addProject: (path: string) => request<Project>("/projects", { method: "POST", body: JSON.stringify({ path }) }),
-  removeProject: (id: string) => request<void>(`/projects/${id}`, { method: "DELETE" }),
-  worktrees: (projectId: string, signal?: AbortSignal) =>
-    request<Worktree[]>(`/projects/${projectId}/worktrees`, { signal }),
+  /** The project at a path (any folder inside it); 404 when gone or not a git repository. */
+  project: (path: string, signal?: AbortSignal) => request<Project>(`/project?${qs({ path })}`, { signal }),
+  worktrees: (projectPath: string, signal?: AbortSignal) =>
+    request<Worktree[]>(`/worktrees?${qs({ project: projectPath })}`, { signal }),
 };

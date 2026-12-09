@@ -15,24 +15,24 @@ pub mod search;
 pub mod watch;
 pub mod worktree;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use parking_lot::{Mutex, RwLock};
 
 pub use error::{Error, Result};
-use projects::{Project, ProjectStore};
+use projects::Project;
 use watch::{Watch, WatchHub};
 use worktree::Worktree;
 
-/// Starts empty: the page registers its projects (kept in the browser) on load.
+/// Holds no project list: every request names its project or worktree path,
+/// which is checked here (see [`Canopy::authorize`]).
 #[derive(Default)]
 pub struct Canopy {
-    projects: ProjectStore,
-    /// Canonical worktree root -> owning project id. The allow-list for every
-    /// path-taking request; refreshed from `git worktree list`.
-    roots: RwLock<HashMap<PathBuf, String>>,
+    /// Canonical worktree roots already checked to be git worktrees, so the
+    /// check (one `git worktree list`) runs once per worktree, not per request.
+    roots: RwLock<HashSet<PathBuf>>,
     /// Opened repositories, one per worktree root (gix handles are cheap to
     /// clone into thread-locals, expensive to open).
     repos: Mutex<HashMap<PathBuf, gix::ThreadSafeRepository>>,
@@ -40,84 +40,53 @@ pub struct Canopy {
 }
 
 impl Canopy {
-    // ---- projects -------------------------------------------------------
+    // ---- projects and worktrees -----------------------------------------
 
-    pub fn projects(&self) -> Vec<Project> {
-        self.projects.list()
-    }
-
-    pub fn add_project(&self, path: &Path) -> Result<Project> {
+    /// The project a path belongs to (any folder inside it works), or an
+    /// error when there is no such folder or it is not in a git repository.
+    pub fn project(&self, path: &Path) -> Result<Project> {
         let path = path
             .canonicalize()
-            .map_err(|_| Error::BadRequest(format!("no such directory: {}", path.display())))?;
+            .map_err(|_| Error::NotFound(format!("no such directory: {}", path.display())))?;
         let main = worktree::main_root(&path).map_err(|e| {
-            Error::BadRequest(format!("not a git repository: {} ({e})", path.display()))
+            Error::NotFound(format!("not a git repository: {} ({e})", path.display()))
         })?;
-        let project = self.projects.add(main)?;
-        self.worktrees(&project.id)?; // registers its roots
-        Ok(project)
+        Ok(Project::at(main))
     }
 
-    pub fn remove_project(&self, id: &str) -> Result<()> {
-        self.projects
-            .remove(id)?
-            .ok_or_else(|| Error::NotFound(format!("project {id}")))?;
-        let gone: Vec<PathBuf> = {
-            let mut roots = self.roots.write();
-            let gone = roots
-                .iter()
-                .filter(|(_, p)| *p == id)
-                .map(|(r, _)| r.clone())
-                .collect();
-            roots.retain(|_, p| p != id);
-            gone
-        };
-        let mut repos = self.repos.lock();
-        for r in gone {
-            repos.remove(&r);
-        }
-        Ok(())
+    /// The worktrees of the project at `path`.
+    pub fn worktrees(&self, path: &Path) -> Result<Vec<Worktree>> {
+        let project = self.project(path)?;
+        worktree::list(&project.path)
     }
 
-    // ---- worktrees ------------------------------------------------------
-
-    pub fn worktrees(&self, project_id: &str) -> Result<Vec<Worktree>> {
-        let project = self
-            .projects
-            .get(project_id)
-            .ok_or_else(|| Error::NotFound(format!("project {project_id}")))?;
-        let worktrees = worktree::list(&project.path)?;
-        let mut roots = self.roots.write();
-        roots.retain(|_, p| p != project_id);
-        for worktree in worktrees.iter().filter(|w| !w.bare && !w.prunable) {
-            roots.insert(worktree.path.clone(), project_id.to_string());
-        }
-        Ok(worktrees)
-    }
-
-    /// Map a client-supplied worktree path to its canonical root, or refuse.
-    /// Fast path is a hash lookup; on a miss the worktree lists are re-read
-    /// once (an agent may have just run `git worktree add`).
+    /// Map a client-supplied worktree path to its canonical root, or refuse
+    /// it (404) when it is not an existing git worktree. Checked once per
+    /// worktree; a removed worktree fails at `canonicalize`.
     pub fn authorize(&self, worktree: &str) -> Result<PathBuf> {
-        let deny = || Error::Forbidden(format!("not a registered worktree: {worktree}"));
-        let path = Path::new(worktree).canonicalize().map_err(|_| deny())?;
-        if self.roots.read().contains_key(&path) {
+        let missing = || Error::NotFound(format!("not a git worktree: {worktree}"));
+        let Ok(path) = Path::new(worktree).canonicalize() else {
+            self.forget(Path::new(worktree));
+            return Err(missing());
+        };
+        if self.roots.read().contains(&path) {
             return Ok(path);
         }
-        self.refresh_roots();
-        if self.roots.read().contains_key(&path) {
-            Ok(path)
-        } else {
-            Err(deny())
+        // run from inside: git lists every worktree of the repository, this one included
+        let listed = worktree::list(&path).map_err(|_| missing())?;
+        if !listed
+            .iter()
+            .any(|w| w.path == path && !w.bare && !w.prunable)
+        {
+            return Err(missing());
         }
+        self.roots.write().insert(path.clone());
+        Ok(path)
     }
 
-    fn refresh_roots(&self) {
-        for p in self.projects.list() {
-            if let Err(e) = self.worktrees(&p.id) {
-                tracing::warn!(project = %p.path.display(), "listing worktrees failed: {e}");
-            }
-        }
+    fn forget(&self, path: &Path) {
+        self.roots.write().remove(path);
+        self.repos.lock().remove(path);
     }
 
     // ---- read-only views (root must come from `authorize`) --------------

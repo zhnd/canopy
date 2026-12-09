@@ -8,14 +8,14 @@ import { projectsApi } from "./projects";
 /**
  * Queries several components read (TanStack Query's `queryOptions`): each
  * component asks for what it shows, and the cache serves one request to all
- * of them. The project list is `projectsQuery` in modules/workbench (it
- * registers the saved projects first).
+ * of them. The project list is `useProjectList` in modules/workbench.
  */
 export const queries = {
-  worktrees: (project: string) =>
+  /** The worktrees of the project at `projectPath`. */
+  worktrees: (projectPath: string) =>
     queryOptions({
-      queryKey: keys.worktrees(project),
-      queryFn: ({ signal }) => projectsApi.worktrees(project, signal),
+      queryKey: keys.worktrees(projectPath),
+      queryFn: ({ signal }) => projectsApi.worktrees(projectPath, signal),
     }),
   changes: (worktree: string) =>
     queryOptions({ queryKey: keys.changes(worktree), queryFn: ({ signal }) => filesApi.changes(worktree, signal) }),

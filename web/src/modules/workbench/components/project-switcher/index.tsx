@@ -44,7 +44,14 @@ export function ProjectSwitcher(props: ProjectSwitcherProps) {
                 <CommandItem key={p.id} value={`${p.name} ${p.path}`} onSelect={() => select(p.id)} className="group">
                   <ProjectAvatar name={p.name} />
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className={cn(p.id === project && "font-bold")}>{p.name}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className={cn(p.id === project && "font-bold")}>{p.name}</span>
+                      {p.error && (
+                        <span className="text-[11px] text-destructive" title={p.error}>
+                          找不到
+                        </span>
+                      )}
+                    </span>
                     <span className="truncate font-mono text-[11px] text-muted-foreground">{p.path}</span>
                   </div>
                   <button

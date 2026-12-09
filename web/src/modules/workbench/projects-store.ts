@@ -1,90 +1,105 @@
-import { queryOptions } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { api, isUnreachable, keys, type Project } from "@/api";
+import { api, isUnreachable, keys } from "@/api";
 
 import { storage } from "@/lib/state/storage";
 
 type ProjectsStore = {
-  /** Canonical paths of the registered projects, in order. */
+  /** Canonical paths of the user's projects, in order. */
   paths: string[];
-  setPaths: (paths: string[]) => void;
+  /** Add a project at the end (no-op when it is already there). */
+  add: (path: string) => void;
+  remove: (path: string) => void;
 };
 
 /**
- * Registered projects. The daemon keeps nothing on disk, so this record is
- * the source of truth: it is registered with the daemon again when the page
- * loads (`loadProjects`).
+ * The user's projects: this browser's list, the only one. The server keeps
+ * none; every request names the project or worktree path, and the server
+ * checks it.
  */
 export const useProjects = create<ProjectsStore>()(
   persist(
     (set, get) => ({
       paths: [],
       // every `set` is a storage write: only call it when the list changed
-      setPaths: (paths) => {
-        const prev = get().paths;
-        if (paths.length !== prev.length || paths.some((p, i) => p !== prev[i])) set({ paths });
+      add: (path) => {
+        if (!get().paths.includes(path)) set({ paths: [...get().paths, path] });
+      },
+      remove: (path) => {
+        if (get().paths.includes(path)) set({ paths: get().paths.filter((p) => p !== path) });
       },
     }),
     { name: "projects", version: 1, storage },
   ),
 );
 
-let registered: Promise<void> | null = null;
+/** A saved project as the server found it: `error` says why it could not (folder gone, not a repository). */
+export type ProjectEntry = {
+  /** Short id of the path, the `project` location parameter. */
+  id: string;
+  path: string;
+  name: string;
+  error: string | null;
+};
 
 /**
- * Query function for `keys.projects`: on first use registers the saved
- * projects with the daemon (one at a time, keeping their order), then saves
- * the daemon's list, which includes projects just added or removed.
- *
- * A project the server refuses (its folder is gone, it is no longer a git
- * repository) drops out of the list. A server that cannot be reached is
- * different: the registration is not done, so it throws and runs again on
- * the next try. Taking the list of a server that never got the projects
- * would save an empty list over the user's projects.
+ * Short stable id of a project path: FNV-1a over its bytes, lower 48 bits
+ * in hex. Saved pages name projects by it, so it must not change.
  */
-export async function loadProjects(signal?: AbortSignal): Promise<Project[]> {
-  registered ??= useProjects
-    .getState()
-    .paths.reduce<Promise<unknown>>(
-      (chain, path) =>
-        chain.then(() =>
-          api.addProject(path).catch((e) => {
-            if (isUnreachable(e)) throw e;
-          }),
-        ),
-      Promise.resolve(),
-    )
-    .then(() => undefined);
-  try {
-    await registered;
-  } catch (e) {
-    registered = null;
-    throw e;
+export function projectId(path: string): string {
+  let h = 0xcbf29ce484222325n;
+  for (const b of new TextEncoder().encode(path)) {
+    h ^= BigInt(b);
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
   }
-  const list = await api.projects(signal);
-  useProjects.getState().setPaths(list.map((p) => p.path));
-  return list;
+  return (h & 0xffffffffffffn).toString(16).padStart(12, "0");
+}
+
+const baseName = (path: string) =>
+  path
+    .split("/")
+    .filter(Boolean)
+    .pop()
+    ?.replace(/\.git$/, "") ?? path;
+
+/**
+ * Check every saved project with the server. A project it refuses stays in
+ * the list with its error, for the UI to show; a server that cannot be
+ * reached fails the whole query, which retries.
+ */
+async function checkProjects(paths: string[], signal?: AbortSignal): Promise<ProjectEntry[]> {
+  return Promise.all(
+    paths.map(async (path) => {
+      const entry = { id: projectId(path), path, name: baseName(path) };
+      try {
+        const project = await api.project(path, signal);
+        return { ...entry, name: project.name, error: null };
+      } catch (e) {
+        if (isUnreachable(e)) throw e;
+        return { ...entry, error: e instanceof Error ? e.message : String(e) };
+      }
+    }),
+  );
 }
 
 /**
- * Register the saved projects again and reload the list: the daemon forgets
- * them when it restarts while the page stays open.
+ * The saved projects, checked with the server. While the server cannot be
+ * reached (starting, being rebuilt) it keeps trying, every 5 seconds at most.
  */
-export function reregisterProjects(): Promise<Project[]> {
-  registered = null;
-  return loadProjects();
+export function useProjectList() {
+  const paths = useProjects((s) => s.paths);
+  return useQuery({
+    queryKey: [...keys.projects, paths],
+    queryFn: ({ signal }) => checkProjects(paths, signal),
+    retry: (_, error) => isUnreachable(error),
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 5_000),
+  });
 }
 
-/**
- * The project list, after the saved projects are registered with the
- * server. While the server cannot be reached (it is starting or being
- * rebuilt) it keeps trying, every 5 seconds at most; the workbench waits.
- */
-export const projectsQuery = queryOptions({
-  queryKey: keys.projects,
-  queryFn: ({ signal }) => loadProjects(signal),
-  retry: (_, error) => isUnreachable(error),
-  retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 5_000),
-});
+/** A project of the list by id, or undefined. */
+export function useProjectEntry(id: string | null): ProjectEntry | undefined {
+  const list = useProjectList().data;
+  return id ? list?.find((p) => p.id === id) : undefined;
+}

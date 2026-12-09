@@ -23,7 +23,7 @@ Rust server (axum)              crates/canopy
                 _next/static cached forever, with ETags
         │
 Domain layer                    crates/canopy-core (HTTP-agnostic, all synchronous)
-  ├─ projects   in-memory allow-list of projects (registered by the page, never written to disk)
+  ├─ projects   a project resolved from a path (the browser keeps the list; the server keeps none)
   ├─ worktree   git worktree list --porcelain -z
   ├─ paths      path confinement: plain segments only, still inside the worktree after canonicalize
   ├─ pathlist   parallel walk plus presorting (same order as @pierre/trees' default)
@@ -54,9 +54,9 @@ Inspired by WebStorm's New UI (islands), modern VS Code (tabs, breadcrumbs, one 
 
 ## Key decisions
 
-**Read-only, and no traces.** The server writes no files: the project list lives in memory and the page registers it again on load. git runs with `GIT_OPTIONAL_LOCKS=0`, so `git status` never takes `index.lock` and never gets in the way of the agent's own git commands.
+**Read-only, and no traces.** The server writes no files and keeps no project list: the browser holds the list and names a project or worktree path in every request. git runs with `GIT_OPTIONAL_LOCKS=0`, so `git status` never takes `index.lock` and never gets in the way of the agent's own git commands.
 
-**Access control by allow-list.** Every request with a path names a worktree (`worktree`, absolute path) that must appear in `git worktree list` of a registered project. On a miss the worktree list is read again, since an agent may just have run `git worktree add`. Relative paths then go through `paths::resolve`: no `..`, no absolute paths, and still inside the worktree after following symlinks.
+**Every request is checked, nothing is registered.** Every request with a path names a worktree (`worktree`, absolute path); `authorize` checks it is an existing git worktree (it appears in the `git worktree list` run from inside it) and remembers the answer, so the check costs one git call per worktree. Otherwise the answer is 404, which the UI shows. Project requests name the project's path the same way. A server-side list gave no protection anyway (any local client could register any path), was shared by every browser on the machine (a private window saw your projects) and had to be registered again after every restart. On loopback anything that can reach the port can read any repository on the disk; the `--token` option is the protection when that matters. Relative paths then go through `paths::resolve`: no `..`, no absolute paths, and still inside the worktree after following symlinks.
 
 **git CLI and gix side by side.**
 - `status` and `worktree list` use the git CLI: git has fsmonitor and the untracked cache, which makes it the fastest and most faithful implementation.
@@ -85,9 +85,9 @@ Built for large monorepos (tested with 1.12M files, 27k of them not ignored).
 - A linked worktree's git directory lives in the main repository's `.git/worktrees/<name>` and is watched too, so commits and `git add` reach the page.
 - From an external file change to the refreshed diff on the page: about 200ms.
 - The stream is sent with `Cache-Control: no-cache, no-transform` so proxies (the Next dev server, nginx) pass each event through instead of compressing and buffering it.
-- The workbench renders nothing that asks about a worktree until the page has registered its saved projects with the server, since the server refuses every such request before (a freshly started server knows no projects). If the server cannot be reached (stopped, restarting, rebuilding under `pnpm dev`), the page says it is connecting and keeps retrying, every 5 seconds at most.
-- "Cannot be reached" and "refused" are told apart: the server always answers an error with a JSON body, so a network error or an answer without one (the development proxy's 500 while the server is down) means unreachable. Only a project the server refused (its folder is gone) drops out of the saved list; while the server is unreachable the registration is not considered done and runs again. Treating both the same once replaced the user's saved projects with the empty list of a server that had just come back.
-- The page opens the stream only after that registration; otherwise the server refuses it. The browser retries a dropped stream by itself but never a refused one, so when the server restarts and forgets the projects, the page registers them again and reconnects. After any gap, every query in use is refetched. The top bar says so only while the stream is down; when it is connected nothing is shown.
+- On load the page checks each saved project with the server (`GET /api/project?path=`). A project the server refuses (folder gone, not a repository) stays in the list, marked missing; showing it gives a page that says so and offers to remove it. The workbench renders once this check is done. If the server cannot be reached (stopped, restarting, rebuilding under `pnpm dev`), the page says it is connecting and keeps retrying, every 5 seconds at most.
+- "Cannot be reached" and "refused" are told apart: the server always answers an error with a JSON body, so a network error or an answer without one (the development proxy's 500 while the server is down) means unreachable, and the check runs again instead of marking every project missing.
+- The browser retries a dropped stream by itself but never a refused one (the development proxy answers 500 while the server restarts), so the page reconnects itself after 3 seconds. A restarted server needs nothing from the page. After any gap, every query in use is refetched. The top bar says so only while the stream is down; when it is connected nothing is shown.
 
 **Never hang the page.** A browser opens at most 6 HTTP/1.1 connections per origin, so a few stuck requests freeze everything. Therefore:
 - Plain API routes time out after 30 seconds (504). Only SSE (`/events`), the folder dialog (`/pick-folder`) and `/reveal` are exempt.
@@ -181,7 +181,7 @@ There is one zustand store per concern, in the module it belongs to, each holdin
 | File | Store (record) | Concern | Saved |
 |---|---|---|---|
 | `lib/state/preferences.ts` | `usePreferences` (`preferences`) | display preferences: wrap, blame, diff layout, list / tree, open repository sections, panel layouts | yes |
-| `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | project paths. `loadProjects` is the query function of `projectsQuery`: on first use it registers the saved projects with the server in order, then saves the server's list | yes |
+| `modules/workbench/projects-store.ts` | `useProjects` (`projects`) | the user's project paths, the only project list. `useProjectList` checks them with the server; a project's id (the `project` location parameter) is a hash of its path (`projectId`) | yes |
 | `modules/workbench/session-store.ts` | `useSession` (`session`) | the worktree open last (overall and per project) and each worktree's last page (route and location parameters) | yes |
 | `modules/workbench/worktree-tabs-store.ts` | `useWorktreeTabs` (`worktree-tabs`) | each project's open worktree tabs, shared by every window | yes |
 | `modules/files/editor-store.ts` | `useEditorStore` (`editor`) | each worktree's tabs (VS Code preview rules) and recent files | yes |
@@ -230,12 +230,10 @@ The front end's types for these responses are generated from the Rust types: eac
 | Method | Path | Does |
 |---|---|---|
 | GET | `/api/health` | `ok` |
-| GET | `/api/projects` | registered projects |
-| POST | `/api/projects` `{path}` | register a project (any subfolder works and resolves to the main worktree; `~` allowed) |
-| DELETE | `/api/projects/{id}` | unregister (nothing on disk is touched) |
+| GET | `/api/project?path=` | the project at a path: name and canonical path of the main worktree (any subfolder works; `~` allowed); 404 when the folder is gone or not a git repository |
 | POST | `/api/pick-folder` | system folder dialog, returns `{path}` (`null` when cancelled); local only, otherwise 501 |
 | POST | `/api/reveal` | reveal a file in Finder / the file manager; local only |
-| GET | `/api/projects/{id}/worktrees` | worktrees |
+| GET | `/api/worktrees?project=` | the worktrees of the project at that path |
 | GET | `/api/paths?worktree=` | every path of the tree, presorted |
 | GET | `/api/tree?worktree=&path=` | one directory level (for lazy loading; unused by the UI today) |
 | GET | `/api/file?worktree=&path=` | file content: `text`, `binary` or `too_large` |

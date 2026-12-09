@@ -2,7 +2,7 @@
 
 A read-only web viewer for git worktrees and the changes coding agents make in them. Agents edit the code; Canopy is for looking at it:
 
-- Register several git repositories and keep several of a repository's worktrees open as tabs in the title bar. The + button opens another worktree; closing a tab (its ×, a middle-click or the context menu) only hides it, and each worktree keeps its own page state. A worktree removed with `git worktree remove` loses its tab.
+- Add several git repositories and keep several of a repository's worktrees open as tabs in the title bar. The + button opens another worktree; closing a tab (its ×, a middle-click or the context menu) only hides it, and each worktree keeps its own page state. A worktree removed with `git worktree remove` loses its tab.
 - File tree (gitignore-aware, filter by name, git status marks) and a syntax-highlighted code viewer.
 - Quick open, project-wide content search, find in file, and Cmd+click to jump to a definition or an imported file.
 - Changes view: the files changed against HEAD (untracked files included) on the left, their diffs reviewed one at a time in the middle (⌥↓ / ⌥↑ to step), without taking over the editor tabs. Split or unified diffs.
@@ -28,7 +28,7 @@ pnpm build                  # build the UI, then the release binary
 
 Click "+ 添加仓库" (add repository) on the left to pick a folder with the system dialog. When no dialog is available (remote access, or Linux without zenity / kdialog), you can type a path instead; `~` works.
 
-Canopy writes nothing to disk. The project list, preferences and each worktree's page state (last page, tabs, searches, Git view settings) live in the browser's IndexedDB, and the page registers the projects with the server again when it loads. The address bar shows only the view (`/`, `/changes`, `/git`, `/search`); which project, worktree, file or commit you are looking at is kept per browser tab, so a reload keeps your place, two tabs can show different worktrees, and a new tab opens where you were last. Copying the address does not carry the project or file along. Browsers keep this data per host and port, so always open Canopy at the same address (default `http://127.0.0.1:7878`).
+Canopy writes nothing to disk. The project list, preferences and each worktree's page state (last page, tabs, searches, Git view settings) live in the browser's IndexedDB. The server keeps no list of its own: each browser sees only the projects added in it (a private window starts empty), and a project whose folder is gone or is no longer a repository shows as missing, with a button to remove it. The address bar shows only the view (`/`, `/changes`, `/git`, `/search`); which project, worktree, file or commit you are looking at is kept per browser tab, so a reload keeps your place, two tabs can show different worktrees, and a new tab opens where you were last. Copying the address does not carry the project or file along. Browsers keep this data per host and port, so always open Canopy at the same address (default `http://127.0.0.1:7878`).
 
 | Flag | Environment | Default | Meaning |
 |---|---|---|---|

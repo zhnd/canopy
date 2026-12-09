@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ActivityBar } from "../activity-bar";
 import { EmptyWorkspace } from "../empty-workspace";
 import { ISLAND } from "../panels/constants";
+import { ProjectMissing } from "../project-missing";
 import { ServerWaiting } from "../server-waiting";
 import { StatusBar } from "../status-bar";
 import { TitleBar } from "../title-bar";
@@ -29,19 +30,25 @@ const DefinitionPicker = dynamic(
 
 /**
  * Title bar, activity bar, status bar and what opens over the views. The
- * view itself (the page) reads the URL and its data on its own. Nothing
- * renders before the saved projects are registered with the server: until
- * then it refuses every request about their worktrees.
+ * view itself (the page) reads its location and data on its own. It renders
+ * once the saved projects have been checked with the server, so names,
+ * paths and missing projects are known.
  */
 export function Shell({ children }: ShellProps) {
-  const { worktree, projects, onProject, quickOpenLoaded, definition, ready, waiting, error } = useService();
+  const { worktree, projects, onProject, quickOpenLoaded, definition, ready, waiting, error, missing } = useService();
   if (!ready) return waiting ? <ServerWaiting error={error} /> : null;
 
   return (
     <div className="flex h-screen flex-col bg-canvas">
       <TitleBar />
       <div className="flex min-h-0 flex-1 pr-2.5">
-        {worktree ? (
+        {missing ? (
+          <div className="flex min-h-0 flex-1 pl-2.5">
+            <section className={cn(ISLAND, "flex flex-1")}>
+              <ProjectMissing project={missing} />
+            </section>
+          </div>
+        ) : worktree ? (
           <>
             <ActivityBar />
             {children}
@@ -56,7 +63,7 @@ export function Shell({ children }: ShellProps) {
       </div>
       <GitDetailDialog />
       <StatusBar />
-      {worktree && quickOpenLoaded && <QuickOpen />}
+      {worktree && !missing && quickOpenLoaded && <QuickOpen />}
       {definition && <DefinitionPicker />}
     </div>
   );

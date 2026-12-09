@@ -7,7 +7,7 @@ import type { SearchOptions } from "./search";
 
 export const keys = {
   projects: ["projects"] as const,
-  worktrees: (projectId: string) => ["worktrees", projectId] as const,
+  worktrees: (projectPath: string) => ["worktrees", projectPath] as const,
   paths: (worktree: string) => ["paths", worktree] as const,
   file: (worktree: string, path: string) => ["file", worktree, path] as const,
   changes: (worktree: string) => ["changes", worktree] as const,

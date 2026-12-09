@@ -9,17 +9,16 @@ import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 
 import { useWorktreeEvents } from "../../events";
 import { useGoTo } from "../../navigation";
-import { projectsQuery } from "../../projects-store";
+import { useProjectList } from "../../projects-store";
 import { savedPage, useSession } from "../../session-store";
 import { useGlobalShortcuts } from "../../shortcuts";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
-  const { worktree } = useWorktree();
-  const projects = useQuery(projectsQuery);
+  const { project, worktree } = useWorktree();
+  const projects = useProjectList();
 
-  // after the saved projects are registered again, or the server refuses the stream
-  useWorktreeEvents(projects.isSuccess ? worktree : null);
+  useWorktreeEvents(worktree);
   useGlobalShortcuts();
   useRememberPage();
   useCleanAddress();
@@ -33,13 +32,25 @@ export function useService() {
   if (quickOpen && !quickOpenLoaded) setQuickOpenLoaded(true);
   const definition = useDefinitionStore((s) => s.name !== null);
 
-  // views ask the server about the worktree, which it refuses until its project is registered
+  // the saved projects, checked with the server: names, paths, and which are missing
   const ready = projects.isSuccess;
-  // nothing while the first try runs (a few milliseconds); a message once it failed
+  // nothing while the first check runs (a few milliseconds); a message once it failed
   const waiting = !ready && (projects.isError || projects.failureCount > 0);
   const error = projects.isError ? projects.error.message : null;
+  // the project this tab shows, when the server could not find it
+  const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
 
-  return { worktree, projects: projects.data, onProject, quickOpenLoaded, definition, ready, waiting, error };
+  return {
+    worktree,
+    projects: projects.data,
+    onProject,
+    quickOpenLoaded,
+    definition,
+    ready,
+    waiting,
+    error,
+    missing,
+  };
 }
 
 /** Remember each worktree's page, so a new tab or switching back lands there. */
@@ -76,8 +87,9 @@ function useDefaultWorktree() {
   const open = useOpenLocation();
   const replaceAll = useLocationStore((s) => s.replaceAll);
   const { project, worktree } = useWorktree();
-  const projects = useQuery(projectsQuery);
-  const worktrees = useQuery({ ...queries.worktrees(project ?? ""), enabled: !!project && projects.isSuccess });
+  const projects = useProjectList();
+  const entry = projects.data?.find((p) => p.id === project);
+  const worktrees = useQuery({ ...queries.worktrees(entry?.path ?? ""), enabled: !!entry && !entry.error });
 
   useEffect(() => {
     const list = projects.data;

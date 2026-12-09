@@ -1,9 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { FolderPlus, type LucideIcon, TextCursorInput } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ApiError, api, keys, type Project } from "@/api";
+import { ApiError, api } from "@/api";
+
+import { type ProjectEntry, projectId, useProjects } from "../projects-store";
 
 /** One way to add a repository, shown the same in the title bar and on the empty page. */
 export type AddAction = {
@@ -24,16 +26,16 @@ export type AddAction = {
  * the server has no dialog, 501). Both places that add a repository render
  * `actions` and, while `typing`, the `PathForm`.
  */
-export function useAddProject(onAdded: (project: Project) => void) {
-  const qc = useQueryClient();
+export function useAddProject(onAdded: (project: ProjectEntry) => void) {
   const [typing, setTyping] = useState(false);
 
   const add = useMutation({
-    mutationFn: (path: string) => api.addProject(path),
+    // the server only checks the folder and resolves the repository; the list is this browser's
+    mutationFn: (path: string) => api.project(path),
     onSuccess: (p) => {
-      qc.invalidateQueries({ queryKey: keys.projects });
+      useProjects.getState().add(p.path);
       setTyping(false);
-      onAdded(p);
+      onAdded({ id: projectId(p.path), path: p.path, name: p.name, error: null });
       toast.success(`已添加 ${p.name}`);
     },
     onError: (e) => toast.error("添加仓库失败", { description: e.message }),
