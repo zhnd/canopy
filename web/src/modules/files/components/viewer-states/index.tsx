@@ -1,6 +1,7 @@
-import { FileWarning } from "lucide-react";
+import { Equal, FileWarning } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function Loading() {
@@ -24,6 +25,22 @@ export function Unviewable({ title, detail }: { title: string; detail?: string }
         <EmptyTitle className="text-sm">{title}</EmptyTitle>
         {detail && <EmptyDescription className="text-xs">{detail}</EmptyDescription>}
       </EmptyHeader>
+    </Empty>
+  );
+}
+
+/** A diff with nothing to draw: the file changed, but no line shows a change (why: `detail`). */
+export function NoLineChanges({ title, detail, action }: { title: string; detail?: string; action?: ReactNode }) {
+  return (
+    <Empty className="border-0">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Equal />
+        </EmptyMedia>
+        <EmptyTitle className="text-sm">{title}</EmptyTitle>
+        {detail && <EmptyDescription className="text-xs">{detail}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
     </Empty>
   );
 }

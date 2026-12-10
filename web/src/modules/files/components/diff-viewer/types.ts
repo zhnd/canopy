@@ -52,3 +52,6 @@ export type Props = {
 
 /** One stop per change block, like VS Code's "Go to Next Difference". */
 export type ChangeStop = { line: number; side: "additions" | "deletions" };
+
+/** Why a diff has no hunk to draw: only whitespace changed (and it is ignored), an empty file came or went, only the name changed, or the two sides are the same. */
+export type Unchanged = "whitespace" | "created" | "removed" | "renamed" | "same";

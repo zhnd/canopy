@@ -5,6 +5,7 @@ import { CodeView, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
 import { ArrowDown, ArrowUp, Pilcrow } from "lucide-react";
 
 import { Segmented } from "@/components/segmented";
+import { Button } from "@/components/ui/button";
 import { codeOptions } from "@/lib/highlight";
 import type { Preferences } from "@/lib/state/preferences";
 
@@ -13,7 +14,7 @@ import { FluidDiff } from "../fluid-diff";
 import { IconAction } from "../icon-action";
 import { ImageDiff } from "../image-diff";
 import { ViewerHeader } from "../viewer-header";
-import { Loading, Unviewable } from "../viewer-states";
+import { Loading, NoLineChanges, Unviewable } from "../viewer-states";
 import { DIFF_LAYOUTS } from "./constants";
 import type { Props } from "./types";
 import { useService } from "./use-service";
@@ -33,6 +34,7 @@ export function DiffViewer(props: Props) {
     wrap,
     ignoreWhitespace,
     toggleIgnoreWhitespace,
+    unchanged,
     lineHeight,
     themeType,
     inline,
@@ -108,6 +110,22 @@ export function DiffViewer(props: Props) {
         <Unviewable title={`${reason}，无法显示 diff`} />
       ) : placeholder ? (
         placeholder
+      ) : unchanged === "whitespace" ? (
+        <NoLineChanges
+          title="只有空白变动"
+          detail="已忽略空白（git diff -w）：去掉空白后，两边一样。"
+          action={
+            <Button variant="outline" size="sm" onClick={toggleIgnoreWhitespace}>
+              显示空白变动
+            </Button>
+          }
+        />
+      ) : unchanged === "renamed" ? (
+        <NoLineChanges title="只改了文件名" detail={`内容没变：${props.oldPath} → ${path}`} />
+      ) : unchanged ? (
+        <NoLineChanges
+          title={{ created: "新建了一个空文件", removed: "删除了一个空文件", same: "内容没有变化" }[unchanged]}
+        />
       ) : fluid && fileDiff ? (
         <FluidDiff
           worktree={worktree}

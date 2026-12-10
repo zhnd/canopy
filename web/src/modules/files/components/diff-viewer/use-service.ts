@@ -13,7 +13,7 @@ import { useDiffNav } from "../../diff-nav-store";
 import { previewKind, unrenderable } from "../../libs";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
 import { changeStops } from "./libs";
-import type { Props } from "./types";
+import type { Props, Unchanged } from "./types";
 
 /** Two columns unless the reader chose unified; shared by every diff. */
 export function useDiffStyle() {
@@ -107,6 +107,15 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
   // computed and showable: a diff still loading, unviewable or failed has no change stops either
   const ready = !!fileDiff && !reason && !q.error && !placeholder;
   const stops = useMemo(() => (placeholder ? [] : changeStops(fileDiff)), [fileDiff, placeholder]);
+  // A diff with no hunk draws nothing in any layout: say why instead of a blank page.
+  const unchanged = useMemo((): Unchanged | null => {
+    if (!ready || !fileDiff || fileDiff.hunks.length > 0 || !q.data) return null;
+    if (ignoreWhitespace && (q.data.changes?.exact.length ?? 0) > 0) return "whitespace";
+    if (!q.data.old) return "created";
+    if (!q.data.new) return "removed";
+    if (oldPath && oldPath !== path) return "renamed";
+    return "same";
+  }, [ready, fileDiff, q.data, ignoreWhitespace, oldPath, path]);
   const stats = useMemo(() => {
     if (!fileDiff) return null;
     let add = 0;
@@ -173,6 +182,7 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
     wrap,
     ignoreWhitespace,
     toggleIgnoreWhitespace,
+    unchanged,
     lineHeight,
     themeType,
     inline,
