@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Lock, MessageSquare, Plus } from "lucide-react";
+import { FileDiff, History, Lock, MessageSquare, Plus } from "lucide-react";
 
 import type { Worktree } from "@/api";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -23,10 +23,12 @@ const TAG = "shrink-0 rounded border px-1 font-sans text-[10.5px] leading-4 whit
  */
 export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
   const { worktree } = props;
-  const { open, setOpen, count, opened, others, mainPath, select, pending } = useService(props);
+  const { open, setOpen, count, opened, others, mainPath, select, pending, counting, countUncommitted, uncommitted } =
+    useService(props);
 
   const row = (w: Worktree) => {
     const left = pending(w.path);
+    const dirty = uncommitted(w.path);
     return (
       <CommandItem
         key={w.path}
@@ -53,8 +55,17 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
             <bdi>{worktreeLocation(w, mainPath)}</bdi>
           </span>
         </div>
-        {(left.comments > 0 || left.stale > 0) && (
+        {(left.comments > 0 || left.stale > 0 || dirty !== null) && (
           <span className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
+            {dirty !== null && (
+              <span
+                className={cn("flex items-center gap-0.5", dirty ? "text-git-add" : "text-muted-foreground")}
+                title={dirty === "loading" ? "正在统计" : dirty ? `${dirty} 个文件有未提交的改动` : "没有未提交的改动"}
+              >
+                <FileDiff className="size-3" />
+                {dirty === "loading" ? "…" : dirty || "干净"}
+              </span>
+            )}
             {left.comments > 0 && (
               <span className="flex items-center gap-0.5 text-signal" title={`${left.comments} 条评论还没发给 agent`}>
                 <MessageSquare className="size-3" />
@@ -89,6 +100,23 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
             {others.length > 0 && <CommandGroup heading="其他工作区">{others.map(row)}</CommandGroup>}
           </CommandList>
         </Command>
+        {count > 0 && (
+          <div className="flex items-center border-t px-2.5 py-1.5 text-[11.5px] text-muted-foreground">
+            {counting ? (
+              <span>未提交的改动只在这次打开时统计，不随后续改动更新</span>
+            ) : (
+              <button
+                type="button"
+                onClick={countUncommitted}
+                className="flex items-center gap-1 rounded px-1 py-0.5 hover:bg-chrome-hover hover:text-foreground"
+                title="对每个工作区跑一次 git status；大仓库会慢一些"
+              >
+                <FileDiff className="size-3" />
+                统计各工作区的未提交改动
+              </button>
+            )}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

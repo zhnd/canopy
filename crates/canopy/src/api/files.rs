@@ -58,15 +58,18 @@ struct RawQuery {
     path: String,
     /// The file as it was in this revision (a commit id or ref) instead of on disk.
     revision: Option<String>,
+    /// A blob by object id instead (`path` then only gives the type).
+    oid: Option<String>,
 }
 
 async fn raw(State(c): State<AppState>, Query(q): Query<RawQuery>) -> ApiResult<Response> {
     let path = q.path.clone();
     let bytes = blocking(move || {
         let root = c.authorize(&q.worktree)?;
-        match &q.revision {
-            Some(rev) => c.read_raw_at(&root, rev, &q.path),
-            None => c.read_raw(&root, &q.path),
+        match (&q.oid, &q.revision) {
+            (Some(oid), _) => c.read_raw_blob(&root, oid),
+            (None, Some(rev)) => c.read_raw_at(&root, rev, &q.path),
+            (None, None) => c.read_raw(&root, &q.path),
         }
     })
     .await?;

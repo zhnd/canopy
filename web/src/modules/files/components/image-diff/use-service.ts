@@ -1,12 +1,8 @@
 import { type PointerEvent, type SyntheticEvent, useState } from "react";
 
-import { api } from "@/api";
-
 import type { ImageDiffMode, ImageSize, Props } from "./types";
 
-export function useService({ worktree, path, oldPath, hasOld, hasNew, version }: Props) {
-  const oldUrl = hasOld ? api.rawUrl(worktree, oldPath ?? path, version, "HEAD") : null;
-  const newUrl = hasNew ? api.rawUrl(worktree, path, version) : null;
+export function useService({ oldUrl, newUrl }: Props) {
   const [mode, setMode] = useState<ImageDiffMode>("side");
   // swipe: where the new image starts, from the left; onion skin: the new image's opacity
   const [split, setSplit] = useState(50);

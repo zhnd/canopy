@@ -7,6 +7,12 @@ import type { FileDiff } from "@/api";
 export type DiffSource = {
   queryKey: readonly unknown[];
   load: (signal: AbortSignal) => Promise<FileDiff>;
+  /**
+   * The sides' blob ids, so a changed image can be shown as pictures; `new`
+   * null reads the worktree (an uncommitted side). Without it an image from
+   * this source shows as bytes.
+   */
+  images?: { old: string | null; new: string | null };
 };
 
 /**

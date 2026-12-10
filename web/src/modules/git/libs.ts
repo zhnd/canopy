@@ -2,7 +2,7 @@ import { toast } from "sonner";
 
 import type { CommitFile } from "@/api";
 
-import { AVATAR_HUES } from "./constants";
+import { AVATAR_HUES, NULL_OID } from "./constants";
 
 /** Copy to the clipboard and confirm with a toast. */
 export function copy(text: string, label: string) {
@@ -27,3 +27,6 @@ export function diffStats(files: CommitFile[]) {
   const del = files.reduce((n, f) => n + (f.deletions ?? 0), 0);
   return { add, del };
 }
+
+/** A blob id as the diff view takes it: null for git's all-zero id (no blob). */
+export const blobId = (oid: string) => (NULL_OID.test(oid) ? null : oid);

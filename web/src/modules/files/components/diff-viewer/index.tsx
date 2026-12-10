@@ -115,7 +115,7 @@ export function DiffViewer(props: Props) {
       ) : !q.data ? (
         <Loading />
       ) : image && !placeholder ? (
-        <ImageDiff worktree={worktree} path={path} oldPath={props.oldPath ?? null} {...image} />
+        <ImageDiff {...image} />
       ) : reason ? (
         <Unviewable title={`${reason}，无法显示 diff`} />
       ) : placeholder ? (

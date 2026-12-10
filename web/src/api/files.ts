@@ -7,16 +7,20 @@ import type { PathList } from "@/generated/PathList";
 
 import { qs, request, token } from "./client";
 
+/** Where `rawUrl` reads a file from: the worktree, unless a revision or a blob id is given. */
+export type RawSource = { version?: number; revision?: string; oid?: string };
+
 export const filesApi = {
   paths: (worktree: string, signal?: AbortSignal) => request<PathList>(`/paths?${qs({ worktree })}`, { signal }),
   /**
    * A file's bytes as a URL, for `<img>` and the PDF viewer (they cannot send
    * headers, hence the token in the query). `version` changes the URL when
    * the file changed, so the browser loads it again. With `revision`, the
-   * file as it was in that commit (the old side of an image diff).
+   * file as it was in that commit; with `oid`, that blob (`path` then only
+   * gives the type): the sides of an image diff.
    */
-  rawUrl: (worktree: string, path: string, version?: number, revision?: string) =>
-    `/api/raw?${qs({ worktree, path, revision: revision ?? null, v: version ? String(version) : null, token: token() })}`,
+  rawUrl: (worktree: string, path: string, { version, revision, oid }: RawSource = {}) =>
+    `/api/raw?${qs({ worktree, path, revision, oid, v: version ? String(version) : null, token: token() })}`,
   file: (worktree: string, path: string, signal?: AbortSignal) =>
     request<FileContent>(`/file?${qs({ worktree, path })}`, { signal }),
   changes: (worktree: string, signal?: AbortSignal) => request<Change[]>(`/changes?${qs({ worktree })}`, { signal }),

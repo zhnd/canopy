@@ -164,6 +164,20 @@ impl Canopy {
         Ok(bytes)
     }
 
+    /// A blob's bytes by object id, for image previews of commits and
+    /// comparisons; refused past [`fs::MAX_RAW_BYTES`] like a worktree file.
+    pub fn read_raw_blob(&self, root: &Path, oid: &str) -> Result<Vec<u8>> {
+        let bytes = self.blob_bytes(root, oid)?;
+        if bytes.len() as u64 > fs::MAX_RAW_BYTES {
+            return Err(Error::BadRequest(format!(
+                "too large to preview: {} bytes (limit {})",
+                bytes.len(),
+                fs::MAX_RAW_BYTES
+            )));
+        }
+        Ok(bytes)
+    }
+
     fn bytes_at(&self, root: &Path, rev: &str, path: &str) -> Result<Option<Vec<u8>>> {
         paths::join(root, path)?;
         let ok = !rev.is_empty()
@@ -196,6 +210,10 @@ impl Canopy {
 
     /// A blob by object id (for expanding context in commit diffs).
     pub fn blob(&self, root: &Path, oid: &str) -> Result<fs::FileContent> {
+        Ok(fs::classify(self.blob_bytes(root, oid)?))
+    }
+
+    fn blob_bytes(&self, root: &Path, oid: &str) -> Result<Vec<u8>> {
         let id = gix::ObjectId::from_hex(oid.as_bytes())
             .map_err(|_| Error::BadRequest(format!("invalid object id: {oid}")))?;
         let repo = self.repo(root)?;
@@ -203,7 +221,7 @@ impl Canopy {
         if obj.kind != gix::object::Kind::Blob {
             return Err(Error::BadRequest(format!("not a blob: {oid}")));
         }
-        Ok(fs::classify(obj.detach().data))
+        Ok(obj.detach().data)
     }
 
     /// Content search; `cancel` is polled so an abandoned request stops early.

@@ -19,7 +19,7 @@ const SEGMENT =
 const dims = (s: ImageSize | null) => (s ? `${s.w} × ${s.h}` : "…");
 
 /**
- * A changed image, before (HEAD) and after (the worktree), as Kaleidoscope and
+ * A changed image, before and after, as Kaleidoscope and
  * GitHub show them: side by side, swiped across (drag over the images), or one
  * over the other with the new one's opacity on a slider. An added or deleted
  * image shows alone.

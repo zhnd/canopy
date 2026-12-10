@@ -6,6 +6,7 @@ import { useNavigate } from "@/lib/state/location";
 import type { DiffSource } from "@/modules/files/components/diff-viewer";
 
 import { NULL_OID } from "../../constants";
+import { blobId } from "../../libs";
 import { useCloseDetail, useOpenCommit } from "../../navigation";
 import type { Props } from "./types";
 
@@ -45,8 +46,10 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
         const [before, after] = await Promise.all([blob(f.old_oid), newSide]);
         return { path, old_path: f.old_path, old: before, new: after };
       },
+      // an all-zero id is a side that does not exist, or (compared with uncommitted changes) the worktree
+      images: file && { old: blobId(file.old_oid), new: blobId(file.new_oid) },
     }),
-    [qc, worktree, base, withUncommitted, path],
+    [qc, worktree, base, withUncommitted, path, file],
   );
 
   const step = (dir: 1 | -1) => {

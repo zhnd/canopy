@@ -1,14 +1,7 @@
 export type Props = {
-  worktree: string;
-  /** The file in the worktree. */
-  path: string;
-  /** Its path at HEAD when it was renamed. */
-  oldPath: string | null;
-  /** Whether each side exists: an added file has no old side, a deleted one no new side. */
-  hasOld: boolean;
-  hasNew: boolean;
-  /** Changes when the diff was read again, so the browser loads both images again. */
-  version: number;
+  /** The image before and after, as URLs; null for a side that does not exist (added, deleted). */
+  oldUrl: string | null;
+  newUrl: string | null;
 };
 
 export type ImageDiffMode = "side" | "swipe" | "onion";

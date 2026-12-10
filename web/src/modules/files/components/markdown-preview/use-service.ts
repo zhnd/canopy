@@ -20,7 +20,7 @@ export function useService({ worktree, path, content }: Props) {
   const imageSrc = (src: string | undefined) => {
     if (!src || EXTERNAL.test(src)) return src;
     const file = resolveRelative(path, src);
-    return file ? api.rawUrl(worktree, file, touches.find((t) => t.path === file)?.at) : undefined;
+    return file ? api.rawUrl(worktree, file, { version: touches.find((t) => t.path === file)?.at }) : undefined;
   };
 
   /** A link: `#id` scrolls, to a file of the worktree opens it in Canopy, external ones open in a new tab. */

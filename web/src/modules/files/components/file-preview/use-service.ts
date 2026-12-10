@@ -15,7 +15,7 @@ export function useService({ worktree, path, kind }: Props) {
   // the URL changes only when the change stream says this file changed, not on every
   // refetch (a reconnect's resync would reload the PDF viewer back to page 1)
   const touchedAt = useTouches(worktree).find((t) => t.path === path)?.at;
-  const url = q.data ? api.rawUrl(worktree, path, touchedAt) : null;
+  const url = q.data ? api.rawUrl(worktree, path, { version: touchedAt }) : null;
   const markdown = kind === "markdown" && q.data?.kind === "text" ? q.data.content : null;
 
   // an image fits the pane, or shows at its own size (click toggles)

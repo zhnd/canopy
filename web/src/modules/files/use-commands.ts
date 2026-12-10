@@ -2,9 +2,11 @@ import { usePathname } from "next/navigation";
 
 import { useNavigate } from "@/lib/state/location";
 import { usePreferences } from "@/lib/state/preferences";
+import { updateGitView, useGitView } from "@/modules/git/git-view-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 import { useLivePause } from "@/modules/workbench/live-pause-store";
 import { useSideBar } from "@/modules/workbench/side-bar-store";
+import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 /** One action of the command palette (Quick Open with ">"). */
 export type Command = {
@@ -33,10 +35,14 @@ export function useCommands(): Command[] {
     wrap: usePreferences((s) => s.wrap),
     blame: usePreferences((s) => s.blame),
     fileView: usePreferences((s) => s.fileView),
+    diffIndicators: usePreferences((s) => s.diffIndicators),
+    diffColors: usePreferences((s) => s.diffColors),
     set: usePreferences((s) => s.set),
     toggleWrap: usePreferences((s) => s.toggleWrap),
     toggleBlame: usePreferences((s) => s.toggleBlame),
   };
+  const worktree = useOpenWorktree();
+  const firstParent = useGitView(worktree, (s) => s.firstParent === true);
   const paused = useLivePause((s) => s.paused);
   const pause = useLivePause((s) => s.pause);
   const resume = useLivePause((s) => s.resume);
@@ -68,6 +74,24 @@ export function useCommands(): Command[] {
       label: prefs.diffIgnoreWhitespace ? "diff 显示空白变动" : "diff 忽略空白",
       keywords: "whitespace ignore -w",
       run: () => prefs.set("diffIgnoreWhitespace", !prefs.diffIgnoreWhitespace),
+    },
+    {
+      id: "diff-indicators",
+      label: prefs.diffIndicators === "bars" ? "改动行标 + − 符号" : "改动行标色条",
+      keywords: "diff indicators gutter plus minus bars",
+      run: () => prefs.set("diffIndicators", prefs.diffIndicators === "bars" ? "classic" : "bars"),
+    },
+    {
+      id: "diff-colors",
+      label: prefs.diffColors === "green-red" ? "改动配色改为蓝 / 橙" : "改动配色改为绿 / 红",
+      keywords: "diff colors colour blind palette",
+      run: () => prefs.set("diffColors", prefs.diffColors === "green-red" ? "blue-orange" : "green-red"),
+    },
+    {
+      id: "first-parent",
+      label: firstParent ? "提交图展开合并" : "提交图折叠合并",
+      keywords: "git graph merges first-parent collapse",
+      run: () => updateGitView(worktree, { firstParent: !firstParent }),
     },
     {
       id: "wrap",

@@ -78,11 +78,27 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
         }
       : undefined;
 
-  // a raster image of the worktree against HEAD is compared as pictures, not bytes
-  const image =
-    !source && previewKind(path) === "image" && q.data
-      ? { hasOld: !!q.data.old, hasNew: !!q.data.new, version: q.dataUpdatedAt }
-      : null;
+  // a raster image is compared as pictures, not bytes: the worktree against HEAD,
+  // or the blobs a source names (a commit, a comparison)
+  const image = useMemo(() => {
+    if (!q.data || previewKind(path) !== "image" || (source && !source.images)) return null;
+    const version = q.dataUpdatedAt;
+    const old = source?.images?.old;
+    const neu = source?.images?.new;
+    const before = oldPath ?? path;
+    return {
+      oldUrl: !q.data.old
+        ? null
+        : old
+          ? api.rawUrl(worktree, before, { oid: old })
+          : api.rawUrl(worktree, before, { revision: "HEAD", version }),
+      newUrl: !q.data.new
+        ? null
+        : neu
+          ? api.rawUrl(worktree, path, { oid: neu })
+          : api.rawUrl(worktree, path, { version }),
+    };
+  }, [q.data, q.dataUpdatedAt, source, worktree, path, oldPath]);
   const reason = q.data && !image ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   // computed and showable: a diff still loading, unviewable or failed has no change stops either
   const ready = !!fileDiff && !reason && !q.error && !placeholder;

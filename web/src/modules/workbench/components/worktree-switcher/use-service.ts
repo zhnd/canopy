@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { queries } from "@/api";
+import { api, queries } from "@/api";
 import { useCommentsStore } from "@/modules/changes/comments-store";
 import { useReviewedStore } from "@/modules/changes/reviewed-store";
 
@@ -19,6 +19,7 @@ export function useService({ project, worktree, onWorktree }: WorktreeSwitcherPr
   const setOpen = (next: boolean) => {
     setOpenState(next);
     if (next) worktrees.refetch();
+    else setCounting(false);
   };
   const list = worktrees.data?.filter((w) => !w.bare) ?? [];
   const mainPath = list.find((w) => w.is_main)?.path ?? null;
@@ -37,9 +38,42 @@ export function useService({ project, worktree, onWorktree }: WorktreeSwitcherPr
     stale: reviewed[path]?.stale?.length ?? 0,
   });
 
+  // Uncommitted files per worktree: a git status each, so only when asked, for
+  // this opening of the list, and never kept (other worktrees are not watched,
+  // so a kept count would go stale unseen). The browser runs a few at a time.
+  const [counting, setCounting] = useState(false);
+  const dirty = useQueries({
+    queries: list.map((w) => ({
+      queryKey: ["worktreeDirty", w.path],
+      queryFn: ({ signal }: { signal: AbortSignal }) => api.changes(w.path, signal).then((c) => c.length),
+      enabled: counting && !w.prunable,
+      staleTime: 0,
+      gcTime: 0,
+      retry: false,
+    })),
+  });
+  const uncommitted = (path: string): number | "loading" | null => {
+    if (!counting) return null;
+    const q = dirty[list.findIndex((w) => w.path === path)];
+    if (!q || q.isError) return null;
+    return q.data ?? "loading";
+  };
+
   const select = (path: string) => {
     onWorktree(path);
     setOpen(false);
   };
-  return { open, setOpen, count: list.length, opened, others, mainPath, select, pending };
+  return {
+    open,
+    setOpen,
+    count: list.length,
+    opened,
+    others,
+    mainPath,
+    select,
+    pending,
+    counting,
+    countUncommitted: () => setCounting(true),
+    uncommitted,
+  };
 }
