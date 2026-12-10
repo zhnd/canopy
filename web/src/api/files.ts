@@ -24,6 +24,10 @@ export const filesApi = {
   file: (worktree: string, path: string, signal?: AbortSignal) =>
     request<FileContent>(`/file?${qs({ worktree, path })}`, { signal }),
   changes: (worktree: string, signal?: AbortSignal) => request<Change[]>(`/changes?${qs({ worktree })}`, { signal }),
+  /** The working tree's file against HEAD, with the lines that changed. */
   diff: (worktree: string, path: string, old_path: string | null, signal?: AbortSignal) =>
     request<FileDiff>(`/diff?${qs({ worktree, path, old_path })}`, { signal }),
+  /** The working tree's file against `old` (the file as it was reviewed; null: it did not exist). */
+  diffAgainst: (worktree: string, path: string, old: string | null, signal?: AbortSignal) =>
+    request<FileDiff>("/diff", { method: "POST", body: JSON.stringify({ worktree, path, old }), signal }),
 };

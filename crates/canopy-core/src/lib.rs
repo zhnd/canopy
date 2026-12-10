@@ -8,6 +8,7 @@ pub mod fs;
 pub mod git;
 mod gitcli;
 pub mod history;
+pub mod linediff;
 pub mod pathlist;
 pub mod paths;
 pub mod projects;
@@ -25,6 +26,16 @@ pub use error::{Error, Result};
 use projects::Project;
 use watch::{Watch, WatchHub};
 use worktree::Worktree;
+
+/// One side of [`Canopy::blob_diff`].
+pub enum DiffSide {
+    /// The file does not exist on this side.
+    Missing,
+    /// A blob, by its object id.
+    Blob(String),
+    /// The working tree's file.
+    Worktree,
+}
 
 /// Holds no project list: every request names its project or worktree path,
 /// which is checked here (see [`Canopy::authorize`]).
@@ -237,6 +248,49 @@ impl Canopy {
     pub fn diff(&self, root: &Path, rel: &str, old_rel: Option<&str>) -> Result<git::FileDiff> {
         let repo = self.repo(root)?;
         git::diff(&repo, root, rel, old_rel)
+    }
+
+    /// A file's diff between two blobs, or a blob and the working tree (a
+    /// commit's file, a comparison's).
+    pub fn blob_diff(
+        &self,
+        root: &Path,
+        rel: &str,
+        old_rel: Option<&str>,
+        old: &DiffSide,
+        new: &DiffSide,
+    ) -> Result<git::FileDiff> {
+        let side = |s: &DiffSide| match s {
+            DiffSide::Missing => Ok(None),
+            DiffSide::Blob(oid) => self.blob(root, oid).map(Some),
+            DiffSide::Worktree => git::worktree_file(root, rel),
+        };
+        Ok(git::FileDiff::new(
+            rel.to_string(),
+            old_rel.map(str::to_string),
+            side(old)?,
+            side(new)?,
+        ))
+    }
+
+    /// The working tree's file against a text the browser kept (the file as
+    /// it was reviewed); `old` `None` is a file that did not exist then.
+    pub fn diff_against(
+        &self,
+        root: &Path,
+        rel: &str,
+        old: Option<String>,
+    ) -> Result<git::FileDiff> {
+        let old = old.map(|content| fs::FileContent::Text {
+            size: content.len() as u64,
+            content,
+        });
+        Ok(git::FileDiff::new(
+            rel.to_string(),
+            None,
+            old,
+            git::worktree_file(root, rel)?,
+        ))
     }
 
     /// Start (or join) the fs watch for a root. Keep the `Arc` alive for as

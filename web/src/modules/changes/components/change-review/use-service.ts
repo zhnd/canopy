@@ -61,18 +61,14 @@ export function useService() {
     return {
       queryKey: [...keys.diff(worktree, currentPath), "since-review", reviewedAt],
       load: async (signal) => {
-        const d = await api.diff(worktree, currentPath, currentOldPath, signal);
+        const d = await api.diffAgainst(worktree, currentPath, snapshotContent, signal);
         const now = d.new?.kind === "text" ? d.new.content : d.new ? undefined : null;
         // back as it was reviewed (a missed-change resync, an edit undone): reviewed again
         if (now === snapshotContent) useReviewedStore.getState().mark(worktree, currentPath, true);
-        const old =
-          snapshotContent === null
-            ? null
-            : { kind: "text" as const, size: snapshotContent.length, content: snapshotContent };
-        return { ...d, old_path: null, old };
+        return d;
       },
     };
-  }, [sinceReview, worktree, currentPath, currentOldPath, reviewedAt, snapshotContent]);
+  }, [sinceReview, worktree, currentPath, reviewedAt, snapshotContent]);
 
   const fold = current && !unfolded.includes(current.path) ? foldReason(current.path, current.generated) : null;
   const unfold = () => current && unfoldAction(worktree, current.path);

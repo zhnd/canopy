@@ -1,13 +1,14 @@
 //! Change list (HEAD vs working tree, staged + unstaged + untracked) and per-file diffs.
 //!
-//! The diff itself is computed and rendered in the browser (@pierre/diffs);
-//! the server only supplies both sides of the file.
+//! A file diff is both sides of the file and the lines that changed
+//! ([`crate::linediff`]); the browser builds the hunks and draws them (@pierre/diffs).
 
 use std::path::Path;
 
 use serde::Serialize;
 
 use crate::fs::{FileContent, classify, read_path};
+use crate::linediff::{LineChanges, line_changes};
 use crate::{Error, Result, gitcli, paths};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ts_rs::TS)]
@@ -45,6 +46,37 @@ pub struct FileDiff {
     /// `None` = file absent on that side (added / deleted).
     pub old: Option<FileContent>,
     pub new: Option<FileContent>,
+    /// The lines that changed, when both sides are text (a missing side is
+    /// empty); `None` when a side is binary or too large to show.
+    pub changes: Option<LineChanges>,
+}
+
+impl FileDiff {
+    pub fn new(
+        path: String,
+        old_path: Option<String>,
+        old: Option<FileContent>,
+        new: Option<FileContent>,
+    ) -> Self {
+        fn text(side: &Option<FileContent>) -> Option<&str> {
+            match side {
+                None => Some(""),
+                Some(FileContent::Text { content, .. }) => Some(content),
+                Some(_) => None,
+            }
+        }
+        let changes = match (text(&old), text(&new)) {
+            (Some(a), Some(b)) => Some(line_changes(a, b)),
+            _ => None,
+        };
+        Self {
+            path,
+            old_path,
+            old,
+            new,
+            changes,
+        }
+    }
 }
 
 pub fn status(root: &Path) -> Result<Vec<Change>> {
@@ -118,15 +150,19 @@ pub fn diff(
     let old_lookup = old_rel.unwrap_or(rel);
     paths::join(root, old_lookup)?; // lexical validation only; it is a tree path, not a disk path
     let old = head_blob(repo, old_lookup)?.map(classify);
-    let new = match paths::resolve(root, rel)? {
+    Ok(FileDiff::new(
+        rel.to_string(),
+        old_rel.map(str::to_string),
+        old,
+        worktree_file(root, rel)?,
+    ))
+}
+
+/// The working tree's file at `rel`; `None` when there is no file there.
+pub fn worktree_file(root: &Path, rel: &str) -> Result<Option<FileContent>> {
+    Ok(match paths::resolve(root, rel)? {
         Some(p) if p.is_file() => Some(read_path(&p)?),
         _ => None,
-    };
-    Ok(FileDiff {
-        path: rel.to_string(),
-        old_path: old_rel.map(str::to_string),
-        old,
-        new,
     })
 }
 

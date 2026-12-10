@@ -47,12 +47,14 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
   // the highlight caches' version of this diff's content
   const version = `${sourceKey}:${q.dataUpdatedAt}:${signature}`;
   const fileDiff = useMemo(() => {
-    if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return undefined;
+    const changes = q.data?.changes;
+    if (!q.data || !changes || unrenderable(q.data.old) || unrenderable(q.data.new)) return undefined;
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
     const v = `${sourceKey}:${q.dataUpdatedAt}`;
     return diffFiles(
       { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}:${signature}` },
       { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}:${signature}` },
+      changes,
       { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context },
     );
   }, [q.data, q.dataUpdatedAt, sourceKey, worktree, path, oldPath, signature, ignoreWhitespace, context]);

@@ -8,6 +8,7 @@ import type { CommitSummary } from "@/generated/CommitSummary";
 import type { Compare } from "@/generated/Compare";
 import type { Contributor } from "@/generated/Contributor";
 import type { FileContent } from "@/generated/FileContent";
+import type { FileDiff } from "@/generated/FileDiff";
 import type { FileHistoryPage } from "@/generated/FileHistoryPage";
 import type { ForkPoint } from "@/generated/ForkPoint";
 import type { Listing } from "@/generated/Listing";
@@ -77,6 +78,17 @@ export const gitApi = {
     }),
   blob: (worktree: string, oid: string, signal?: AbortSignal) =>
     request<FileContent>(`/git/blob?${qs({ worktree, oid })}`, { signal }),
+  /**
+   * A file's diff between two blobs: a side is a blob id, `"worktree"` (the
+   * working tree's file, new side only) or null (the file does not exist there).
+   */
+  blobDiff: (
+    worktree: string,
+    path: string,
+    old_path: string | null,
+    sides: { old: string | null; new: string | null },
+    signal?: AbortSignal,
+  ) => request<FileDiff>(`/git/blob-diff?${qs({ worktree, path, old_path, ...sides })}`, { signal }),
   blame: (worktree: string, path: string, signal?: AbortSignal) =>
     request<Blame>(`/git/blame?${qs({ worktree, path })}`, { signal }),
 };

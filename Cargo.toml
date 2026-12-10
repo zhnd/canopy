@@ -33,7 +33,7 @@ grep-searcher = "0.1"
 grep-regex = "0.1"
 grep-matcher = "0.1"
 notify = "9"
-gix = { version = "0.91", default-features = false, features = ["sha1", "parallel", "pack-cache-lru-dynamic", "revision"] }
+gix = { version = "0.91", default-features = false, features = ["sha1", "parallel", "pack-cache-lru-dynamic", "revision", "blob-diff"] }
 
 # `pnpm dev` builds in debug; optimize dependencies (gix, ignore, grep, notify)
 # so a large repository stays fast, while our own crates still compile quickly

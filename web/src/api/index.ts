@@ -31,6 +31,7 @@ export type { FileHistoryEntry } from "@/generated/FileHistoryEntry";
 export type { FileHistoryPage } from "@/generated/FileHistoryPage";
 export type { FileMatches } from "@/generated/FileMatches";
 export type { ForkPoint } from "@/generated/ForkPoint";
+export type { LineChanges } from "@/generated/LineChanges";
 export type { LineMatch } from "@/generated/LineMatch";
 export type { Listing } from "@/generated/Listing";
 export type { LogFilter } from "@/generated/LogFilter";

@@ -36,9 +36,9 @@ export function useService({ worktree, sha, path }: Props) {
         });
         const f = d.files.find((x) => x.path === path);
         if (!f) throw new Error("这个提交没有改动这个文件");
-        const blob = (oid: string) => (NULL_OID.test(oid) ? Promise.resolve(null) : api.blob(worktree, oid, signal));
-        const [before, after] = await Promise.all([blob(f.old_oid), blob(f.new_oid)]);
-        return { path, old_path: f.old_path, old: before, new: after };
+        // an all-zero id is a side that does not exist
+        const side = (oid: string) => (NULL_OID.test(oid) ? null : oid);
+        return api.blobDiff(worktree, path, f.old_path, { old: side(f.old_oid), new: side(f.new_oid) }, signal);
       },
       // an all-zero id is a side that does not exist, or (compared with uncommitted changes) the worktree
       images: file && { old: blobId(file.old_oid), new: blobId(file.new_oid) },

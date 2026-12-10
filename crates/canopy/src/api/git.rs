@@ -18,6 +18,7 @@ pub fn routes() -> Router<AppState> {
         .route("/file-history", get(git_file_history))
         .route("/blame", get(git_blame))
         .route("/blob", get(git_blob))
+        .route("/blob-diff", get(git_blob_diff))
         .route("/compare", get(git_compare))
         .route("/fork-point", get(git_fork_point))
         .route("/refs", get(git_refs))
@@ -369,6 +370,40 @@ async fn git_show(
 struct BlobParams {
     worktree: String,
     oid: String,
+}
+
+#[derive(Deserialize)]
+struct BlobDiffParams {
+    worktree: String,
+    path: String,
+    old_path: Option<String>,
+    /// The old side's blob id; absent when the file did not exist.
+    old: Option<String>,
+    /// The new side's blob id, or `worktree` for the working tree's file;
+    /// absent when the file is gone.
+    new: Option<String>,
+}
+
+/// A file's diff between two blobs, or a blob and the working tree: a
+/// commit's file, a comparison's.
+async fn git_blob_diff(
+    State(c): State<AppState>,
+    Query(p): Query<BlobDiffParams>,
+) -> ApiResult<Json<canopy_core::git::FileDiff>> {
+    let side = |s: Option<String>| match s {
+        None => canopy_core::DiffSide::Missing,
+        Some(s) if s.is_empty() => canopy_core::DiffSide::Missing,
+        Some(s) if s == "worktree" => canopy_core::DiffSide::Worktree,
+        Some(oid) => canopy_core::DiffSide::Blob(oid),
+    };
+    let (old, new) = (side(p.old), side(p.new));
+    Ok(Json(
+        blocking(move || {
+            let root = c.authorize(&p.worktree)?;
+            c.blob_diff(&root, &p.path, p.old_path.as_deref(), &old, &new)
+        })
+        .await?,
+    ))
 }
 
 async fn git_blob(

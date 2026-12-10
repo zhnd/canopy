@@ -1,9 +1,12 @@
-import { type FileContents, type FileDiffMetadata, type LineDiffTypes, parseDiffFromFile } from "@pierre/diffs";
+import { type FileContents, type FileDiffMetadata, type LineDiffTypes, processFile } from "@pierre/diffs";
+
+import type { LineChanges } from "@/api";
 
 /**
- * How diffs are computed and drawn: the settings' diff options. The browser
- * computes the working tree's and compared files' diffs itself
- * (`parseDiffFromFile`); a commit's patch comes from git, so the server is
+ * How diffs are computed and drawn: the settings' diff options. The server
+ * finds which lines changed in a file (git's diff, with and without
+ * whitespace) and the browser builds the hunks with the context set here
+ * (`diffFiles`); a commit's whole patch comes from git, so the server is
  * asked for the same (`ignore_whitespace`, `context`).
  */
 export type DiffOptions = {
@@ -87,39 +90,72 @@ export function lineDiffType(inline: DiffOptions["diffInline"]): LineDiffTypes {
   return inline === "word" ? "word-alt" : inline;
 }
 
-/** Whitespace inside lines; line breaks stay, so line numbers do not move. */
-const INLINE_WHITESPACE = /[^\S\n]+/g;
-
-/** Lines with their newlines, split as @pierre/diffs splits a whole file. */
-function splitLines(contents: string) {
-  if (contents === "") return [];
-  const lines = contents.split(/(?<=\n)/);
-  return lines;
-}
+const NO_NEWLINE = "\\ No newline at end of file\n";
 
 /**
- * Diff two whole files with the diff settings. Ignoring whitespace follows
- * git's `-w`, which the commit patch uses: the diff is computed on the files
- * with all whitespace inside lines removed, so only lines that differ in
- * something else are changes; then the files' real lines replace the
- * stripped ones, which keeps indentation and spacing on screen. Line counts
- * are the same either way, so the hunks' line indexes still hold.
+ * A file's diff from the server's change blocks (`changes`, see
+ * `LineChanges`) with the diff settings: blocks closer than twice the
+ * context join into one hunk, as git's do. Ignoring whitespace uses the
+ * blocks found with whitespace removed; the files' real lines are shown
+ * either way. The blocks become a unified patch, which @pierre/diffs reads
+ * together with the two whole files (`processFile`), so the unchanged lines
+ * between hunks can be unfolded.
  */
 export function diffFiles(
   oldFile: FileContents,
   newFile: FileContents,
+  changes: LineChanges,
   { diffIgnoreWhitespace, diffContext }: Pick<DiffOptions, "diffIgnoreWhitespace" | "diffContext">,
 ): FileDiffMetadata {
-  if (!diffIgnoreWhitespace) return parseDiffFromFile(oldFile, newFile, { context: diffContext });
-  // a side of nothing but spaces would strip to no lines at all: leave it as it is
-  const strip = (f: FileContents) => {
-    const contents = f.contents.replace(INLINE_WHITESPACE, "");
-    return contents === "" && f.contents !== "" ? f : { ...f, contents };
+  const blocks = (diffIgnoreWhitespace ? changes.ignoring_whitespace : null) ?? changes.exact;
+  const oldLines = splitLines(oldFile.contents);
+  const newLines = splitLines(newFile.contents);
+  const out: string[] = ["--- file\n+++ file\n"];
+  // a hunk's line; a file's last line without its newline gets git's marker
+  const line = (prefix: string, lines: string[], i: number) => {
+    const text = lines[i];
+    out.push(prefix, text, text.endsWith("\n") ? "" : `\n${NO_NEWLINE}`);
   };
-  const diff = parseDiffFromFile(strip(oldFile), strip(newFile), { context: diffContext });
-  diff.deletionLines = splitLines(oldFile.contents);
-  diff.additionLines = splitLines(newFile.contents);
-  diff.deletionCharacterCount = oldFile.contents.length;
-  diff.additionCharacterCount = newFile.contents.length;
+  for (let first = 0; first < blocks.length; ) {
+    let last = first;
+    while (last + 1 < blocks.length && blocks[last + 1][0] - blocks[last][1] <= 2 * diffContext) last++;
+    const o0 = Math.max(0, blocks[first][0] - diffContext);
+    const o1 = Math.min(oldLines.length, blocks[last][1] + diffContext);
+    const n0 = blocks[first][2] - (blocks[first][0] - o0);
+    const n1 = blocks[last][3] + (o1 - blocks[last][1]);
+    // a side with no lines starts at the line before it (the unified format's rule)
+    const start = (from: number, to: number) => `${to > from ? from + 1 : from},${to - from}`;
+    out.push(`@@ -${start(o0, o1)} +${start(n0, n1)} @@\n`);
+    let at = o0;
+    for (let k = first; k <= last; k++) {
+      const [b0, b1, c0, c1] = blocks[k];
+      for (; at < b0; at++) line(" ", oldLines, at);
+      for (let i = b0; i < b1; i++) line("-", oldLines, i);
+      for (let i = c0; i < c1; i++) line("+", newLines, i);
+      at = b1;
+    }
+    for (; at < o1; at++) line(" ", oldLines, at);
+    first = last + 1;
+  }
+  const diff = processFile(out.join(""), {
+    oldFile,
+    newFile,
+    cacheKey:
+      oldFile.cacheKey != null && newFile.cacheKey != null
+        ? JSON.stringify(["diff", oldFile.cacheKey, newFile.cacheKey])
+        : undefined,
+    throwOnError: true,
+  });
+  if (!diff) throw new Error("diffFiles: the patch has no file");
+  diff.name = newFile.name;
+  if (oldFile.name !== newFile.name) {
+    diff.prevName = oldFile.name;
+    diff.type = diff.hunks.length > 0 ? "rename-changed" : "rename-pure";
+  }
   return diff;
+}
+
+/** Lines with their newlines, split as @pierre/diffs splits a whole file. */
+function splitLines(contents: string) {
+  return contents === "" ? [] : contents.split(/(?<=\n)/);
 }

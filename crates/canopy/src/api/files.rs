@@ -1,13 +1,14 @@
 //! A worktree's files: the path list, one directory, one file, git status and
-//! a file's diff against HEAD.
+//! a file's diff against HEAD or against a text the browser kept.
 
 use std::sync::Arc;
 
-use axum::extract::{Query, State};
+use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use serde::Deserialize;
 
 use super::{AppState, WorktreePathQuery, WorktreeQuery, blocking};
 use crate::error::ApiResult;
@@ -19,7 +20,14 @@ pub fn routes() -> Router<AppState> {
         .route("/file", get(file))
         .route("/raw", get(raw))
         .route("/changes", get(changes))
-        .route("/diff", get(diff))
+        // GET: against HEAD; POST: against a text the browser sends, a file the
+        // server once sent (at most 4 MiB), escaped as JSON
+        .route(
+            "/diff",
+            get(diff).post(diff_against).layer(DefaultBodyLimit::max(
+                6 * canopy_core::fs::MAX_TEXT_BYTES as usize + 64 * 1024,
+            )),
+        )
 }
 
 async fn tree(
@@ -137,6 +145,31 @@ async fn diff(
         blocking(move || {
             let root = c.authorize(&q.worktree)?;
             c.diff(&root, &q.path, q.old_path.as_deref())
+        })
+        .await?,
+    ))
+}
+
+#[derive(Deserialize)]
+struct DiffAgainstBody {
+    worktree: String,
+    path: String,
+    /// The text to compare the working tree's file with; `null` for a file
+    /// that did not exist.
+    old: Option<String>,
+}
+
+/// The working tree's file against a text the browser kept (the Changes
+/// view's "since review": the file as it was reviewed). A POST only because
+/// the text can be megabytes; it reads, never writes.
+async fn diff_against(
+    State(c): State<AppState>,
+    Json(b): Json<DiffAgainstBody>,
+) -> ApiResult<Json<canopy_core::git::FileDiff>> {
+    Ok(Json(
+        blocking(move || {
+            let root = c.authorize(&b.worktree)?;
+            c.diff_against(&root, &b.path, b.old)
         })
         .await?,
     ))
