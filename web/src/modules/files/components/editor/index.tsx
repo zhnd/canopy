@@ -1,13 +1,13 @@
 "use client";
 
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Segmented } from "@/components/segmented";
 
 import { CodeViewer } from "../code-viewer";
 import { DiffViewer } from "../diff-viewer";
 import { EditorTabs } from "../editor-tabs";
 import { FilePreview } from "../file-preview";
 import { Welcome } from "../welcome";
-import { MODE_LABEL, SEGMENT } from "./constants";
+import { MODE_LABEL } from "./constants";
 import type { Mode } from "./types";
 import { useService } from "./use-service";
 
@@ -34,20 +34,14 @@ export function Editor() {
 
   // a file that previews, or a changed one, switches between what it can show
   const modeSwitch = modes.length > 1 && (
-    <ToggleGroup
-      type="single"
+    <Segmented
+      label="查看方式"
       size="sm"
       value={mode}
-      onValueChange={(v) => v && setMode(v as Mode)}
-      aria-label="查看方式"
-      className="ml-1.5 h-7 gap-0 rounded-lg bg-chrome-active p-0.5"
-    >
-      {modes.map((m) => (
-        <ToggleGroupItem key={m} value={m} className={SEGMENT}>
-          {MODE_LABEL[m]}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
+      options={modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+      onChange={(v) => setMode(v as Mode)}
+      className="ml-1.5"
+    />
   );
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Segmented } from "@/components/segmented";
 import { cn } from "@/lib/utils";
 
 import { Unviewable } from "../viewer-states";
@@ -12,9 +12,6 @@ const MODES = [
   { value: "swipe", label: "滑动" },
   { value: "onion", label: "叠加" },
 ] as const;
-
-const SEGMENT =
-  "h-6 rounded-md px-2.5 text-[12px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
 
 const dims = (s: ImageSize | null) => (s ? `${s.w} × ${s.h}` : "…");
 
@@ -61,20 +58,7 @@ export function ImageDiff(props: Props) {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-3 border-b px-4 text-[12px] text-muted-foreground tabular-nums">
         {both ? (
-          <ToggleGroup
-            type="single"
-            size="sm"
-            value={mode}
-            onValueChange={setMode}
-            aria-label="图片对比方式"
-            className="h-7 gap-0 rounded-lg bg-chrome-active p-0.5"
-          >
-            {MODES.map((m) => (
-              <ToggleGroupItem key={m.value} value={m.value} className={SEGMENT}>
-                {m.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <Segmented label="图片对比方式" size="sm" value={mode} options={MODES} onChange={setMode} />
         ) : (
           <span>{newUrl ? "新增的图片" : "删除的图片"}</span>
         )}

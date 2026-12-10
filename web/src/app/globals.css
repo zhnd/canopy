@@ -218,9 +218,12 @@
   --diffs-deletion-color-override: var(--git-del);
   --diffs-bg-addition-emphasis-override: color-mix(in srgb, var(--git-add) var(--canopy-word), transparent);
   --diffs-bg-deletion-emphasis-override: color-mix(in srgb, var(--git-del) var(--canopy-word), transparent);
+  /* the fluid layout's line tint (modules/files/fluid.ts): the colour a changed line takes over the background */
+  --canopy-line-alpha: calc(100% - var(--canopy-tint-light));
 }
 :root.dark {
   --canopy-word: 20%;
+  --canopy-line-alpha: calc(100% - var(--canopy-tint-dark));
 }
 :root[data-diff-intensity="soft"] {
   --canopy-tint-light: 94%;

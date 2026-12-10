@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
 import { api, keys } from "@/api";
-import { usePreferences } from "@/lib/state/preferences";
+import { nextDiffStyle, usePreferences } from "@/lib/state/preferences";
 import type { DiffComments, DiffSource } from "@/modules/files/components/diff-viewer";
 import { useDiffNav } from "@/modules/files/diff-nav-store";
 import { useOpenFile } from "@/modules/files/navigation";
@@ -126,7 +126,7 @@ export function useService() {
         r: toggleReviewed,
         n: () => useDiffNav.getState().go?.(1),
         p: () => useDiffNav.getState().go?.(-1),
-        m: () => setPreference("diffStyle", diffStyle === "split" ? "unified" : "split"),
+        m: () => setPreference("diffStyle", nextDiffStyle(diffStyle)),
         v: () => reviewedAt !== null && setWholeChange(!wholeChange),
       };
       const run = act[e.key.length === 1 ? e.key.toLowerCase() : ""];

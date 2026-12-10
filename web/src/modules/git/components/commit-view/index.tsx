@@ -1,13 +1,12 @@
 "use client";
 
 import { CodeView } from "@pierre/diffs/react";
-import { Columns2, GitCommitHorizontal, PanelLeft, Pilcrow, Rows2, WrapText, X } from "lucide-react";
-
+import { GitCommitHorizontal, PanelLeft, Pilcrow, WrapText, X } from "lucide-react";
+import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { codeOptions } from "@/lib/highlight";
 import { cn } from "@/lib/utils";
@@ -17,9 +16,6 @@ import { CommitHeader } from "../commit-header";
 import { FileViewToggle } from "../file-view-toggle";
 import type { Props } from "./types";
 import { useService } from "./use-service";
-
-const DIFF_SEGMENT =
-  "h-5.5 rounded px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
 
 /**
  * One commit in a two-pane dialog: a
@@ -41,6 +37,7 @@ export function CommitView(props: Props) {
     detail,
     patch,
     style,
+    layouts,
     onStyleChange,
     items,
     loadDiffFiles,
@@ -99,31 +96,7 @@ export function CommitView(props: Props) {
             </TooltipTrigger>
             <TooltipContent>忽略空白（git diff -w）</TooltipContent>
           </Tooltip>
-          <ToggleGroup
-            type="single"
-            size="sm"
-            value={style}
-            onValueChange={onStyleChange}
-            aria-label="对比布局"
-            className="h-6.5 gap-0 rounded-md bg-chrome-active p-0.5"
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="split" aria-label="左右对比" className={DIFF_SEGMENT}>
-                  <Columns2 className="size-3.5" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>左右对比</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="unified" aria-label="上下合并" className={DIFF_SEGMENT}>
-                  <Rows2 className="size-3.5" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>上下合并</TooltipContent>
-            </Tooltip>
-          </ToggleGroup>
+          <Segmented label="对比布局" iconOnly value={style} options={layouts} onChange={onStyleChange} />
           <Tooltip>
             <TooltipTrigger asChild>
               <Button

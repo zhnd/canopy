@@ -2,26 +2,25 @@
 
 import type { DiffLineAnnotation, FileDiffMetadata } from "@pierre/diffs";
 import { CodeView, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
-import { ArrowDown, ArrowUp, Columns2, Pilcrow, Rows2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Pilcrow } from "lucide-react";
 
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Segmented } from "@/components/segmented";
 import { codeOptions } from "@/lib/highlight";
 import type { Preferences } from "@/lib/state/preferences";
 
 import { tokenClickOption } from "../../libs";
+import { FluidDiff } from "../fluid-diff";
 import { IconAction } from "../icon-action";
 import { ImageDiff } from "../image-diff";
 import { ViewerHeader } from "../viewer-header";
 import { Loading, Unviewable } from "../viewer-states";
+import { DIFF_LAYOUTS } from "./constants";
 import type { Props } from "./types";
 import { useService } from "./use-service";
 
+export { COMMIT_DIFF_LAYOUTS } from "./constants";
 export type { DiffComments, DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
-
-const DIFF_SEGMENT =
-  "h-5.5 rounded px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
 
 export function DiffViewer(props: Props) {
   const { path, worktree, banner, leading, actions, inlineNav, modeSwitch, comments, placeholder } = props;
@@ -43,6 +42,10 @@ export function DiffViewer(props: Props) {
     onGutterUtilityClick,
     reason,
     image,
+    fluid,
+    fluidTarget,
+    fileDiff,
+    version,
     stops,
     stats,
     at,
@@ -81,32 +84,17 @@ export function DiffViewer(props: Props) {
             </IconAction>
           </>
         )}
+        {fluid && comments?.annotations.some((a) => a.side === "deletions") && (
+          <span className="text-[11.5px] text-muted-foreground">旧代码上的评论在左右对比里显示</span>
+        )}
         {!image && (
-          <ToggleGroup
-            type="single"
-            size="sm"
+          <Segmented
+            label="对比布局"
+            iconOnly
             value={style}
-            onValueChange={(v) => v && setStyle(v as Preferences["diffStyle"])}
-            aria-label="对比布局"
-            className="h-6.5 gap-0 rounded-md bg-chrome-active p-0.5"
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="split" aria-label="左右对比" className={DIFF_SEGMENT}>
-                  <Columns2 className="size-3.5" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>左右对比</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <ToggleGroupItem value="unified" aria-label="上下合并" className={DIFF_SEGMENT}>
-                  <Rows2 className="size-3.5" />
-                </ToggleGroupItem>
-              </TooltipTrigger>
-              <TooltipContent>上下合并</TooltipContent>
-            </Tooltip>
-          </ToggleGroup>
+            options={DIFF_LAYOUTS}
+            onChange={(v) => setStyle(v as Preferences["diffStyle"])}
+          />
         )}
         {actions}
       </ViewerHeader>
@@ -120,6 +108,18 @@ export function DiffViewer(props: Props) {
         <Unviewable title={`${reason}，无法显示 diff`} />
       ) : placeholder ? (
         placeholder
+      ) : fluid && fileDiff ? (
+        <FluidDiff
+          worktree={worktree}
+          path={path}
+          oldName={props.oldPath ?? path}
+          diff={fileDiff}
+          version={version}
+          only={stats?.created ? "new" : stats?.removed ? "old" : undefined}
+          at={at}
+          target={fluidTarget}
+          comments={comments}
+        />
       ) : (
         <CodeView
           ref={handle}
@@ -139,7 +139,7 @@ export function DiffViewer(props: Props) {
             themeType,
             // keep the virtualizer's row height in sync with the CSS line height
             itemMetrics: { lineHeight },
-            diffStyle: style,
+            diffStyle: style === "unified" ? "unified" : "split",
             // comments: a "+" beside the hovered line's number; drag it over lines to comment on several
             enableGutterUtility: !!comments,
             onGutterUtilityClick,

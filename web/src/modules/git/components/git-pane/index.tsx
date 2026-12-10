@@ -1,11 +1,11 @@
 "use client";
 
 import { PaneHeader, PaneMessage } from "@/components/pane";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Segmented } from "@/components/segmented";
 
 import { FileHistory } from "../file-history";
 import { RepoPane } from "../repo-pane";
-import { SEGMENT } from "./constants";
+import { GIT_TABS } from "./constants";
 import { useService } from "./use-service";
 
 /** Side bar of the Git view (WebStorm Log style): refs and file history; the graph or a compare fills the main area. */
@@ -43,21 +43,7 @@ export function GitPane() {
         )}
       </PaneHeader>
       <div className="flex items-center gap-2 px-2.5 pb-2">
-        <ToggleGroup
-          type="single"
-          size="sm"
-          value={tab}
-          onValueChange={onTabChange}
-          className="h-7 gap-0 rounded-lg bg-chrome-active p-0.5"
-          aria-label="Git 视图"
-        >
-          <ToggleGroupItem value="repo" className={SEGMENT}>
-            仓库
-          </ToggleGroupItem>
-          <ToggleGroupItem value="file" className={SEGMENT}>
-            文件历史
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <Segmented label="Git 视图" size="sm" value={tab} options={GIT_TABS} onChange={onTabChange} />
       </div>
       {tab === "repo" ? (
         <RepoPane />

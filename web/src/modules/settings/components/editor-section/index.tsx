@@ -1,10 +1,10 @@
 "use client";
 
+import { Segmented } from "@/components/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
 import { TAB_SIZES } from "../../constants";
-import { Segmented } from "../segmented";
 import { SettingRow } from "../setting-row";
 import { SettingsSection } from "../settings-section";
 import { useService } from "./use-service";

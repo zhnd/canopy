@@ -8,7 +8,7 @@ import { api, keys } from "@/api";
 import { diffSignature, diffVersion, lineDiffType } from "@/lib/diff-options";
 import { useCodeThemeType } from "@/lib/highlight";
 import { layoutStorage, useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
-import { useDiffStyle } from "@/modules/files/components/diff-viewer";
+import { COMMIT_DIFF_LAYOUTS, useDiffStyle } from "@/modules/files/components/diff-viewer";
 import { useOpenFile } from "@/modules/files/navigation";
 import { useFindShortcut, type ViewerHandle } from "@/modules/files/viewer";
 
@@ -48,7 +48,9 @@ export function useService({ worktree, sha, focusPath }: Props) {
     queryFn: ({ signal }) => api.patch(worktree, sha, { ignoreWhitespace, context }, signal),
   });
   // same preference as every other diff: two columns unless the reader chose unified
-  const [style, setStyle] = useDiffStyle();
+  const [preferred, setStyle] = useDiffStyle();
+  // the whole commit is one list of diffs: the fluid layout's free columns show one file at a time, so two columns here
+  const style: "split" | "unified" = preferred === "unified" ? "unified" : "split";
   const onStyleChange = (v: string) => {
     if (!v) return;
     setStyle(v as "split" | "unified");
@@ -125,6 +127,7 @@ export function useService({ worktree, sha, focusPath }: Props) {
     detail,
     patch,
     style,
+    layouts: COMMIT_DIFF_LAYOUTS,
     onStyleChange,
     items,
     loadDiffFiles,

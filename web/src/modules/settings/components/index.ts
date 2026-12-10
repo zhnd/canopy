@@ -12,7 +12,6 @@ export { NumberStepper } from "./number-stepper";
 export { ReadingFontSection } from "./reading-font-section";
 export { ReadingPreview } from "./reading-preview";
 export { ResetButton } from "./reset-button";
-export { Segmented } from "./segmented";
 export { SettingRow } from "./setting-row";
 export { SettingsSection } from "./settings-section";
 export { UiFontSection } from "./ui-font-section";

@@ -1,12 +1,18 @@
 import { usePathname } from "next/navigation";
 
 import { useNavigate } from "@/lib/state/location";
-import { usePreferences } from "@/lib/state/preferences";
+import { type DiffStyle, nextDiffStyle, usePreferences } from "@/lib/state/preferences";
 import { updateGitView, useGitView } from "@/modules/git/git-view-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 import { useLivePause } from "@/modules/workbench/live-pause-store";
 import { useSideBar } from "@/modules/workbench/side-bar-store";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
+
+const DIFF_STYLE_COMMANDS: { style: DiffStyle; label: string; keywords: string }[] = [
+  { style: "split", label: "左右对比", keywords: "split side by side" },
+  { style: "fluid", label: "流式（两栏不对齐，中间连线）", keywords: "fluid kaleidoscope connectors" },
+  { style: "unified", label: "上下合并", keywords: "unified inline" },
+];
 
 /** One action of the command palette (Quick Open with ">"). */
 export type Command = {
@@ -62,13 +68,14 @@ export function useCommands(): Command[] {
       keywords: "pause resume live updates",
       run: paused ? resume : pause,
     },
-    {
-      id: "diff-style",
-      label: prefs.diffStyle === "split" ? "diff 改为上下合并" : "diff 改为左右对比",
-      keywords: "diff split unified layout",
-      keys: "M",
-      run: () => prefs.set("diffStyle", prefs.diffStyle === "split" ? "unified" : "split"),
-    },
+    ...DIFF_STYLE_COMMANDS.filter((c) => c.style !== prefs.diffStyle).map((c) => ({
+      id: `diff-style-${c.style}`,
+      label: `diff 改为${c.label}`,
+      keywords: `diff layout ${c.keywords}`,
+      // M steps to the next layout: only that one's command shows it
+      keys: c.style === nextDiffStyle(prefs.diffStyle) ? "M" : undefined,
+      run: () => prefs.set("diffStyle", c.style),
+    })),
     {
       id: "whitespace",
       label: prefs.diffIgnoreWhitespace ? "diff 显示空白变动" : "diff 忽略空白",

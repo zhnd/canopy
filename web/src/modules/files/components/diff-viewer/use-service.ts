@@ -44,6 +44,8 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
   const signature = diffSignature({ diffIgnoreWhitespace: ignoreWhitespace, diffContext: context });
   // diffs of one path from other sources (a commit, an earlier review) must not share highlight caches
   const sourceKey = source ? JSON.stringify(source.queryKey) : "worktree";
+  // the highlight caches' version of this diff's content
+  const version = `${sourceKey}:${q.dataUpdatedAt}:${signature}`;
   const fileDiff = useMemo(() => {
     if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return undefined;
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
@@ -122,16 +124,23 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
     setAtFor(fileDiff);
     setAt(-1);
   }
+  // the fluid layout has its own columns: it scrolls to the change it is asked for
+  const fluid = style === "fluid";
+  const [fluidTarget, setFluidTarget] = useState<{ index: number; seq: number } | null>(null);
   const go = useCallback(
     (dir: 1 | -1) => {
       if (!stops.length) return;
       const next = at < 0 ? (dir === 1 ? 0 : stops.length - 1) : (at + dir + stops.length) % stops.length;
       setAt(next);
+      if (fluid) {
+        setFluidTarget((t) => ({ index: next, seq: (t?.seq ?? 0) + 1 }));
+        return;
+      }
       const s = stops[next];
       handle.current?.scrollTo({ type: "line", id: path, lineNumber: s.line, side: s.side, align: "center" });
       handle.current?.setSelectedLines({ id: path, range: { start: s.line, end: s.line, side: s.side } });
     },
-    [stops, at, path],
+    [stops, at, path, fluid],
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -171,6 +180,10 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
     onGutterUtilityClick,
     reason,
     image,
+    fluid,
+    fluidTarget,
+    fileDiff,
+    version,
     stops,
     stats,
     at,

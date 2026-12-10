@@ -15,13 +15,22 @@ import {
 import type { TimeFormat } from "../time";
 import { sharedStorage } from "./storage";
 
+export type DiffStyle = "split" | "fluid" | "unified";
+
+/** The layouts in the order the Changes view's M key steps through them. */
+export const DIFF_STYLES: readonly DiffStyle[] = ["split", "fluid", "unified"];
+
+/** The layout after `style`, for the key that steps through them. */
+export const nextDiffStyle = (style: DiffStyle) => DIFF_STYLES[(DIFF_STYLES.indexOf(style) + 1) % DIFF_STYLES.length];
+
 /** Display preferences, the same in every worktree. */
 export type Preferences = {
   /** Soft-wrap long lines in code and diffs (⌥Z). */
   wrap: boolean;
   /** File blame gutter (⌥B). */
   blame: boolean;
-  diffStyle: "split" | "unified";
+  /** Two aligned columns, two free columns joined by lines in the middle (Kaleidoscope's Fluid), or one column. */
+  diffStyle: DiffStyle;
   /** Changed-files lists as a flat list or a folder tree. */
   fileView: "list" | "tree";
   /** The category the Git view's repository tab shows (branches, tags, ...). */

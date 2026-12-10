@@ -8,6 +8,7 @@ import {
   Moon,
   Palette,
   Rows2,
+  Spline,
   Sun,
   Type,
 } from "lucide-react";
@@ -127,6 +128,7 @@ export const TIME_OPTIONS = [
 
 export const DIFF_STYLE_OPTIONS = [
   { value: "split", label: "左右对比", icon: Columns2 },
+  { value: "fluid", label: "流式", icon: Spline },
   { value: "unified", label: "上下合并", icon: Rows2 },
 ] as const;
 

@@ -1,7 +1,7 @@
 "use client";
 
+import { Segmented } from "@/components/segmented";
 import { THEME_OPTIONS } from "../../constants";
-import { Segmented } from "../segmented";
 import { SettingRow } from "../setting-row";
 import { SettingsSection } from "../settings-section";
 import { useService } from "./use-service";
