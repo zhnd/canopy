@@ -34,9 +34,9 @@ function align(t: Table) {
 }
 
 /**
- * The pixel table of the columns as they are laid out now. Asking the view
- * where a line is walks its rows, so this measures every boundary once; when
- * only rows near the view changed height, `refreshTable` measures those.
+ * The pixel table of the columns as they are laid out now: every boundary,
+ * measured together (`Ruler.lineTops`); when only rows near the view changed
+ * height, `refreshTable` measures those again.
  */
 export function pixelTable(segments: Segments, rulers: Record<Side, Ruler>): Table {
   const n = segments.length;
@@ -46,11 +46,14 @@ export function pixelTable(segments: Segments, rulers: Record<Side, Ruler>): Tab
     old: new Float64Array(n + 1),
     new: new Float64Array(n + 1),
   };
+  const lines = { old: new Float64Array(n + 1), new: new Float64Array(n + 1) };
   for (let k = 0; k <= n; k++) {
     t.v[k] = k === 0 ? 0 : segments[k - 1].v1;
-    t.old[k] = rulers.old.lineTop(boundaryLine(segments, k, "old"));
-    t.new[k] = rulers.new.lineTop(boundaryLine(segments, k, "new"));
+    lines.old[k] = boundaryLine(segments, k, "old");
+    lines.new[k] = boundaryLine(segments, k, "new");
   }
+  t.old.set(rulers.old.lineTops(lines.old));
+  t.new.set(rulers.new.lineTops(lines.new));
   align(t);
   return t;
 }

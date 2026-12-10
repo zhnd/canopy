@@ -281,7 +281,12 @@ type LineView = {
 type Folds = { isLineInCollapsedContext?(lineNumber: number, side?: "additions"): boolean };
 
 /** Where one column's lines are: the top of line position `i` (a fraction between lines), in its scroll content. */
-export type Ruler = { lineTop(i: number): number; lines: number };
+export type Ruler = {
+  lineTop(i: number): number;
+  /** `lineTop` of many positions at once, in ascending order: far fewer questions to the view (see `columnRuler`). */
+  lineTops(positions: ArrayLike<number>): Float64Array;
+  lines: number;
+};
 
 /** Measured offsets between the code view's line positions and its drawn rows, by column. */
 const offsets = new WeakMap<HTMLElement, number>();
@@ -307,7 +312,7 @@ export function columnRuler(
   lineHeight: number,
 ): Ruler | null {
   // a column with no lines has nothing to measure: everything is at its top
-  if (lines === 0) return { lines, lineTop: () => 0 };
+  if (lines === 0) return { lines, lineTop: () => 0, lineTops: (ps) => new Float64Array(ps.length) };
   const rect = (n: number) => view?.getScrollTargetRect?.({ type: "line", id, lineNumber: n, side: "additions" });
   let offset = offsets.get(scroller);
   if (offset === undefined) {
@@ -378,15 +383,85 @@ export function columnRuler(
     const p = shown(lines, -1);
     return (p >= 1 ? bottom(p) : base) + FOLD_BAR;
   };
+  // the top of position `i` from the tops of lines (`startOf`) and the end
+  const position = (i: number, startOf: (n: number) => number, endTop: () => number) => {
+    if (i >= lines) return endTop() + (i - lines) * lineHeight;
+    const at = Math.max(0, Math.floor(i));
+    const from = startOf(at + 1);
+    const to = at + 1 < lines ? startOf(at + 2) : endTop();
+    return from + (i - at) * (to - from);
+  };
+  // how many fold gaps start at or before line `n`
+  const gapsUpTo = (n: number) => {
+    let lo = 0;
+    let hi = gaps.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (gaps[mid].from <= n) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   return {
     lines,
-    lineTop(i) {
-      if (lines === 0) return base;
-      if (i >= lines) return end() + (i - lines) * lineHeight;
-      const at = Math.max(0, Math.floor(i));
-      const from = start(at + 1);
-      const to = at + 1 < lines ? start(at + 2) : end();
-      return from + (i - at) * (to - from);
+    lineTop: (i) => position(i, start, end),
+    // Asking the view where a line is walks its rows from a checkpoint, so a
+    // diff with tens of thousands of changes took seconds to ask about every
+    // change. Outside the fold gaps every row is at least a line tall (wrapped
+    // lines, comments and markers only add), so when two measured lines are
+    // exactly that many lines apart, every line between them is one line tall
+    // and its top follows; otherwise the stretch is halved and measured again.
+    // Only lines in gaps (folded ones share their fold bar) are asked one by one.
+    lineTops(positions) {
+      // the lines whose tops the positions need, ascending
+      const wanted = new Set<number>();
+      for (let k = 0; k < positions.length; k++) {
+        const i = positions[k];
+        if (i >= lines) continue;
+        const at = Math.max(0, Math.floor(i));
+        wanted.add(at + 1);
+        if (at + 1 < lines) wanted.add(at + 2);
+      }
+      const need = Float64Array.from(wanted).sort();
+      const tops = new Float64Array(need.length);
+      const inGap = (n: number) => !!gapOf(n);
+      // tops `a` and `b` are measured: fill the lines between them
+      const fill = (a: number, b: number) => {
+        if (b - a < 2) return;
+        if (Math.abs(tops[b] - tops[a] - (need[b] - need[a]) * lineHeight) < 0.5) {
+          for (let k = a + 1; k < b; k++) tops[k] = tops[a] + (need[k] - need[a]) * lineHeight;
+          return;
+        }
+        const m = (a + b) >> 1;
+        tops[m] = top(need[m]);
+        fill(a, m);
+        fill(m, b);
+      };
+      // runs of lines with no gap between them: measure their ends, fill the rest
+      let first = 0;
+      for (let k = 0; k < need.length; k++) {
+        const n = need[k];
+        const next = need[k + 1];
+        const joins = next !== undefined && !inGap(n) && gapsUpTo(n) === gapsUpTo(next);
+        if (joins) continue;
+        if (first === k) tops[k] = start(n);
+        else {
+          tops[first] = top(need[first]);
+          tops[k] = top(n);
+          fill(first, k);
+        }
+        first = k + 1;
+      }
+      const at = new Map<number, number>();
+      for (let k = 0; k < need.length; k++) at.set(need[k], tops[k]);
+      let last: number | undefined;
+      const endTop = () => {
+        last ??= end();
+        return last;
+      };
+      const out = new Float64Array(positions.length);
+      for (let k = 0; k < positions.length; k++) out[k] = position(positions[k], (n) => at.get(n) ?? start(n), endTop);
+      return out;
     },
   };
 }
