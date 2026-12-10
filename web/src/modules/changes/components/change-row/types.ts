@@ -6,9 +6,11 @@ export type ChangeRowProps = {
   showDir?: boolean;
   selected: boolean;
   reviewed: boolean;
+  /** Reviewed once, changed since. */
+  stale: boolean;
   /** Review comments on the file. */
   comments: number;
   touchedAt: number | undefined;
   onOpen: (change: Change) => void;
-  onToggleReviewed: (path: string) => void;
+  onToggleReviewed: (change: Change) => void;
 };

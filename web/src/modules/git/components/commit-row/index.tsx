@@ -1,5 +1,6 @@
 "use client";
 
+import { GitFork } from "lucide-react";
 import { memo } from "react";
 
 import { TimeLabel } from "@/components/time-label";
@@ -15,7 +16,7 @@ import type { Props } from "./types";
  * One commit row. Memoized: scrolling (new virtual positions) and selection
  * changes re-render only the rows whose position or selection changed.
  */
-export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSelect, actions }: Props) {
+export const CommitRow = memo(function CommitRow({ row, xs, top, selected, dim, forkPoint, onSelect, actions }: Props) {
   const c = row.commit;
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: the listbox around the rows has the focus and the keys (↑↓, Enter)
@@ -30,6 +31,7 @@ export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSel
         "absolute inset-x-0 grid cursor-default items-center gap-3 px-3 text-[13px] hover:bg-chrome-hover",
         GRAPH_COLS,
         selected && "bg-signal-soft hover:bg-signal-soft",
+        dim && !selected && "opacity-45",
       )}
       style={{ top, height: GRAPH_ROW_HEIGHT }}
     >
@@ -38,6 +40,15 @@ export const CommitRow = memo(function CommitRow({ row, xs, top, selected, onSel
       <span className="flex min-w-0 items-center gap-1.5 overflow-hidden">
         <GraphSvg row={row} xs={xs} />
         <span className={cn("min-w-24 truncate", row.isHead && "font-bold")}>{c.subject}</span>
+        {forkPoint && (
+          <span
+            className="flex shrink-0 items-center gap-1 rounded-full border px-1.5 text-[11px] leading-[18px] text-muted-foreground"
+            title="当前分支从这里分出：之后的提交是它自己的"
+          >
+            <GitFork className="size-3" />
+            分叉点
+          </span>
+        )}
         {c.refs.length > 0 && (
           <span className="flex min-w-0 shrink-[999] items-center gap-1 overflow-hidden">
             {c.refs.slice(0, 3).map((r) => (

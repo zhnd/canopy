@@ -3,7 +3,9 @@
 import { ClipboardCopy, MessageSquare, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 import { useService } from "./use-service";
 
@@ -13,7 +15,7 @@ import { useService } from "./use-service";
  * them (the toast can bring them back).
  */
 export function CommentsPanel() {
-  const { count, files, open, setOpen, copy, clear, show } = useService();
+  const { count, chosen, skipped, toggle, files, open, setOpen, copy, clear, show } = useService();
   if (count === 0) return null;
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -55,26 +57,36 @@ export function CommentsPanel() {
                 {f.path}
               </button>
               {f.comments.map((c) => (
-                <button
-                  type="button"
-                  key={c.id}
-                  onClick={() => show(f.path)}
-                  className="flex w-full gap-2 rounded px-2 py-1 text-left text-[12.5px] hover:bg-chrome-hover"
-                >
-                  <span className="w-14 shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
-                    {c.side === "deletions" ? "旧 " : ""}
-                    {c.start === c.end ? c.start : `${c.start}–${c.end}`}
-                  </span>
-                  <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap">{c.text}</span>
-                </button>
+                <div key={c.id} className="flex items-start gap-1 rounded pl-2 hover:bg-chrome-hover">
+                  <Checkbox
+                    checked={!skipped.has(c.id)}
+                    onCheckedChange={() => toggle(c.id)}
+                    aria-label="复制时包含这条评论"
+                    className="mt-1.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => show(f.path)}
+                    className={cn(
+                      "flex min-w-0 flex-1 gap-2 px-1 py-1 text-left text-[12.5px]",
+                      skipped.has(c.id) && "text-muted-foreground",
+                    )}
+                  >
+                    <span className="w-14 shrink-0 text-[11.5px] text-muted-foreground tabular-nums">
+                      {c.side === "deletions" ? "旧 " : ""}
+                      {c.start === c.end ? c.start : `${c.start}–${c.end}`}
+                    </span>
+                    <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap">{c.text}</span>
+                  </button>
+                </div>
               ))}
             </div>
           ))}
         </div>
         <div className="border-t p-2">
-          <Button className="h-8 w-full gap-1.5 text-[13px]" onClick={copy}>
+          <Button className="h-8 w-full gap-1.5 text-[13px]" onClick={copy} disabled={chosen === 0}>
             <ClipboardCopy className="size-3.5" />
-            复制为提示词，发给 agent
+            {chosen === count ? "复制为提示词，发给 agent" : `复制勾选的 ${chosen} 条为提示词`}
           </Button>
         </div>
       </PopoverContent>

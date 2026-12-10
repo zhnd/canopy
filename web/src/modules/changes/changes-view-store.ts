@@ -5,9 +5,13 @@ type ViewState = {
   filter: string;
   /** Folders closed in the tree, by path. */
   closed: string[];
+  /** Generated and lock files whose diff the reader chose to show (they start folded). */
+  unfolded: string[];
+  /** For a file changed since it was reviewed: show its whole change against HEAD, not only what changed since. */
+  wholeChange: boolean;
 };
 
-const INITIAL: ViewState = { filter: "", closed: [] };
+const INITIAL: ViewState = { filter: "", closed: [], unfolded: [], wholeChange: false };
 
 type ChangesViewStore = {
   byWorktree: Record<string, ViewState>;
@@ -15,13 +19,17 @@ type ChangesViewStore = {
   toggleDir: (worktree: string, path: string) => void;
   /** Open the folders that hold a file, so the side bar can show it. */
   reveal: (worktree: string, path: string) => void;
+  unfold: (worktree: string, path: string) => void;
+  setWholeChange: (worktree: string, whole: boolean) => void;
 };
 
 /**
  * What the Changes side bar shows: its filter and closed folders, per
  * worktree. A store, not the pane's own state, because the review steps
- * through the same files in the same order (⌥↓ / ⌥↑, "标为已阅"). Not saved:
- * a new window starts unfiltered with every folder open.
+ * through the same files in the same order (⌥↓ / ⌥↑, "标为已阅"), and the
+ * review's own choices (folded generated files, the whole change or only what
+ * changed since review). Not saved: a new window starts unfiltered with every
+ * folder open.
  */
 export const useChangesView = create<ChangesViewStore>()((set, get) => {
   const update = (worktree: string, patch: (v: ViewState) => ViewState | null) => {
@@ -36,6 +44,10 @@ export const useChangesView = create<ChangesViewStore>()((set, get) => {
         ...v,
         closed: v.closed.includes(path) ? v.closed.filter((p) => p !== path) : [...v.closed, path],
       })),
+    unfold: (worktree, path) =>
+      update(worktree, (v) => (v.unfolded.includes(path) ? null : { ...v, unfolded: [...v.unfolded, path] })),
+    setWholeChange: (worktree, whole) =>
+      update(worktree, (v) => (v.wholeChange === whole ? null : { ...v, wholeChange: whole })),
     reveal: (worktree, path) =>
       update(worktree, (v) => {
         const closed = v.closed.filter((dir) => !path.startsWith(`${dir}/`));

@@ -4,25 +4,37 @@ import { persist } from "zustand/middleware";
 import { sharedStorage } from "@/lib/state/storage";
 import { type ByWorktree, patchWorktree } from "@/lib/state/worktrees";
 
-type ReviewedState = { paths: string[] };
+import { dropSnapshots } from "./snapshots";
 
-const INITIAL: ReviewedState = { paths: [] };
+type ReviewedState = {
+  paths: string[];
+  /** Files that were reviewed and then changed again: to review again, with what changed since (`snapshots.ts`). */
+  stale?: string[];
+};
+
+const INITIAL: ReviewedState = { paths: [], stale: [] };
 
 type ReviewedStore = {
   byWorktree: ByWorktree<ReviewedState>;
-  toggle: (worktree: string, path: string) => void;
+  /** Mark a file reviewed or not, by hand; either way it no longer waits for a second look. */
   mark: (worktree: string, path: string, reviewed: boolean) => void;
-  /** Clear reviewed marks for files the agent just wrote to. */
-  unmarkPaths: (worktree: string, paths: string[]) => void;
+  /** The agent wrote to these files: their reviewed marks turn into "changed since reviewed". */
+  stalePaths: (worktree: string, paths: string[]) => void;
+  /** The change stream may have missed changes: every reviewed file may have changed. */
+  staleAll: (worktree: string) => void;
+  /** Forget every mark of a worktree (the "reset" button). */
   clear: (worktree: string) => void;
 };
+
+const without = (list: string[] | undefined, drop: Set<string>) => (list ?? []).filter((p) => !drop.has(p));
 
 /**
  * Per-worktree "reviewed" checkmarks for the Changes view, saved in IndexedDB
  * and shared by every window (persist writes the whole record, so a window
- * holding an old copy would drop the marks another window made). A mark
- * clears when the live change stream reports the file changed again, and all
- * of a worktree's marks clear when the stream may have missed changes
+ * holding an old copy would drop the marks another window made). When the
+ * live change stream reports a reviewed file changed again, its mark moves to
+ * `stale` ("changed since you reviewed it", as GitHub does) instead of
+ * vanishing; when the stream may have missed changes, every mark does
  * (`modules/workbench/events.ts`).
  */
 const shared = sharedStorage("changes-reviewed");
@@ -39,25 +51,34 @@ export const useReviewedStore = create<ReviewedStore>()(
       };
       return {
         byWorktree: {},
-        toggle: (worktree, path) =>
-          update(worktree, (s) => ({
-            paths: s.paths.includes(path) ? s.paths.filter((p) => p !== path) : [...s.paths, path],
-          })),
         mark: (worktree, path, reviewed) =>
           update(worktree, (s) => {
             const has = s.paths.includes(path);
-            if (has === reviewed) return null;
-            return { paths: reviewed ? [...s.paths, path] : s.paths.filter((p) => p !== path) };
+            const stale = s.stale?.includes(path) ?? false;
+            if (has === reviewed && !stale) return null;
+            const one = new Set([path]);
+            return {
+              paths: reviewed ? [...without(s.paths, one), path] : without(s.paths, one),
+              stale: without(s.stale, one),
+            };
           }),
-        unmarkPaths: (worktree, paths) => {
+        stalePaths: (worktree, paths) => {
           if (paths.length === 0) return;
           const touched = new Set(paths);
           update(worktree, (s) => {
-            if (!s.paths.some((p) => touched.has(p))) return null;
-            return { paths: s.paths.filter((p) => !touched.has(p)) };
+            const hit = s.paths.filter((p) => touched.has(p));
+            if (hit.length === 0) return null;
+            return { paths: without(s.paths, touched), stale: [...without(s.stale, touched), ...hit] };
           });
         },
-        clear: (worktree) => update(worktree, (s) => (s.paths.length > 0 ? { paths: [] } : null)),
+        staleAll: (worktree) =>
+          update(worktree, (s) =>
+            s.paths.length > 0 ? { paths: [], stale: [...without(s.stale, new Set(s.paths)), ...s.paths] } : null,
+          ),
+        clear: (worktree) => {
+          update(worktree, (s) => (s.paths.length > 0 || (s.stale?.length ?? 0) > 0 ? { paths: [], stale: [] } : null));
+          void dropSnapshots(worktree);
+        },
       };
     },
     { name: "changes-reviewed", version: 1, storage: shared.storage },
@@ -71,4 +92,9 @@ const EMPTY: string[] = [];
 /** Reviewed file paths of a worktree. */
 export function useReviewedPaths(worktree: string | null): string[] {
   return useReviewedStore((s) => (worktree && s.byWorktree[worktree]?.paths) || EMPTY);
+}
+
+/** Files of a worktree reviewed once and changed since. */
+export function useStalePaths(worktree: string | null): string[] {
+  return useReviewedStore((s) => (worktree && s.byWorktree[worktree]?.stale) || EMPTY);
 }

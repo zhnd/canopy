@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Plus } from "lucide-react";
+import { History, Lock, MessageSquare, Plus } from "lucide-react";
 
 import type { Worktree } from "@/api";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -23,33 +23,55 @@ const TAG = "shrink-0 rounded border px-1 font-sans text-[10.5px] leading-4 whit
  */
 export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
   const { worktree } = props;
-  const { open, setOpen, count, opened, others, mainPath, select } = useService(props);
+  const { open, setOpen, count, opened, others, mainPath, select, pending } = useService(props);
 
-  const row = (w: Worktree) => (
-    <CommandItem
-      key={w.path}
-      value={`${worktreeLabel(w)} ${w.path}`}
-      disabled={w.prunable}
-      data-checked={w.path === worktree}
-      onSelect={() => select(w.path)}
-      className="gap-3 px-2.5 py-2"
-    >
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className={cn("truncate font-mono text-[12.5px]", w.path === worktree && "font-semibold")}>
-            {worktreeLabel(w)}
+  const row = (w: Worktree) => {
+    const left = pending(w.path);
+    return (
+      <CommandItem
+        key={w.path}
+        value={`${worktreeLabel(w)} ${w.path}`}
+        disabled={w.prunable}
+        data-checked={w.path === worktree}
+        onSelect={() => select(w.path)}
+        className="gap-3 px-2.5 py-2"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className={cn("truncate font-mono text-[12.5px]", w.path === worktree && "font-semibold")}>
+              {worktreeLabel(w)}
+            </span>
+            {w.is_main && <span className={TAG}>主</span>}
+            {w.detached && !w.branch && <span className={TAG}>分离</span>}
+            {w.locked && <Lock className="size-3 text-muted-foreground" aria-label="已锁定" />}
           </span>
-          {w.is_main && <span className={TAG}>主</span>}
-          {w.detached && !w.branch && <span className={TAG}>分离</span>}
-          {w.locked && <Lock className="size-3 text-muted-foreground" aria-label="已锁定" />}
-        </span>
-        {/* cut from the left: the end of a path tells worktrees apart */}
-        <span className="truncate text-left font-mono text-[11px] text-muted-foreground [direction:rtl]" title={w.path}>
-          <bdi>{worktreeLocation(w, mainPath)}</bdi>
-        </span>
-      </div>
-    </CommandItem>
-  );
+          {/* cut from the left: the end of a path tells worktrees apart */}
+          <span
+            className="truncate text-left font-mono text-[11px] text-muted-foreground [direction:rtl]"
+            title={w.path}
+          >
+            <bdi>{worktreeLocation(w, mainPath)}</bdi>
+          </span>
+        </div>
+        {(left.comments > 0 || left.stale > 0) && (
+          <span className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
+            {left.comments > 0 && (
+              <span className="flex items-center gap-0.5 text-signal" title={`${left.comments} 条评论还没发给 agent`}>
+                <MessageSquare className="size-3" />
+                {left.comments}
+              </span>
+            )}
+            {left.stale > 0 && (
+              <span className="flex items-center gap-0.5 text-git-mod" title={`${left.stale} 个文件审阅后又被修改`}>
+                <History className="size-3" />
+                {left.stale}
+              </span>
+            )}
+          </span>
+        )}
+      </CommandItem>
+    );
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

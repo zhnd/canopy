@@ -11,16 +11,23 @@ export type GitSideTab = "repo" | "file";
 /** What fills the Git view's main area. */
 export type GitMain = "graph" | "compare";
 
-export type GitView = { sideTab: GitSideTab; main: GitMain; graphQuery: string; logScope: LogScope };
+export type GitView = {
+  sideTab: GitSideTab;
+  main: GitMain;
+  graphQuery: string;
+  logScope: LogScope;
+  /** In the current branch's graph, grey the commits it shares with its base (Tower's Fork Point). Off only when false. */
+  forkPoint?: boolean;
+};
 
-const INITIAL: GitView = { sideTab: "repo", main: "graph", graphQuery: "", logScope: "current" };
+const INITIAL: GitView = { sideTab: "repo", main: "graph", graphQuery: "", logScope: "current", forkPoint: true };
 
 type GitViewStore = {
   byWorktree: ByWorktree<GitView>;
   update: (worktree: string, patch: Partial<GitView>) => void;
 };
 
-/** The Git view of each worktree: side bar tab, main area, commit graph search and scope. */
+/** The Git view of each worktree: side bar tab, main area, commit graph search, scope and fork point. */
 export const useGitViewStore = create<GitViewStore>()(
   persist(
     (set, get) => ({

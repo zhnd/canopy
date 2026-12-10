@@ -28,7 +28,11 @@ type CommentsStore = {
   add: (worktree: string, comment: ReviewComment) => void;
   edit: (worktree: string, id: string, text: string) => void;
   remove: (worktree: string, id: string) => void;
+  /** The commented lines were found elsewhere in the file (the agent moved them): follow them. */
+  move: (worktree: string, moves: { id: string; start: number; end: number }[]) => void;
   clear: (worktree: string) => void;
+  /** Remove several at once (those copied to the agent). */
+  removeMany: (worktree: string, ids: string[]) => void;
   /** Put back comments that were cleared (undo). */
   restore: (worktree: string, comments: ReviewComment[]) => void;
 };
@@ -59,10 +63,28 @@ export const useCommentsStore = create<CommentsStore>()(
             if (!c || c.text === text) return null;
             return { comments: s.comments.map((x) => (x.id === id ? { ...x, text } : x)) };
           }),
+        move: (worktree, moves) =>
+          update(worktree, (s) => {
+            const to = new Map(moves.map((m) => [m.id, m]));
+            let changed = false;
+            const comments = s.comments.map((c) => {
+              const m = to.get(c.id);
+              if (!m || (m.start === c.start && m.end === c.end)) return c;
+              changed = true;
+              return { ...c, start: m.start, end: m.end };
+            });
+            return changed ? { comments } : null;
+          }),
         remove: (worktree, id) =>
           update(worktree, (s) =>
             s.comments.some((x) => x.id === id) ? { comments: s.comments.filter((x) => x.id !== id) } : null,
           ),
+        removeMany: (worktree, ids) =>
+          update(worktree, (s) => {
+            const drop = new Set(ids);
+            const comments = s.comments.filter((x) => !drop.has(x.id));
+            return comments.length === s.comments.length ? null : { comments };
+          }),
         clear: (worktree) => update(worktree, (s) => (s.comments.length > 0 ? { comments: [] } : null)),
         restore: (worktree, comments) =>
           update(worktree, (s) => {

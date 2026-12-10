@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 import { queries } from "@/api";
+import { useOpenCommit } from "@/modules/git/navigation";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { useEditorStore } from "../../editor-store";
 import { fuzzyFilter, splitLineSuffix } from "../../fuzzy";
 import { useFileParams, useOpenFile } from "../../navigation";
 import { useQuickOpenStore } from "../../quick-open-store";
+import { type Command, filterCommands, useCommands } from "../../use-commands";
 
 const EMPTY_RECENT: string[] = [];
 
@@ -27,14 +29,35 @@ export function useService() {
   const recent = useEditorStore((s) => s.byWorktree[worktree]?.recent ?? EMPTY_RECENT);
   const [input, setInput] = useState("");
   const deferred = useDeferredValue(input);
+  const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (open && initialQuery) setInput(initialQuery);
+    if (!open || !initialQuery) return;
+    setInput(initialQuery);
+    // the box opens with its text selected: put the caret after the prefill, so typing goes after ">" or ":"
+    const frame = requestAnimationFrame(() =>
+      inputRef.current?.setSelectionRange(initialQuery.length, initialQuery.length),
+    );
+    return () => cancelAnimationFrame(frame);
   }, [open, initialQuery]);
 
   // Opened via ⌃G: bare digits mean a line, even if the ":" got typed over.
   const gotoMode = initialQuery === ":";
   const parse = (raw: string) => splitLineSuffix(gotoMode && /^\d+$/.test(raw.trim()) ? `:${raw.trim()}` : raw.trim());
-  const { query, line } = parse(deferred);
+  // ">" runs a command, "#" opens a commit by its id (VS Code, Tower's Quick Actions)
+  const mode = input.startsWith(">") ? "command" : input.startsWith("#") ? "commit" : "file";
+  const commands = useCommands();
+  const commandHits = mode === "command" ? filterCommands(commands, input.slice(1)) : [];
+  const commitId = mode === "commit" && /^[0-9a-f]{4,40}$/i.test(input.slice(1).trim()) ? input.slice(1).trim() : null;
+  const openCommit = useOpenCommit();
+  const runCommand = (c: Command) => {
+    close(false);
+    c.run();
+  };
+  const onOpenCommit = (sha: string) => {
+    close(false);
+    openCommit(sha);
+  };
+  const { query, line } = mode === "file" ? parse(deferred) : { query: "", line: null };
   const gotoLineOnly = query === "" && line !== null && currentPath !== null;
   // cmdk's own filter is far too slow for 30k entries: we rank, it renders
   const hits = useMemo(
@@ -65,6 +88,12 @@ export function useService() {
   };
 
   return {
+    inputRef,
+    mode,
+    commandHits,
+    runCommand,
+    commitId,
+    onOpenCommit,
     currentPath,
     open,
     onOpen,

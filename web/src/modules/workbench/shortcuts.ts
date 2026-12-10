@@ -15,7 +15,7 @@ import { useWorktree } from "./worktree";
 /**
  * Global shortcuts, VS Code bindings where the browser lets us have them.
  * ⌘F belongs to the code views (each opens its own find panel), F7 to diffs,
- * ⌥↓ / ⌥↑ to the change review. ⌘, opens the settings.
+ * ⌥↓ / ⌥↑ to the change review. ⌘, opens the settings, ⌘⇧P the command palette.
  */
 export function useGlobalShortcuts() {
   const pathname = usePathname();
@@ -64,9 +64,10 @@ export function useGlobalShortcuts() {
         return;
       }
       if (!mod || e.altKey || !worktree) return;
-      if (key === "p" && !e.shiftKey) {
+      if (key === "p") {
+        // ⌘⇧P: the command palette, which is quick open with ">"
         e.preventDefault();
-        showQuickOpen();
+        showQuickOpen(e.shiftKey ? ">" : undefined);
       } else if (key === "f" && e.shiftKey) {
         e.preventDefault();
         showView("/search");

@@ -1,4 +1,5 @@
 import type { ReviewComment } from "./comments-store";
+import { splitSuggestions } from "./libs";
 
 /** The fence language for a path, by extension ("ts", "rs"); none when unknown. */
 function fenceLang(path: string) {
@@ -16,6 +17,18 @@ function fence(code: string) {
 function where(c: ReviewComment) {
   const lines = c.start === c.end ? `第 ${c.start} 行` : `第 ${c.start}–${c.end} 行`;
   return c.side === "deletions" ? `旧代码${lines}（这次改动删掉或改写的部分）` : lines;
+}
+
+/** A comment's text for the agent: a suggestion block becomes an explicit "replace those lines with". */
+function instruction(c: ReviewComment) {
+  return splitSuggestions(c.text.trim())
+    .map((p) => {
+      if (p.kind === "text") return p.text;
+      const f = fence(p.code);
+      const what = p.code.trim() === "" ? "建议删掉上面这几行。" : "建议把上面这几行替换成：";
+      return p.code.trim() === "" ? what : [what, `${f}${fenceLang(c.path)}`, p.code, f].join("\n");
+    })
+    .join("\n");
 }
 
 /** Comments in reading order: by file, then by line. */
@@ -43,7 +56,7 @@ export function commentsPrompt(worktree: string, comments: ReviewComment[]) {
       n++;
       const code = c.code.replace(/\n$/, "");
       const f = fence(code);
-      out.push("", `${n}. ${where(c)}：`, `${f}${fenceLang(path)}`, code, f, c.text.trim());
+      out.push("", `${n}. ${where(c)}：`, `${f}${fenceLang(path)}`, code, f, instruction(c));
     }
   }
   return `${out.join("\n")}\n`;

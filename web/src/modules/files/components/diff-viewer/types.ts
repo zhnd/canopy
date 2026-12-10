@@ -38,6 +38,8 @@ export type Props = {
   /** Keep hunk stepper + whitespace toggle inside the header (used inside modal dialogs where StatusBar is covered). */
   inlineNav?: boolean;
   modeSwitch?: ReactNode;
+  /** Shown in place of the diff (a folded lock file, say); the header and its counts stay. */
+  placeholder?: ReactNode;
   /** Line comments; without them the diff takes none. */
   comments?: DiffComments;
 };

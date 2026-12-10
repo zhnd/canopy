@@ -22,7 +22,7 @@ export function useDiffStyle() {
   return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
 }
 
-export function useService({ worktree, path, oldPath, source, inlineNav, comments }: Props) {
+export function useService({ worktree, path, oldPath, source, inlineNav, comments, placeholder }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
@@ -41,16 +41,18 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
 
   // the diff settings change the diff, so they are part of its cache keys
   const signature = diffSignature({ diffIgnoreWhitespace: ignoreWhitespace, diffContext: context });
+  // diffs of one path from other sources (a commit, an earlier review) must not share highlight caches
+  const sourceKey = source ? JSON.stringify(source.queryKey) : "worktree";
   const fileDiff = useMemo(() => {
     if (!q.data || unrenderable(q.data.old) || unrenderable(q.data.new)) return undefined;
     const text = (c: FileContent | null) => (c?.kind === "text" ? c.content : "");
-    const v = q.dataUpdatedAt;
+    const v = `${sourceKey}:${q.dataUpdatedAt}`;
     return diffFiles(
       { name: oldPath ?? path, contents: text(q.data.old), cacheKey: `${worktree}:old:${path}:${v}:${signature}` },
       { name: path, contents: text(q.data.new), cacheKey: `${worktree}:new:${path}:${v}:${signature}` },
       { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context },
     );
-  }, [q.data, q.dataUpdatedAt, worktree, path, oldPath, signature, ignoreWhitespace, context]);
+  }, [q.data, q.dataUpdatedAt, sourceKey, worktree, path, oldPath, signature, ignoreWhitespace, context]);
 
   // CodeView keeps an item it shows until the item's version changes: count every
   // change of the diff (new data, other diff settings) or of its comments
@@ -77,8 +79,8 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
 
   const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   // computed and showable: a diff still loading, unviewable or failed has no change stops either
-  const ready = !!fileDiff && !reason && !q.error;
-  const stops = useMemo(() => changeStops(fileDiff), [fileDiff]);
+  const ready = !!fileDiff && !reason && !q.error && !placeholder;
+  const stops = useMemo(() => (placeholder ? [] : changeStops(fileDiff)), [fileDiff, placeholder]);
   const stats = useMemo(() => {
     if (!fileDiff) return null;
     let add = 0;

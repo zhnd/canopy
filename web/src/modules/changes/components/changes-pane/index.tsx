@@ -31,6 +31,8 @@ export function ChangesPane() {
     setFileView,
     reviewed,
     reviewedCount,
+    stale,
+    staleCount,
     commentCounts,
     onToggleReviewed,
     onClearReviewed,
@@ -43,10 +45,18 @@ export function ChangesPane() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PaneHeader title="改动" hint={reviewedCount > 0 ? undefined : "相对 HEAD，含未跟踪"}>
+      <PaneHeader title="改动" hint={reviewedCount > 0 || staleCount > 0 ? undefined : "相对 HEAD，含未跟踪"}>
         <CommentsPanel />
-        {reviewedCount > 0 ? (
+        {reviewedCount > 0 || staleCount > 0 ? (
           <>
+            {staleCount > 0 && (
+              <span
+                className="text-[11.5px] text-git-mod tabular-nums"
+                title={`${staleCount} 个文件审阅后又被修改，需要再看一遍`}
+              >
+                待复审 {staleCount}
+              </span>
+            )}
             <span
               className="text-[11.5px] text-git-add tabular-nums"
               title={`已审阅 ${reviewedCount} / ${count} 个文件`}
@@ -107,6 +117,7 @@ export function ChangesPane() {
                           showDir={row.showDir}
                           selected={row.change.path === selected}
                           reviewed={reviewed.has(row.change.path)}
+                          stale={stale.has(row.change.path)}
                           comments={commentCounts.get(row.change.path) ?? 0}
                           touchedAt={touched.get(row.change.path)}
                           onOpen={onOpen}

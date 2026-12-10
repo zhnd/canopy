@@ -12,8 +12,8 @@ export function CommentThread(props: CommentThreadProps) {
   if (here.length === 0 && !writing) return null;
   return (
     <div className="flex flex-col gap-2 px-3 py-2">
-      {here.map(({ comment, stale }) => (
-        <CommentCard key={comment.id} worktree={worktree} comment={comment} stale={stale} />
+      {here.map((comment) => (
+        <CommentCard key={comment.id} worktree={worktree} comment={comment} />
       ))}
       {writing && (
         <div className="rounded-md border bg-island px-3 py-2 font-sans">
@@ -21,7 +21,7 @@ export function CommentThread(props: CommentThreadProps) {
             评论{side === "deletions" ? "旧代码" : ""}
             {draftLines}
           </p>
-          <CommentEditor submitLabel="评论" onSave={saveDraft} onCancel={closeDraft} />
+          <CommentEditor submitLabel="评论" code={writing.code} onSave={saveDraft} onCancel={closeDraft} />
         </div>
       )}
     </div>

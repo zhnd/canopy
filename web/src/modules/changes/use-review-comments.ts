@@ -2,7 +2,7 @@ import type { DiffLineAnnotation, FileDiffMetadata, SelectedLineRange } from "@p
 import { useMemo } from "react";
 
 import { useCommentDraft } from "./comment-draft-store";
-import { useComments } from "./comments-store";
+import { type ReviewComment, useComments } from "./comments-store";
 import { linesOf } from "./libs";
 
 /**
@@ -11,7 +11,9 @@ import { linesOf } from "./libs";
  * shows, it reads itself (`components/comment-thread`), so typing in it never
  * redraws the diff.
  */
-export function useReviewComments(worktree: string, path: string) {
+const NONE: ReviewComment[] = [];
+
+export function useReviewComments(worktree: string, path: string, outdated: ReviewComment[] = NONE) {
   const all = useComments(worktree);
   const draft = useCommentDraft((s) => s.draft);
   const openDraft = useCommentDraft((s) => s.open);
@@ -19,10 +21,12 @@ export function useReviewComments(worktree: string, path: string) {
 
   const annotations = useMemo(() => {
     const at = new Map<string, DiffLineAnnotation>();
-    for (const c of all) if (c.path === path) at.set(`${c.side}:${c.end}`, { side: c.side, lineNumber: c.end });
+    const apart = new Set(outdated.map((c) => c.id));
+    for (const c of all)
+      if (c.path === path && !apart.has(c.id)) at.set(`${c.side}:${c.end}`, { side: c.side, lineNumber: c.end });
     if (mine) at.set(`${mine.side}:${mine.end}`, { side: mine.side, lineNumber: mine.end });
     return [...at.values()];
-  }, [all, path, mine]);
+  }, [all, path, mine, outdated]);
   // the diff redraws only when threads appear or go away, not when their text changes
   const signature = annotations.map((a) => `${a.side}:${a.lineNumber}`).join(",");
 

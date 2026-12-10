@@ -1,5 +1,7 @@
 "use client";
 
+import { FilePenLine } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 
@@ -9,14 +11,15 @@ import { useService } from "./use-service";
 /** Writing or editing a comment: ⌘Enter saves, Esc cancels. */
 export function CommentEditor(props: CommentEditorProps) {
   const { submitLabel, onCancel } = props;
-  const { text, setText, empty, save, onKeyDown } = useService(props);
+  const { text, setText, empty, save, onKeyDown, box, suggest, canSuggest } = useService(props);
   return (
     <div className="flex flex-col gap-2">
       <textarea
         // biome-ignore lint/a11y/noAutofocus: the box opens because the user asked to write
         autoFocus
+        ref={box}
         aria-label="评论内容"
-        placeholder="写给 agent 的修改意见…"
+        placeholder={canSuggest ? "写给 agent 的修改意见…（⌘G 插入修改建议）" : "写给 agent 的修改意见…"}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
@@ -31,6 +34,18 @@ export function CommentEditor(props: CommentEditorProps) {
           <Kbd>Esc</Kbd>
           取消
         </span>
+        {canSuggest && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground"
+            title="插入修改建议：直接写出这几行应改成什么（⌘G）"
+            onClick={suggest}
+          >
+            <FilePenLine className="size-3.5" />
+            建议修改
+          </Button>
+        )}
         <Button variant="ghost" size="sm" className="h-7 px-2.5 text-[12.5px]" onClick={onCancel}>
           取消
         </Button>

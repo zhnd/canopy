@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Pilcrow } from "lucide-react";
+import { ArrowDown, ArrowUp, Pause, Pilcrow, Play } from "lucide-react";
 
 import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -33,6 +33,11 @@ export function StatusBar() {
     diffReady,
     ignoreWhitespace,
     toggleIgnoreWhitespace,
+    paused,
+    pending,
+    pendingOther,
+    pause,
+    resume,
   } = useService();
 
   return (
@@ -58,6 +63,40 @@ export function StatusBar() {
       ) : null}
       <div className="ml-auto flex items-center gap-3">
         {touches.length > 1 && <span>本次会话改动了 {touches.length} 个文件</span>}
+        {worktree &&
+          (paused ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={resume}
+                  className="flex h-5 items-center gap-1 rounded bg-surface-raised px-1.5 text-[11.5px] text-foreground ring-1 ring-surface-raised-border hover:text-signal"
+                >
+                  <Play className="size-3" />
+                  {pending > 0
+                    ? `已暂停 · ${pending} 个文件有新改动`
+                    : pendingOther
+                      ? "已暂停 · 有新的 git 变动"
+                      : "已暂停更新"}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>继续实时更新，显示暂停期间的改动</TooltipContent>
+            </Tooltip>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="暂停实时更新"
+                  onClick={pause}
+                  className="flex size-5 items-center justify-center rounded hover:bg-black/[0.05] hover:text-foreground dark:hover:bg-white/[0.07]"
+                >
+                  <Pause className="size-3" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>暂停实时更新：页面保持不动，agent 的改动先记下，继续时再显示</TooltipContent>
+            </Tooltip>
+          ))}
         {diffGo && (
           <div className="flex items-center gap-2">
             <Tooltip>

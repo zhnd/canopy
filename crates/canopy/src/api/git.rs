@@ -19,6 +19,7 @@ pub fn routes() -> Router<AppState> {
         .route("/blame", get(git_blame))
         .route("/blob", get(git_blob))
         .route("/compare", get(git_compare))
+        .route("/fork-point", get(git_fork_point))
         .route("/refs", get(git_refs))
         .route("/repo", get(git_repo))
         .route("/line-history", get(git_line_history))
@@ -168,6 +169,25 @@ async fn git_compare(
         blocking(move || {
             let root = c.authorize(&p.worktree)?;
             history::compare(&root, &p.base, p.with_uncommitted)
+        })
+        .await?,
+    ))
+}
+
+#[derive(Deserialize)]
+struct ForkPointParams {
+    worktree: String,
+    base: String,
+}
+
+async fn git_fork_point(
+    State(c): State<AppState>,
+    Query(p): Query<ForkPointParams>,
+) -> ApiResult<Json<history::ForkPoint>> {
+    Ok(Json(
+        blocking(move || {
+            let root = c.authorize(&p.worktree)?;
+            history::fork_point(&root, &p.base)
         })
         .await?,
     ))

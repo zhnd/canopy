@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, CornerDownLeft, FileCode2, FileDiff } from "lucide-react";
+import { ChevronRight, Clock, CornerDownLeft, FileCode2, FileDiff, GitCommitHorizontal } from "lucide-react";
 
 import {
   Command,
@@ -16,9 +16,18 @@ import { Kbd } from "@/components/ui/kbd";
 import { HighlightedPath } from "../highlighted-path";
 import { useService } from "./use-service";
 
-/** Cmd/Ctrl+P. Fuzzy file finder; `name:42` opens at a line, `:42` jumps in the current file. */
+/**
+ * Cmd/Ctrl+P. Fuzzy file finder; `name:42` opens at a line, `:42` jumps in the
+ * current file, `>` runs a command (⌘⇧P opens with it), `#` opens a commit.
+ */
 export function QuickOpen() {
   const {
+    inputRef,
+    mode,
+    commandHits,
+    runCommand,
+    commitId,
+    onOpenCommit,
     currentPath,
     open,
     onOpen,
@@ -46,13 +55,39 @@ export function QuickOpen() {
     >
       <Command shouldFilter={false} loop>
         <CommandInput
+          ref={inputRef}
           value={input}
           onValueChange={setInput}
           onKeyDown={onInputKeyDown}
-          placeholder="按文件名查找　name:42 打开到行　:42 跳到当前文件的行"
+          placeholder="按文件名查找　name:42 打开到行　:42 跳到行　> 命令　# 提交号"
         />
         <CommandList className="max-h-[min(60vh,28rem)]">
-          {gotoLineOnly ? (
+          {mode === "command" ? (
+            commandHits.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">没有匹配的命令</div>
+            ) : (
+              <CommandGroup heading="命令">
+                {commandHits.map((c) => (
+                  <CommandItem key={c.id} value={c.id} onSelect={() => runCommand(c)} className="gap-2.5">
+                    <ChevronRight className="size-3.5 text-muted-foreground" />
+                    {c.label}
+                    {c.keys && <Kbd className="ml-auto">{c.keys}</Kbd>}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )
+          ) : mode === "commit" ? (
+            commitId ? (
+              <CommandGroup>
+                <CommandItem value="open-commit" onSelect={() => onOpenCommit(commitId)} className="gap-2.5">
+                  <GitCommitHorizontal className="size-3.5 text-muted-foreground" />
+                  打开提交 <span className="font-mono">{commitId}</span>
+                </CommandItem>
+              </CommandGroup>
+            ) : (
+              <div className="py-6 text-center text-sm text-muted-foreground">输入提交号（至少 4 位十六进制）</div>
+            )
+          ) : gotoLineOnly ? (
             <CommandGroup>
               <CommandItem value="goto-line" onSelect={() => onOpen(currentPath!, line)}>
                 <CornerDownLeft className="text-muted-foreground" />

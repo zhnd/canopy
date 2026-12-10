@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { queries } from "@/api";
+import { useCommentsStore } from "@/modules/changes/comments-store";
+import { useReviewedStore } from "@/modules/changes/reviewed-store";
 
 import { useProjectEntry } from "../../projects-store";
 import { useWorktreeTabs } from "../../worktree-tabs-store";
@@ -27,9 +29,17 @@ export function useService({ project, worktree, onWorktree }: WorktreeSwitcherPr
   const opened = openPaths.flatMap((path) => list.find((w) => w.path === path) ?? []);
   const others = list.filter((w) => !openPaths.includes(w.path));
 
+  // what the reader left in each worktree, from the browser's own stores (no git call per worktree)
+  const comments = useCommentsStore((s) => s.byWorktree);
+  const reviewed = useReviewedStore((s) => s.byWorktree);
+  const pending = (path: string) => ({
+    comments: comments[path]?.comments.length ?? 0,
+    stale: reviewed[path]?.stale?.length ?? 0,
+  });
+
   const select = (path: string) => {
     onWorktree(path);
     setOpen(false);
   };
-  return { open, setOpen, count: list.length, opened, others, mainPath, select };
+  return { open, setOpen, count: list.length, opened, others, mainPath, select, pending };
 }

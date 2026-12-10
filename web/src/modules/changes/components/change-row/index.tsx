@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MessageSquare } from "lucide-react";
+import { Check, History, MessageSquare } from "lucide-react";
 import { memo } from "react";
 
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ export const ChangeRow = memo(function ChangeRow({
   showDir = true,
   selected,
   reviewed,
+  stale,
   comments,
   touchedAt: at,
   onOpen,
@@ -63,6 +64,11 @@ export const ChangeRow = memo(function ChangeRow({
           {comments}
         </span>
       )}
+      {stale && (
+        <span className="mr-1 flex shrink-0 text-git-mod" title="审阅后 agent 又改过：打开可只看这之后的改动">
+          <History className="size-3" />
+        </span>
+      )}
       {at && (
         // keyed by time so a new touch restarts the fade
         <span
@@ -76,7 +82,7 @@ export const ChangeRow = memo(function ChangeRow({
         aria-label={reviewed ? `取消已审阅 ${c.path}` : `标记已审阅 ${c.path}`}
         aria-pressed={reviewed}
         title={reviewed ? "已审阅（点击取消）" : "标记为已审阅"}
-        onClick={() => onToggleReviewed(c.path)}
+        onClick={() => onToggleReviewed(c)}
         className={cn(
           "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-chrome-active hover:text-foreground",
           reviewed ? "text-git-add opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",

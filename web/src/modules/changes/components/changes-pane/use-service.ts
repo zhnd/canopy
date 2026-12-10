@@ -9,8 +9,9 @@ import { useChangesView } from "../../changes-view-store";
 import { useComments } from "../../comments-store";
 import { flattenChangeTree } from "../../libs";
 import { useReview, useReviewedPath } from "../../navigation";
-import { useReviewedPaths, useReviewedStore } from "../../reviewed-store";
+import { useReviewedPaths, useReviewedStore, useStalePaths } from "../../reviewed-store";
 import type { ChangeRowItem } from "../../types";
+import { useMarkReviewed } from "../../use-mark-reviewed";
 import { useVisibleChanges } from "../../use-visible-changes";
 import { FRESH_MS, ROW } from "./constants";
 
@@ -34,11 +35,13 @@ export function useService() {
 
   const reviewedList = useReviewedPaths(worktree);
   const reviewed = useMemo(() => new Set(reviewedList), [reviewedList]);
-  const toggleReviewedAction = useReviewedStore((s) => s.toggle);
+  const staleList = useStalePaths(worktree);
+  const stale = useMemo(() => new Set(staleList), [staleList]);
+  const markReviewed = useMarkReviewed(worktree);
   const clearReviewedAction = useReviewedStore((s) => s.clear);
   const onToggleReviewed = useCallback(
-    (path: string) => toggleReviewedAction(worktree, path),
-    [toggleReviewedAction, worktree],
+    (change: Change) => markReviewed(change.path, change.old_path, !reviewed.has(change.path)),
+    [markReviewed, reviewed],
   );
   const onClearReviewed = useCallback(() => clearReviewedAction(worktree), [clearReviewedAction, worktree]);
 
@@ -60,6 +63,7 @@ export function useService() {
 
   const count = all.length;
   const reviewedCount = useMemo(() => all.filter((c) => reviewed.has(c.path)).length, [all, reviewed]);
+  const staleCount = useMemo(() => all.filter((c) => stale.has(c.path)).length, [all, stale]);
 
   const rows = useMemo((): ChangeRowItem[] => {
     if (!tree) return filtered.map((change) => ({ kind: "file", key: change.path, change, depth: 0, showDir: true }));
@@ -92,6 +96,8 @@ export function useService() {
     setFileView,
     reviewed,
     reviewedCount,
+    stale,
+    staleCount,
     commentCounts,
     onToggleReviewed,
     onClearReviewed,

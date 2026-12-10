@@ -1,8 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { type PanelImperativeHandle, useDefaultLayout } from "react-resizable-panels";
 
-import type { LogScope } from "@/api";
+import { api, keys, type LogScope, queries } from "@/api";
 import { layoutStorage, usePreferences } from "@/lib/state/preferences";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
@@ -68,6 +69,30 @@ export function useService() {
 
   const onScopeChange = (v: string) => updateGitView(worktree, { logScope: v as LogScope });
 
+  // Fork point (Tower): in the current branch's unfiltered graph, the commits it shares with its base are greyed
+  const forkOn = useGitView(worktree, (s) => s.forkPoint !== false);
+  const forkApplies = scope === "current" && !query;
+  const repo = useQuery(queries.repo(worktree));
+  const base = repo.data?.default_base ?? null;
+  const fork = useQuery({
+    queryKey: keys.forkPoint(worktree, base ?? ""),
+    queryFn: ({ signal }) => api.forkPoint(worktree, base ?? "", signal),
+    enabled: !!base && forkApplies,
+    retry: false,
+  });
+  const forkData = forkApplies ? (fork.data ?? null) : null;
+  // a branch with no commits of its own, or too many to list, is shown as is
+  const own = useMemo(
+    () => (forkData && !forkData.own_truncated && forkData.own.length > 0 ? new Set(forkData.own) : null),
+    [forkData],
+  );
+  const dimmed = forkOn && own ? own : null;
+  const toggleFork = () => updateGitView(worktree, { forkPoint: !forkOn });
+
+  // the worktree's uncommitted changes, as a row above the commits (GitLens / GitKraken "work in progress")
+  const changes = useQuery(queries.changes(worktree));
+  const uncommitted = query ? 0 : (changes.data?.length ?? 0);
+
   const layout = useDefaultLayout({ id: "git-graph", storage: layoutStorage, onlySaveAfterUserInteractions: true });
   const detailsPanel = useRef<PanelImperativeHandle | null>(null);
   const [detailsCollapsed, setDetailsCollapsed] = useState(false);
@@ -80,6 +105,11 @@ export function useService() {
 
   const dateCol = GRAPH_DATE_COL[usePreferences((s) => s.timeFormat)];
   return {
+    forkData,
+    forkOn,
+    dimmed,
+    toggleFork,
+    uncommitted,
     dateCol,
     layout,
     detailsPanel,

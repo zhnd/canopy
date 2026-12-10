@@ -9,6 +9,7 @@ import type { Compare } from "@/generated/Compare";
 import type { Contributor } from "@/generated/Contributor";
 import type { FileContent } from "@/generated/FileContent";
 import type { FileHistoryPage } from "@/generated/FileHistoryPage";
+import type { ForkPoint } from "@/generated/ForkPoint";
 import type { Listing } from "@/generated/Listing";
 import type { LogFilter } from "@/generated/LogFilter";
 import type { LogPage } from "@/generated/LogPage";
@@ -25,6 +26,9 @@ export const gitApi = {
     request<LogPage>(`/git/log?${qs({ worktree, scope, skip: String(skip), limit: "300", ...filter })}`, { signal }),
   compare: (worktree: string, base: string, withUncommitted: boolean, signal?: AbortSignal) =>
     request<Compare>(`/git/compare?${qs({ worktree, base, with_uncommitted: String(withUncommitted) })}`, { signal }),
+  /** Where HEAD forked from `base`, and the ids of its own commits since. */
+  forkPoint: (worktree: string, base: string, signal?: AbortSignal) =>
+    request<ForkPoint>(`/git/fork-point?${qs({ worktree, base })}`, { signal }),
   refs: (worktree: string, q: string, signal?: AbortSignal) =>
     request<RefLabel[]>(`/git/refs?${qs({ worktree, q })}`, { signal }),
   repo: (worktree: string, signal?: AbortSignal) => request<RepoInfo>(`/git/repo?${qs({ worktree })}`, { signal }),

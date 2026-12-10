@@ -16,6 +16,7 @@ export const keys = {
   log: (worktree: string, scope: LogScope, filter: LogFilter = {}) => ["log", worktree, scope, filter] as const,
   compare: (worktree: string, base: string, withUncommitted: boolean) =>
     ["compare", worktree, base, withUncommitted] as const,
+  forkPoint: (worktree: string, base: string) => ["forkPoint", worktree, base] as const,
   refs: (worktree: string, q: string) => ["refs", worktree, q] as const,
   repo: (worktree: string) => ["repo", worktree] as const,
   lineHistory: (worktree: string, path: string, start: number, end: number) =>

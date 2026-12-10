@@ -61,8 +61,110 @@ export function holds(dirPath: string, path: string) {
   return path.startsWith(`${dirPath}/`);
 }
 
+/** Whether quoted code reads as lines `start`..`end` of one side of a diff, line endings aside. */
+export function stillReads(
+  fileDiff: FileDiffMetadata,
+  side: "additions" | "deletions",
+  c: { start: number; end: number; code: string },
+) {
+  return splitLines(linesOf(fileDiff, side, c.start, c.end)).join("\n") === splitLines(c.code).join("\n");
+}
+
 /** Lines `start`..`end` (1-based, inclusive) of one side of a diff, with their newlines. */
 export function linesOf(fileDiff: FileDiffMetadata, side: "additions" | "deletions", start: number, end: number) {
   const lines = side === "additions" ? fileDiff.additionLines : fileDiff.deletionLines;
   return lines.slice(start - 1, end).join("");
+}
+
+/** Lock files package managers write: their diffs are long and rarely read. */
+const LOCK_FILES = new Set([
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "npm-shrinkwrap.json",
+  "yarn.lock",
+  "bun.lock",
+  "bun.lockb",
+  "deno.lock",
+  "Cargo.lock",
+  "Gemfile.lock",
+  "composer.lock",
+  "poetry.lock",
+  "Pipfile.lock",
+  "uv.lock",
+  "go.sum",
+  "flake.lock",
+  "Package.resolved",
+  "pubspec.lock",
+  "mix.lock",
+  "packages.lock.json",
+]);
+
+const GENERATED_NAME = /\.(min\.(js|css)|map|pb\.go|g\.dart|freezed\.dart)$|_pb2(_grpc)?\.pyi?$|\.generated\.[^/]+$/;
+const GENERATED_DIR = /(^|\/)(__generated__|generated)\//;
+
+/**
+ * Why a changed file's diff starts folded: a lock file or generated code
+ * (GitHub and Reviewable fold these too), told by its name alone so the side
+ * bar needs no file contents. Null for files to read.
+ */
+export function foldReason(path: string): string | null {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  if (LOCK_FILES.has(name)) return "锁文件";
+  if (GENERATED_NAME.test(name) || GENERATED_DIR.test(path)) return "生成的文件";
+  return null;
+}
+
+/** A file's lines without their line endings. */
+export function splitLines(text: string) {
+  const lines = text.split(/\r?\n/);
+  if (lines.at(-1) === "") lines.pop();
+  return lines;
+}
+
+/**
+ * Where quoted lines are now: their old place when they still read the same,
+ * else the place nearest to it where they read the same, else null (changed
+ * or gone).
+ */
+export function locate(lines: string[], quoted: string[], start: number): number | null {
+  const n = quoted.length;
+  if (n === 0) return null;
+  const at = (i: number) => {
+    for (let k = 0; k < n; k++) if (lines[i + k] !== quoted[k]) return false;
+    return true;
+  };
+  const from = start - 1;
+  if (from >= 0 && from + n <= lines.length && at(from)) return start;
+  // blank lines are everywhere: they only stay where they were
+  if (quoted.every((l) => l.trim() === "")) return null;
+  for (let d = 1; d <= lines.length; d++) {
+    const below = from + d;
+    const above = from - d;
+    if (below >= 0 && below + n <= lines.length && at(below)) return below + 1;
+    if (above >= 0 && above + n <= lines.length && at(above)) return above + 1;
+    if (below + n > lines.length && above < 0) break;
+  }
+  return null;
+}
+
+const SUGGESTION = /```suggestion[^\n]*\n([\s\S]*?)\n?```/g;
+
+/** A comment's text split into prose and ```suggestion blocks (the replacement for the commented lines, as on GitHub). */
+export function splitSuggestions(text: string) {
+  const parts: ({ kind: "text"; text: string } | { kind: "suggestion"; code: string })[] = [];
+  let last = 0;
+  for (const m of text.matchAll(SUGGESTION)) {
+    const before = text.slice(last, m.index).trim();
+    if (before) parts.push({ kind: "text", text: before });
+    parts.push({ kind: "suggestion", code: m[1] });
+    last = m.index + m[0].length;
+  }
+  const rest = text.slice(last).trim();
+  if (rest) parts.push({ kind: "text", text: rest });
+  return parts;
+}
+
+/** A ```suggestion block holding `code`, to start editing from. */
+export function suggestionBlock(code: string) {
+  return `\`\`\`suggestion\n${code.replace(/\n$/, "")}\n\`\`\``;
 }

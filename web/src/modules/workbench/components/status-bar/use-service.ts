@@ -8,6 +8,7 @@ import { useOpenCommit } from "@/modules/git/navigation";
 
 import { useNow, useTouches } from "../../activity";
 import { useConnection } from "../../connection-store";
+import { useLivePause } from "../../live-pause-store";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
@@ -33,7 +34,17 @@ export function useService() {
   const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
   const setPreference = usePreferences((s) => s.set);
   const toggleIgnoreWhitespace = () => setPreference("diffIgnoreWhitespace", !ignoreWhitespace);
+  const paused = useLivePause((s) => s.paused);
+  const pending = useLivePause((s) => s.pending.length);
+  const pendingOther = useLivePause((s) => s.pendingOther);
+  const pause = useLivePause((s) => s.pause);
+  const resume = useLivePause((s) => s.resume);
   return {
+    paused,
+    pending,
+    pendingOther,
+    pause,
+    resume,
     worktree,
     onOpen,
     onOpenCommit,

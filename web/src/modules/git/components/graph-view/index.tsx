@@ -1,6 +1,7 @@
 "use client";
 
-import { PanelRight } from "lucide-react";
+import { GitFork, PanelRight } from "lucide-react";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { ListContextMenu } from "@/components/list-context-menu";
@@ -47,6 +48,11 @@ export function GraphView() {
     detailsCollapsed,
     setDetailsCollapsed,
     toggleDetails,
+    forkData,
+    forkOn,
+    dimmed,
+    toggleFork,
+    uncommitted,
   } = useService();
 
   return (
@@ -70,7 +76,37 @@ export function GraphView() {
             {q.hasNextPage ? "+" : ""} 个匹配的提交
           </span>
         )}
-        <div className="ml-auto flex shrink-0 items-center">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          {forkData &&
+            (forkData.own.length === 0 ? (
+              <span className="flex items-center gap-1.5 px-2 text-[12px] text-muted-foreground">
+                <GitFork className="size-3.5" />
+                没有 {forkData.base} 之外的新提交
+              </span>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={forkOn}
+                    onClick={toggleFork}
+                    className={cn(
+                      "h-7 gap-1.5 px-2 text-[12px] text-muted-foreground tabular-nums",
+                      forkOn && "bg-chrome-active text-foreground",
+                    )}
+                  >
+                    <GitFork className="size-3.5" />
+                    领先 {forkData.ahead} · 落后 {forkData.behind}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-72">
+                  {forkData.own_truncated
+                    ? `相对 ${forkData.base}：本分支自己的提交太多，不再标出分叉点`
+                    : `相对 ${forkData.base}：${forkOn ? "分叉点之前、与它共有的提交已变淡；点击取消" : "点击让分叉点之前的提交变淡，只突出本分支自己的提交"}`}
+                </TooltipContent>
+              </Tooltip>
+            ))}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -100,6 +136,17 @@ export function GraphView() {
               <span className="hidden @[420px]:inline">日期</span>
               <span className="hidden @[680px]:inline">提交号</span>
             </div>
+            {uncommitted > 0 && (
+              <Link
+                href="/changes"
+                className="flex h-8 shrink-0 items-center gap-2 border-b px-3 text-[13px] text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
+                title="查看工作区里还没提交的改动"
+              >
+                <span className="ml-[3px] size-2.5 shrink-0 rounded-full border-[1.5px] border-dashed border-signal" />
+                <span className="text-foreground">未提交的改动</span>
+                <span className="tabular-nums">{uncommitted} 个文件</span>
+              </Link>
+            )}
             {q.error ? (
               <p className="p-4 text-sm text-destructive">读取提交历史失败：{q.error.message}</p>
             ) : !q.data ? (
@@ -131,6 +178,8 @@ export function GraphView() {
                           xs={laneXs}
                           top={v.start}
                           selected={row.commit.sha === selected}
+                          dim={dimmed ? !dimmed.has(row.commit.sha) : false}
+                          forkPoint={!!forkData && forkData.own.length > 0 && forkData.merge_base === row.commit.sha}
                           onSelect={setSelected}
                           actions={actions}
                         />

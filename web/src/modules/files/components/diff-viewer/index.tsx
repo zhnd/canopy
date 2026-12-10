@@ -16,14 +16,14 @@ import { Loading, Unviewable } from "../viewer-states";
 import type { Props } from "./types";
 import { useService } from "./use-service";
 
-export type { DiffSource } from "./types";
+export type { DiffComments, DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
 
 const DIFF_SEGMENT =
   "h-5.5 rounded px-1.5 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-surface-raised data-[state=on]:text-foreground data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]";
 
 export function DiffViewer(props: Props) {
-  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch, comments } = props;
+  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch, comments, placeholder } = props;
   const {
     handle,
     setScroller,
@@ -111,6 +111,8 @@ export function DiffViewer(props: Props) {
         <Loading />
       ) : reason ? (
         <Unviewable title={`${reason}，无法显示 diff`} />
+      ) : placeholder ? (
+        placeholder
       ) : (
         <CodeView
           ref={handle}
