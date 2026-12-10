@@ -38,6 +38,7 @@ export function useService({ worktree, sha, focusPath }: Props) {
   const toggleIgnoreWhitespace = () => setPreference("diffIgnoreWhitespace", !ignoreWhitespace);
   const context = usePreferences((s) => s.diffContext);
   const inline = lineDiffType(usePreferences((s) => s.diffInline));
+  const indicators = usePreferences((s) => s.diffIndicators);
   const opts = { diffIgnoreWhitespace: ignoreWhitespace, diffContext: context };
   const signature = diffSignature(opts);
   // other diff options replace the shown files: CodeView keeps an item until its version changes
@@ -109,6 +110,7 @@ export function useService({ worktree, sha, focusPath }: Props) {
   const themeType = useCodeThemeType();
   return {
     inline,
+    indicators,
     lineHeight,
     themeType,
     handle,

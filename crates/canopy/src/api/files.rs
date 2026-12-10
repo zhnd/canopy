@@ -52,11 +52,22 @@ async fn file(
 /// comes from the extension, and only image and PDF types are served as
 /// such; anything else is a download. Never sniffed, and an SVG (which can
 /// hold scripts) is sandboxed should it be opened on its own.
-async fn raw(State(c): State<AppState>, Query(q): Query<WorktreePathQuery>) -> ApiResult<Response> {
+#[derive(serde::Deserialize)]
+struct RawQuery {
+    worktree: String,
+    path: String,
+    /// The file as it was in this revision (a commit id or ref) instead of on disk.
+    revision: Option<String>,
+}
+
+async fn raw(State(c): State<AppState>, Query(q): Query<RawQuery>) -> ApiResult<Response> {
     let path = q.path.clone();
     let bytes = blocking(move || {
         let root = c.authorize(&q.worktree)?;
-        c.read_raw(&root, &q.path)
+        match &q.revision {
+            Some(rev) => c.read_raw_at(&root, rev, &q.path),
+            None => c.read_raw(&root, &q.path),
+        }
     })
     .await?;
     let mime = mime_guess::from_path(&path).first_or_octet_stream();

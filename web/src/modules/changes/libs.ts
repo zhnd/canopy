@@ -104,10 +104,14 @@ const GENERATED_DIR = /(^|\/)(__generated__|generated)\//;
 
 /**
  * Why a changed file's diff starts folded: a lock file or generated code
- * (GitHub and Reviewable fold these too), told by its name alone so the side
- * bar needs no file contents. Null for files to read.
+ * (GitHub and Reviewable fold these too). `.gitattributes`' `linguist-generated`
+ * decides when the repository says (`generated`, from the change list);
+ * otherwise the name alone tells, so no file contents are needed. Null for
+ * files to read.
  */
-export function foldReason(path: string): string | null {
+export function foldReason(path: string, generated: boolean | null = null): string | null {
+  if (generated === true) return "生成的文件";
+  if (generated === false) return null;
   const name = path.slice(path.lastIndexOf("/") + 1);
   if (LOCK_FILES.has(name)) return "锁文件";
   if (GENERATED_NAME.test(name) || GENERATED_DIR.test(path)) return "生成的文件";

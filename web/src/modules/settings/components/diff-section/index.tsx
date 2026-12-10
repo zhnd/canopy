@@ -3,7 +3,14 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-import { DIFF_STYLE_OPTIONS, FILE_VIEW_OPTIONS, INLINE_OPTIONS } from "../../constants";
+import {
+  COLOR_OPTIONS,
+  DIFF_STYLE_OPTIONS,
+  FILE_VIEW_OPTIONS,
+  INDICATOR_OPTIONS,
+  INLINE_OPTIONS,
+  INTENSITY_OPTIONS,
+} from "../../constants";
 import { Segmented } from "../segmented";
 import { SettingRow } from "../setting-row";
 import { SettingsSection } from "../settings-section";
@@ -17,11 +24,17 @@ export function DiffSection() {
     context,
     contexts,
     inline,
+    indicators,
+    colors,
+    intensity,
     setDiffStyle,
     setFileView,
     setIgnoreWhitespace,
     setContext,
     setInline,
+    setIndicators,
+    setColors,
+    setIntensity,
   } = useService();
   return (
     <SettingsSection title="差异">
@@ -51,6 +64,18 @@ export function DiffSection() {
       </SettingRow>
       <SettingRow label="行内差异" description="改动的行里，标出具体改了哪些词或字符">
         <Segmented label="行内差异" value={inline} options={INLINE_OPTIONS} onChange={setInline} />
+      </SettingRow>
+      <SettingRow label="改动标记" description="改动的行在行号旁标一条色条，或像 git diff 那样标 + 和 −">
+        <Segmented label="改动标记" value={indicators} options={INDICATOR_OPTIONS} onChange={setIndicators} />
+      </SettingRow>
+      <SettingRow
+        label="配色"
+        description="新增和删除的颜色；蓝 / 橙在红绿色弱时也容易分清，文件列表里的改动颜色跟着变"
+      >
+        <Segmented label="配色" value={colors} options={COLOR_OPTIONS} onChange={setColors} />
+      </SettingRow>
+      <SettingRow label="底色强度" description="改动的行和改动的词的底色深浅">
+        <Segmented label="底色强度" value={intensity} options={INTENSITY_OPTIONS} onChange={setIntensity} />
       </SettingRow>
       <SettingRow label="改动文件列表" description="改动视图、提交详情和分支对比里的改动文件，按路径平铺或按目录成树">
         <Segmented label="改动文件列表" value={fileView} options={FILE_VIEW_OPTIONS} onChange={setFileView} />

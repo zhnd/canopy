@@ -74,7 +74,7 @@ export function useService() {
     };
   }, [sinceReview, worktree, currentPath, currentOldPath, reviewedAt, snapshotContent]);
 
-  const fold = current && !unfolded.includes(current.path) ? foldReason(current.path) : null;
+  const fold = current && !unfolded.includes(current.path) ? foldReason(current.path, current.generated) : null;
   const unfold = () => current && unfoldAction(worktree, current.path);
   const setWholeChange = (whole: boolean) => setWholeChangeAction(worktree, whole);
 

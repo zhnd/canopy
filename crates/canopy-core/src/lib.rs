@@ -145,6 +145,26 @@ impl Canopy {
     /// `path` as it was in revision `rev` (a commit id or ref): the read-only
     /// "open file at revision". `None` when the file did not exist there.
     pub fn file_at(&self, root: &Path, rev: &str, path: &str) -> Result<Option<fs::FileContent>> {
+        Ok(self.bytes_at(root, rev, path)?.map(fs::classify))
+    }
+
+    /// `path`'s bytes in revision `rev`, for image previews (the raw route);
+    /// refused past [`fs::MAX_RAW_BYTES`] like a worktree file.
+    pub fn read_raw_at(&self, root: &Path, rev: &str, path: &str) -> Result<Vec<u8>> {
+        let bytes = self
+            .bytes_at(root, rev, path)?
+            .ok_or_else(|| Error::NotFound(format!("{path} at {rev}")))?;
+        if bytes.len() as u64 > fs::MAX_RAW_BYTES {
+            return Err(Error::BadRequest(format!(
+                "too large to preview: {} bytes (limit {})",
+                bytes.len(),
+                fs::MAX_RAW_BYTES
+            )));
+        }
+        Ok(bytes)
+    }
+
+    fn bytes_at(&self, root: &Path, rev: &str, path: &str) -> Result<Option<Vec<u8>>> {
         paths::join(root, path)?;
         let ok = !rev.is_empty()
             && !rev.starts_with('-')
@@ -171,7 +191,7 @@ impl Canopy {
             return Ok(None);
         }
         let obj = entry.object().map_err(Error::git)?;
-        Ok(Some(fs::classify(obj.detach().data)))
+        Ok(Some(obj.detach().data))
     }
 
     /// A blob by object id (for expanding context in commit diffs).

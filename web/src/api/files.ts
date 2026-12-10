@@ -12,10 +12,11 @@ export const filesApi = {
   /**
    * A file's bytes as a URL, for `<img>` and the PDF viewer (they cannot send
    * headers, hence the token in the query). `version` changes the URL when
-   * the file changed, so the browser loads it again.
+   * the file changed, so the browser loads it again. With `revision`, the
+   * file as it was in that commit (the old side of an image diff).
    */
-  rawUrl: (worktree: string, path: string, version?: number) =>
-    `/api/raw?${qs({ worktree, path, v: version ? String(version) : null, token: token() })}`,
+  rawUrl: (worktree: string, path: string, version?: number, revision?: string) =>
+    `/api/raw?${qs({ worktree, path, revision: revision ?? null, v: version ? String(version) : null, token: token() })}`,
   file: (worktree: string, path: string, signal?: AbortSignal) =>
     request<FileContent>(`/file?${qs({ worktree, path })}`, { signal }),
   changes: (worktree: string, signal?: AbortSignal) => request<Change[]>(`/changes?${qs({ worktree })}`, { signal }),

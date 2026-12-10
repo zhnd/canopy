@@ -23,7 +23,13 @@ export function useService() {
   // per worktree; the side bar sets the search too (a branch or an author)
   const query = useGitView(worktree, (s) => s.graphQuery);
   const scope = useGitView(worktree, (s) => s.logScope);
-  const filter = useMemo(() => parseLogQuery(query), [query]);
+  // merges folded: only first parents, so each merge is one row and what it brought in stays out
+  const firstParent = useGitView(worktree, (s) => s.firstParent === true);
+  const filter = useMemo(
+    () => (firstParent ? { ...parseLogQuery(query), first_parent: true } : parseLogQuery(query)),
+    [query, firstParent],
+  );
+  const toggleFirstParent = () => updateGitView(worktree, { firstParent: !firstParent });
   const { q, rows } = useGraphRows(worktree, scope, filter);
   const [selected, setSelected] = useState<string | null>(openCommit);
   useEffect(() => {
@@ -105,6 +111,8 @@ export function useService() {
 
   const dateCol = GRAPH_DATE_COL[usePreferences((s) => s.timeFormat)];
   return {
+    firstParent,
+    toggleFirstParent,
     forkData,
     forkOn,
     dimmed,

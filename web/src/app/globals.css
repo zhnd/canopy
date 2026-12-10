@@ -202,6 +202,56 @@
   --trees-git-renamed-color: var(--git-mod);
 }
 
+/* ---- Diff colours and tint: the settings' presets (lib/diff-options.ts) --
+   The code views take their addition and deletion colours from the app's
+   --git-add / --git-del, so the code views, the file lists and the graph
+   change together. The tint's strength is how much of the background stays
+   in a changed line (lib/highlight.tsx hands it to each code view); a changed
+   word's tint is how much colour it adds. Light and dark values are separate
+   variables: the CSS compiler rewrites light-dark() into a form that breaks
+   inside custom properties. */
+:root {
+  --canopy-tint-light: 88%;
+  --canopy-tint-dark: 80%;
+  --canopy-word: 15%;
+  --diffs-addition-color-override: var(--git-add);
+  --diffs-deletion-color-override: var(--git-del);
+  --diffs-bg-addition-emphasis-override: color-mix(in srgb, var(--git-add) var(--canopy-word), transparent);
+  --diffs-bg-deletion-emphasis-override: color-mix(in srgb, var(--git-del) var(--canopy-word), transparent);
+}
+:root.dark {
+  --canopy-word: 20%;
+}
+:root[data-diff-intensity="soft"] {
+  --canopy-tint-light: 94%;
+  --canopy-tint-dark: 89%;
+  --canopy-word: 10%;
+}
+:root.dark[data-diff-intensity="soft"] {
+  --canopy-word: 14%;
+}
+:root[data-diff-intensity="strong"] {
+  --canopy-tint-light: 80%;
+  --canopy-tint-dark: 70%;
+  --canopy-word: 24%;
+}
+:root.dark[data-diff-intensity="strong"] {
+  --canopy-word: 32%;
+}
+
+/* blue and orange (Okabe-Ito), told apart with red-green colour blindness;
+   modified turns purple so it is not mistaken for added */
+:root[data-diff-colors="blue-orange"] {
+  --git-add: #1f7ae0;
+  --git-mod: #8b5cf6;
+  --git-del: #d97000;
+}
+:root.dark[data-diff-colors="blue-orange"] {
+  --git-add: #4c9fff;
+  --git-mod: #b07cff;
+  --git-del: #ffa133;
+}
+
 /* the "live" mark: the agent just touched this file */
 @keyframes canopy-touch {
   0% {

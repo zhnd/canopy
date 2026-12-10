@@ -22,8 +22,17 @@ import type { TagInfo } from "@/generated/TagInfo";
 import { qs, request } from "./client";
 
 export const gitApi = {
-  log: (worktree: string, scope: LogScope, skip: number, filter: LogFilter, signal?: AbortSignal) =>
-    request<LogPage>(`/git/log?${qs({ worktree, scope, skip: String(skip), limit: "300", ...filter })}`, { signal }),
+  log: (
+    worktree: string,
+    scope: LogScope,
+    skip: number,
+    { first_parent, ...filter }: LogFilter,
+    signal?: AbortSignal,
+  ) =>
+    request<LogPage>(
+      `/git/log?${qs({ worktree, scope, skip: String(skip), limit: "300", ...filter, first_parent: first_parent ? "true" : null })}`,
+      { signal },
+    ),
   compare: (worktree: string, base: string, withUncommitted: boolean, signal?: AbortSignal) =>
     request<Compare>(`/git/compare?${qs({ worktree, base, with_uncommitted: String(withUncommitted) })}`, { signal }),
   /** Where HEAD forked from `base`, and the ids of its own commits since. */

@@ -45,6 +45,7 @@ struct LogParams {
     path: Option<String>,
     sha: Option<String>,
     branch: Option<String>,
+    first_parent: Option<bool>,
 }
 
 fn default_page() -> usize {
@@ -64,6 +65,7 @@ async fn git_log(
                 path: p.path,
                 sha: p.sha,
                 branch: p.branch,
+                first_parent: p.first_parent,
             };
             history::log(&root, p.scope, p.skip, p.limit, &filter)
         })

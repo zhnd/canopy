@@ -58,6 +58,7 @@ export function CommitView(props: Props) {
     lineHeight,
     themeType,
     inline,
+    indicators,
   } = useService(props);
 
   return (
@@ -226,7 +227,7 @@ export function CommitView(props: Props) {
                 overflow: wrap ? "wrap" : "scroll",
                 stickyHeaders: true,
                 lineDiffType: inline,
-                diffIndicators: "bars",
+                diffIndicators: indicators,
                 hunkSeparators: "line-info",
                 lineHoverHighlight: "both",
                 loadDiffFiles,

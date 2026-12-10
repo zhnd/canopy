@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { DIFF_DEFAULTS, type DiffOptions } from "../diff-options";
+import { applyDiffLook, DIFF_DEFAULTS, type DiffOptions } from "../diff-options";
 import type { EditorId } from "../editor-links";
 import {
   applyFonts,
@@ -86,6 +86,7 @@ shared.listen(usePreferences);
 usePreferences.subscribe((next, prev) => {
   if (fontsDiffer(next, prev)) applyFonts(next);
   if (next.tabSize !== prev.tabSize) applyTabSize(next.tabSize);
+  if (next.diffColors !== prev.diffColors || next.diffIntensity !== prev.diffIntensity) applyDiffLook(next);
 });
 
 /** The tab width, as @pierre/diffs' `--diffs-tab-size` (its default, 2, when unset). */

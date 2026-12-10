@@ -32,6 +32,9 @@ pub struct Change {
     pub kind: ChangeKind,
     pub staged: bool,
     pub unstaged: bool,
+    /// `.gitattributes`' `linguist-generated`: `true` when set, `false` when
+    /// explicitly unset, `null` when not given (the UI then guesses by name).
+    pub generated: Option<bool>,
 }
 
 #[derive(Debug, Serialize, ts_rs::TS)]
@@ -51,7 +54,58 @@ pub fn status(root: &Path) -> Result<Vec<Change>> {
     )?;
     let mut changes = parse_status_v2(&out);
     changes.sort_by(|a, b| a.path.cmp(&b.path));
+    mark_generated(root, &mut changes);
     Ok(changes)
+}
+
+/// Past this many changed files `generated` is not looked up: 300,000 paths
+/// take `check-attr` about a second, a few hundred a few milliseconds.
+const MAX_ATTR_PATHS: usize = 20_000;
+
+/// Fill in `generated` from `.gitattributes`, with one `git check-attr` for
+/// all changed paths. Best effort: on failure, or past [`MAX_ATTR_PATHS`],
+/// the flags stay unknown and the UI goes by file names.
+fn mark_generated(root: &Path, changes: &mut [Change]) {
+    if changes.is_empty() || changes.len() > MAX_ATTR_PATHS {
+        return;
+    }
+    let mut input = Vec::new();
+    for c in changes.iter() {
+        input.extend_from_slice(c.path.as_bytes());
+        input.push(0);
+    }
+    let Ok(out) = gitcli::run_with_input(
+        root,
+        &["check-attr", "-z", "--stdin", "linguist-generated"],
+        input,
+    ) else {
+        return;
+    };
+    let attrs = parse_check_attr(&out);
+    // check-attr answers in input order, and the input is `changes` in order
+    for c in changes.iter_mut() {
+        c.generated = attrs.get(c.path.as_str()).copied().flatten();
+    }
+}
+
+/// `check-attr -z` output: `<path>\0<attribute>\0<value>\0` per path.
+/// "set" and "true" are generated, "unset" and "false" are explicitly not.
+fn parse_check_attr(out: &[u8]) -> std::collections::HashMap<&str, Option<bool>> {
+    let fields: Vec<&[u8]> = out.split(|b| *b == 0).collect();
+    fields
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter_map(|f| {
+            let path = std::str::from_utf8(f[0]).ok()?;
+            let value = match f[2] {
+                b"set" | b"true" => Some(true),
+                b"unset" | b"false" => Some(false),
+                _ => None,
+            };
+            Some((path, value))
+        })
+        .collect()
 }
 
 /// Both sides of one file: HEAD blob (via gix, no process spawn) and the working-tree file.
@@ -128,6 +182,7 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                         kind: ChangeKind::Conflicted,
                         staged: true,
                         unstaged: true,
+                        generated: None,
                     });
                 }
             }
@@ -137,6 +192,7 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                 kind: ChangeKind::Untracked,
                 staged: false,
                 unstaged: true,
+                generated: None,
             }),
             _ => {} // headers ('#') and ignored ('!')
         }
@@ -168,6 +224,7 @@ fn ordinary(xy: &str, path: &str, old_path: Option<String>) -> Change {
         kind,
         staged: x != '.',
         unstaged: y != '.',
+        generated: None,
     }
 }
 
@@ -192,5 +249,47 @@ u UU N... 100644 100644 100644 100644 e f g conflict.rs\0\
         assert_eq!(c[2].old_path.as_deref(), Some("a.rs"));
         assert_eq!(c[3].kind, ChangeKind::Conflicted);
         assert_eq!(c[4].path, "untracked dir/x.txt");
+    }
+
+    #[test]
+    fn parses_check_attr() {
+        let raw = b"a.pb.go\0linguist-generated\0set\0b.js\0linguist-generated\0unspecified\0\
+dist/x.js\0linguist-generated\0false\0c.ts\0linguist-generated\0true\0";
+        let a = parse_check_attr(raw);
+        assert_eq!(a["a.pb.go"], Some(true));
+        assert_eq!(a["b.js"], None);
+        assert_eq!(a["dist/x.js"], Some(false));
+        assert_eq!(a["c.ts"], Some(true));
+    }
+
+    #[test]
+    fn status_reads_linguist_generated() {
+        let root = std::env::temp_dir().join(format!("canopy-attr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.as_path();
+        let ok = std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["init", "-q"])
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok);
+        std::fs::write(
+            root.join(".gitattributes"),
+            "gen/** linguist-generated\nkeep.min.js -linguist-generated\n",
+        )
+        .unwrap();
+        std::fs::create_dir(root.join("gen")).unwrap();
+        std::fs::write(root.join("gen/api.ts"), "x").unwrap();
+        std::fs::write(root.join("keep.min.js"), "x").unwrap();
+        std::fs::write(root.join("main.rs"), "x").unwrap();
+        let changes = status(root).unwrap();
+        let flag = |p: &str| changes.iter().find(|c| c.path == p).unwrap().generated;
+        assert_eq!(flag("gen/api.ts"), Some(true));
+        assert_eq!(flag("keep.min.js"), Some(false));
+        assert_eq!(flag("main.rs"), None);
+        let _ = std::fs::remove_dir_all(root);
     }
 }

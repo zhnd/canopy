@@ -10,7 +10,7 @@ import { type Preferences, useCodeLineHeight, usePreferences } from "@/lib/state
 
 import { useGoToDefinition } from "../../definition";
 import { useDiffNav } from "../../diff-nav-store";
-import { unrenderable } from "../../libs";
+import { previewKind, unrenderable } from "../../libs";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
 import { changeStops } from "./libs";
 import type { Props } from "./types";
@@ -34,6 +34,7 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
   const toggleIgnoreWhitespace = () => setPreference("diffIgnoreWhitespace", !ignoreWhitespace);
   const context = usePreferences((s) => s.diffContext);
   const inline = lineDiffType(usePreferences((s) => s.diffInline));
+  const indicators = usePreferences((s) => s.diffIndicators);
   const q = useQuery({
     queryKey: source?.queryKey ?? keys.diff(worktree, path),
     queryFn: ({ signal }) => (source ? source.load(signal) : api.diff(worktree, path, oldPath, signal)),
@@ -77,7 +78,12 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
         }
       : undefined;
 
-  const reason = q.data ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
+  // a raster image of the worktree against HEAD is compared as pictures, not bytes
+  const image =
+    !source && previewKind(path) === "image" && q.data
+      ? { hasOld: !!q.data.old, hasNew: !!q.data.new, version: q.dataUpdatedAt }
+      : null;
+  const reason = q.data && !image ? (unrenderable(q.data.old) ?? unrenderable(q.data.new)) : null;
   // computed and showable: a diff still loading, unviewable or failed has no change stops either
   const ready = !!fileDiff && !reason && !q.error && !placeholder;
   const stops = useMemo(() => (placeholder ? [] : changeStops(fileDiff)), [fileDiff, placeholder]);
@@ -143,10 +149,12 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
     lineHeight,
     themeType,
     inline,
+    indicators,
     q,
     items,
     onGutterUtilityClick,
     reason,
+    image,
     stops,
     stats,
     at,

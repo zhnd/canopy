@@ -11,6 +11,7 @@ import type { Preferences } from "@/lib/state/preferences";
 
 import { tokenClickOption } from "../../libs";
 import { IconAction } from "../icon-action";
+import { ImageDiff } from "../image-diff";
 import { ViewerHeader } from "../viewer-header";
 import { Loading, Unviewable } from "../viewer-states";
 import type { Props } from "./types";
@@ -36,10 +37,12 @@ export function DiffViewer(props: Props) {
     lineHeight,
     themeType,
     inline,
+    indicators,
     q,
     items,
     onGutterUtilityClick,
     reason,
+    image,
     stops,
     stats,
     at,
@@ -78,37 +81,41 @@ export function DiffViewer(props: Props) {
             </IconAction>
           </>
         )}
-        <ToggleGroup
-          type="single"
-          size="sm"
-          value={style}
-          onValueChange={(v) => v && setStyle(v as Preferences["diffStyle"])}
-          aria-label="对比布局"
-          className="h-6.5 gap-0 rounded-md bg-chrome-active p-0.5"
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem value="split" aria-label="左右对比" className={DIFF_SEGMENT}>
-                <Columns2 className="size-3.5" />
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent>左右对比</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToggleGroupItem value="unified" aria-label="上下合并" className={DIFF_SEGMENT}>
-                <Rows2 className="size-3.5" />
-              </ToggleGroupItem>
-            </TooltipTrigger>
-            <TooltipContent>上下合并</TooltipContent>
-          </Tooltip>
-        </ToggleGroup>
+        {!image && (
+          <ToggleGroup
+            type="single"
+            size="sm"
+            value={style}
+            onValueChange={(v) => v && setStyle(v as Preferences["diffStyle"])}
+            aria-label="对比布局"
+            className="h-6.5 gap-0 rounded-md bg-chrome-active p-0.5"
+          >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <ToggleGroupItem value="split" aria-label="左右对比" className={DIFF_SEGMENT}>
+                  <Columns2 className="size-3.5" />
+                </ToggleGroupItem>
+              </TooltipTrigger>
+              <TooltipContent>左右对比</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <ToggleGroupItem value="unified" aria-label="上下合并" className={DIFF_SEGMENT}>
+                  <Rows2 className="size-3.5" />
+                </ToggleGroupItem>
+              </TooltipTrigger>
+              <TooltipContent>上下合并</TooltipContent>
+            </Tooltip>
+          </ToggleGroup>
+        )}
         {actions}
       </ViewerHeader>
       {q.error ? (
         <Unviewable title="读取 diff 失败" detail={q.error.message} />
       ) : !q.data ? (
         <Loading />
+      ) : image && !placeholder ? (
+        <ImageDiff worktree={worktree} path={path} oldPath={props.oldPath ?? null} {...image} />
       ) : reason ? (
         <Unviewable title={`${reason}，无法显示 diff`} />
       ) : placeholder ? (
@@ -142,7 +149,7 @@ export function DiffViewer(props: Props) {
             // VS Code diff editor: word-level highlights, gutter bars, unchanged
             // regions collapsed behind "N 行未修改" separators that expand
             lineDiffType: inline,
-            diffIndicators: "bars",
+            diffIndicators: indicators,
             hunkSeparators: "line-info",
             expansionLineCount: 20,
             enableLineSelection: true,

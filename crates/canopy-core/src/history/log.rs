@@ -59,6 +59,10 @@ pub struct LogFilter {
     pub sha: Option<String>,
     /// Only this branch's history (overrides the scope).
     pub branch: Option<String>,
+    /// Follow only first parents (`--first-parent`): a merge stays one commit
+    /// and the commits it brought in are left out, so a long-lived branch
+    /// reads as its own line of work. Not a search: it keeps the graph.
+    pub first_parent: Option<bool>,
 }
 
 impl LogFilter {
@@ -102,7 +106,11 @@ pub fn log(
         format!("--skip={skip}"),
         format!("--max-count={}", limit + 1),
     );
+    let first_parent = filter.first_parent == Some(true);
     let mut args = vec!["log", "--topo-order", "--decorate=full", &skip_s, &n_s];
+    if first_parent {
+        args.push("--first-parent");
+    }
     let fmt = format!("--format={SUMMARY_FMT}");
     args.push(&fmt);
     let grep_arg;
@@ -144,6 +152,12 @@ pub fn log(
     }
     let out = gitcli::run_string(root, &args)?;
     let mut commits = parse_summaries(&out);
+    if first_parent {
+        // the merged-in parents are not listed: drop them, or the graph would draw lanes to nowhere
+        for c in &mut commits {
+            c.parents.truncate(1);
+        }
+    }
     let more = commits.len() > limit;
     commits.truncate(limit);
     Ok(LogPage {
@@ -176,4 +190,58 @@ pub fn line_history(root: &Path, path: &str, start: u32, end: u32) -> Result<Vec
         ],
     )?;
     Ok(parse_summaries(&out))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::process::Command;
+
+    use super::*;
+
+    fn git(root: &Path, args: &[&str]) {
+        let ok = Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+            .args(args)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "git {args:?}");
+    }
+
+    #[test]
+    fn first_parent_keeps_a_merge_as_one_commit() {
+        let root = std::env::temp_dir().join(format!("canopy-first-parent-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        git(&root, &["init", "-q", "-b", "main"]);
+        fs::write(root.join("a.txt"), "a\n").unwrap();
+        git(&root, &["add", "."]);
+        git(&root, &["commit", "-qm", "base"]);
+        git(&root, &["checkout", "-qb", "topic"]);
+        for i in 0..3 {
+            fs::write(root.join("b.txt"), format!("b{i}\n")).unwrap();
+            git(&root, &["add", "."]);
+            git(&root, &["commit", "-qm", &format!("topic {i}")]);
+        }
+        git(&root, &["checkout", "-q", "main"]);
+        git(
+            &root,
+            &["merge", "-q", "--no-ff", "-m", "merge topic", "topic"],
+        );
+
+        let all = log(&root, LogScope::Current, 0, 100, &LogFilter::default()).unwrap();
+        assert_eq!(all.commits.len(), 5);
+        let filter = LogFilter {
+            first_parent: Some(true),
+            ..LogFilter::default()
+        };
+        let main = log(&root, LogScope::Current, 0, 100, &filter).unwrap();
+        let subjects: Vec<&str> = main.commits.iter().map(|c| c.subject.as_str()).collect();
+        assert_eq!(subjects, ["merge topic", "base"]);
+        assert_eq!(main.commits[0].parents.len(), 1);
+        let _ = fs::remove_dir_all(&root);
+    }
 }

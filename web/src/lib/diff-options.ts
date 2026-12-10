@@ -16,13 +16,39 @@ export type DiffOptions = {
   diffContext: number;
   /** Highlight of what changed inside a changed line. */
   diffInline: "word" | "char" | "none";
+  /** How changed lines are marked beside the code: coloured bars, or + and - signs (classic). */
+  diffIndicators: "bars" | "classic";
+  /** The colours of additions and deletions: green and red, or blue and orange (easier to tell apart for red-green colour blindness). */
+  diffColors: "green-red" | "blue-orange";
+  /** How strongly changed lines are tinted. */
+  diffIntensity: "soft" | "normal" | "strong";
 };
 
 export const DIFF_DEFAULTS: DiffOptions = {
   diffIgnoreWhitespace: false,
   diffContext: 3,
   diffInline: "word",
+  diffIndicators: "bars",
+  diffColors: "green-red",
+  diffIntensity: "normal",
 };
+
+/**
+ * Colours and tint live in CSS (globals.css) under data attributes on <html>,
+ * so every code view, the file lists and the commit graph change together.
+ * The defaults set no attribute.
+ */
+export function applyDiffLook({ diffColors, diffIntensity }: Pick<DiffOptions, "diffColors" | "diffIntensity">) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  setAttribute(root, "data-diff-colors", diffColors === DIFF_DEFAULTS.diffColors ? null : diffColors);
+  setAttribute(root, "data-diff-intensity", diffIntensity === DIFF_DEFAULTS.diffIntensity ? null : diffIntensity);
+}
+
+function setAttribute(el: HTMLElement, name: string, value: string | null) {
+  if (value === null) el.removeAttribute(name);
+  else el.setAttribute(name, value);
+}
 
 /** Context sizes offered (git's default is 3). */
 export const DIFF_CONTEXTS = [3, 5, 10, 25] as const;

@@ -23,4 +23,10 @@ sha?: string,
 /**
  * Only this branch's history (overrides the scope).
  */
-branch?: string, };
+branch?: string, 
+/**
+ * Follow only first parents (`--first-parent`): a merge stays one commit
+ * and the commits it brought in are left out, so a long-lived branch
+ * reads as its own line of work. Not a search: it keeps the graph.
+ */
+first_parent?: boolean, };

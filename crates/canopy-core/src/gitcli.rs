@@ -4,6 +4,7 @@
 //! `status` (fsmonitor + untracked cache) and `worktree list`. Object reads go
 //! through gix instead, to avoid a process spawn per file.
 
+use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -19,6 +20,35 @@ pub fn run(cwd: &Path, args: &[&str]) -> Result<Vec<u8>> {
         .args(args)
         .stdin(Stdio::null())
         .output()?;
+    if !out.status.success() {
+        let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(Error::Git(if msg.is_empty() {
+            format!("git {} failed ({})", args.join(" "), out.status)
+        } else {
+            msg
+        }));
+    }
+    Ok(out.stdout)
+}
+
+/// `run` with `input` on stdin, written from another thread so that a large
+/// output cannot block git while it still reads.
+pub fn run_with_input(cwd: &Path, args: &[&str], input: Vec<u8>) -> Result<Vec<u8>> {
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(cwd)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .args(["-c", "core.quotepath=off"])
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut stdin = child.stdin.take().expect("stdin is piped");
+    let writer = std::thread::spawn(move || stdin.write_all(&input));
+    let out = child.wait_with_output()?;
+    // a write error after git exited early is reported by git's own status below
+    let _ = writer.join();
     if !out.status.success() {
         let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
         return Err(Error::Git(if msg.is_empty() {

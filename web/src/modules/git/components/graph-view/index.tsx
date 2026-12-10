@@ -1,6 +1,6 @@
 "use client";
 
-import { GitFork, PanelRight } from "lucide-react";
+import { GitFork, GitMerge, PanelRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -48,6 +48,8 @@ export function GraphView() {
     detailsCollapsed,
     setDetailsCollapsed,
     toggleDetails,
+    firstParent,
+    toggleFirstParent,
     forkData,
     forkOn,
     dimmed,
@@ -77,6 +79,28 @@ export function GraphView() {
           </span>
         )}
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-pressed={firstParent}
+                onClick={toggleFirstParent}
+                className={cn(
+                  "h-7 gap-1.5 px-2 text-[12px] text-muted-foreground",
+                  firstParent && "bg-chrome-active text-foreground",
+                )}
+              >
+                <GitMerge className="size-3.5" />
+                折叠合并
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-72">
+              {firstParent
+                ? "只沿每个提交的第一个父提交看：合并进来的提交已收起，每次合并只占一行；点击展开"
+                : "只沿第一个父提交看（git log --first-parent）：合并进来的提交收起，每次合并只占一行"}
+            </TooltipContent>
+          </Tooltip>
           {forkData &&
             (forkData.own.length === 0 ? (
               <span className="flex items-center gap-1.5 px-2 text-[12px] text-muted-foreground">

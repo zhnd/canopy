@@ -18,6 +18,8 @@ export type GitView = {
   logScope: LogScope;
   /** In the current branch's graph, grey the commits it shares with its base (Tower's Fork Point). Off only when false. */
   forkPoint?: boolean;
+  /** Follow first parents only (`git log --first-parent`): merged-in commits fold into their merge. On only when true. */
+  firstParent?: boolean;
 };
 
 const INITIAL: GitView = { sideTab: "repo", main: "graph", graphQuery: "", logScope: "current", forkPoint: true };

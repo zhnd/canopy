@@ -141,6 +141,22 @@ export const INLINE_OPTIONS = [
   { value: "none", label: "不标出" },
 ] as const;
 
+export const INDICATOR_OPTIONS = [
+  { value: "bars", label: "色条" },
+  { value: "classic", label: "+ − 符号" },
+] as const;
+
+export const COLOR_OPTIONS = [
+  { value: "green-red", label: "绿 / 红" },
+  { value: "blue-orange", label: "蓝 / 橙" },
+] as const;
+
+export const INTENSITY_OPTIONS = [
+  { value: "soft", label: "淡" },
+  { value: "normal", label: "标准" },
+  { value: "strong", label: "浓" },
+] as const;
+
 export const TAB_SIZES = [
   { value: "2", label: "2" },
   { value: "4", label: "4" },
