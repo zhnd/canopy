@@ -278,7 +278,11 @@ type LineView = {
   getRenderedItems?(): { instance: unknown }[];
 };
 
-type Folds = { isLineInCollapsedContext?(lineNumber: number, side?: "additions"): boolean };
+type Folds = {
+  isLineInCollapsedContext?(lineNumber: number, side?: "additions"): boolean;
+  /** The diff the view lays out: the one about to be drawn, else the drawn one. */
+  getLayoutDiff?(): { additionLines: unknown[]; hunks: unknown[] } | undefined;
+};
 
 /** Where one column's lines are: the top of line position `i` (a fraction between lines), in its scroll content. */
 export type Ruler = {
@@ -301,7 +305,8 @@ const FOLD_BAR = 32;
  * from a row the first time (the column has not scrolled yet then: right
  * after a jump, the rows are still where they were). Lines folded away into
  * "N 行未修改" share the space between the lines around the fold: the fold
- * bar's. Null until a row is drawn.
+ * bar's. Null until a row is drawn, and while the view lays out another
+ * version of the file or one with no change left.
  */
 export function columnRuler(
   scroller: HTMLElement,
@@ -313,6 +318,13 @@ export function columnRuler(
 ): Ruler | null {
   // a column with no lines has nothing to measure: everything is at its top
   if (lines === 0) return { lines, lineTop: () => 0, lineTops: (ps) => new Float64Array(ps.length) };
+  const folds = view?.getRenderedItems?.()[0]?.instance as Folds | undefined;
+  // The view places a line only within a diff it lays out that has a hunk.
+  // Right after the file changes (or the page reloads code) it may still
+  // hold another version, or none yet, and once the last change is undone
+  // there is no hunk: it warns about every line asked for. Not ready then.
+  const laid = folds?.getLayoutDiff?.();
+  if (laid?.additionLines.length !== lines || laid.hunks.length === 0) return null;
   const rect = (n: number) => view?.getScrollTargetRect?.({ type: "line", id, lineNumber: n, side: "additions" });
   let offset = offsets.get(scroller);
   if (offset === undefined) {
@@ -326,7 +338,6 @@ export function columnRuler(
     if (r) offsets.set(scroller, offset);
   }
   const base = offset;
-  const folds = view?.getRenderedItems?.()[0]?.instance as Folds | undefined;
   const folded = (n: number) => !!folds?.isLineInCollapsedContext?.(n, "additions");
   // the fold holding line `n`: folded lines lie in one stretch of one gap (a
   // gap unfolds from its ends), so its edges are found by halving inside it
