@@ -29,6 +29,13 @@ tauri-plugin-updater = "2.14"
 tauri-plugin-window-state = "2.5"
 fontdb = "0.24"
 tauri-plugin-single-instance = "2.5"
+# end-to-end tests only (the `e2e` feature, development builds): a WebDriver server in the app
+tauri-plugin-wdio-webdriver = { version = "=2.0.0-next.1", optional = true }
+
+[features]
+# An embedded WebDriver server on 127.0.0.1 (port `TAURI_WEBDRIVER_PORT`, default 4445) for
+# the end-to-end tests in `e2e/`, and `CANOPY_E2E_DATA` as the data folder. Refused in release builds.
+e2e = ["dep:tauri-plugin-wdio-webdriver"]
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

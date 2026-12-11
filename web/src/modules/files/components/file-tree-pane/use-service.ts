@@ -37,5 +37,19 @@ export function useService() {
   const fileCount = paths.data?.paths.filter((p) => !p.endsWith("/")).length;
   const [collapse, setCollapse] = useState(0);
   const collapseAll = () => setCollapse((n) => n + 1);
-  return { worktree, selected, reveal, paths, changes: changes.data, actions, fileCount, collapse, collapseAll };
+  const [create, setCreate] = useState<{ kind: "file" | "dir"; n: number } | null>(null);
+  const newEntry = (kind: "file" | "dir") => setCreate((c) => ({ kind, n: (c?.n ?? 0) + 1 }));
+  return {
+    worktree,
+    selected,
+    reveal,
+    paths,
+    changes: changes.data,
+    actions,
+    fileCount,
+    collapse,
+    collapseAll,
+    create,
+    newEntry,
+  };
 }

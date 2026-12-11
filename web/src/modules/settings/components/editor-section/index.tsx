@@ -4,13 +4,14 @@ import { Segmented } from "@/components/segmented";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-import { TAB_SIZES } from "../../constants";
+import { AUTO_SAVE, TAB_SIZES } from "../../constants";
 import { SettingRow } from "../setting-row";
 import { SettingsSection } from "../settings-section";
 import { useService } from "./use-service";
 
 export function EditorSection() {
-  const { wrap, blame, tabSize, editor, editors, setWrap, setBlame, setTabSize, setEditor } = useService();
+  const { wrap, blame, tabSize, editor, autoSave, editors, setWrap, setBlame, setTabSize, setEditor, setAutoSave } =
+    useService();
   return (
     <SettingsSection title="编辑器">
       <SettingRow
@@ -28,6 +29,12 @@ export function EditorSection() {
         keys={["⌥", "B"]}
       >
         <Switch id="setting-blame" checked={blame} onCheckedChange={setBlame} />
+      </SettingRow>
+      <SettingRow
+        label="自动保存"
+        description="切走时：焦点离开编辑器或窗口时保存；停止输入后：停止输入 1 秒后保存。编辑期间文件被 agent 改过时不会自动保存，标题栏会提示"
+      >
+        <Segmented label="自动保存" value={autoSave} options={AUTO_SAVE} onChange={setAutoSave} />
       </SettingRow>
       <SettingRow label="Tab 宽度" description="一个 Tab 字符占几列，代码、差异和 Markdown 代码块通用">
         <Segmented label="Tab 宽度" value={tabSize} options={TAB_SIZES} onChange={setTabSize} />

@@ -131,6 +131,41 @@ impl Canopy {
         fs::read_file(root, rel)
     }
 
+    /// Save a file's text from the editor (an existing file only); with
+    /// `expected`, only if the file still reads as that.
+    pub fn write_file(
+        &self,
+        root: &Path,
+        rel: &str,
+        content: &str,
+        expected: Option<&str>,
+    ) -> Result<()> {
+        fs::write_file(root, rel, content, expected)
+    }
+
+    /// Create an empty file (its folder must exist, the name must be free).
+    pub fn create_file(&self, root: &Path, rel: &str) -> Result<()> {
+        fs::create_file(root, rel)
+    }
+
+    /// Create a folder (its parent must exist, the name must be free).
+    pub fn create_dir(&self, root: &Path, rel: &str) -> Result<()> {
+        fs::create_dir(root, rel)
+    }
+
+    /// Rename or move a file or folder within the worktree.
+    pub fn rename_path(&self, root: &Path, from: &str, to: &str) -> Result<()> {
+        fs::rename(root, from, to)
+    }
+
+    /// Move files and folders to the system trash, or into `instead` (end-to-end tests).
+    pub fn trash_paths(&self, root: &Path, rels: &[String], instead: Option<&Path>) -> Result<()> {
+        match instead {
+            Some(dir) => fs::trash_into(root, rels, dir),
+            None => fs::trash(root, rels),
+        }
+    }
+
     /// A file's bytes, for previews (images, PDFs).
     pub fn read_raw(&self, root: &Path, rel: &str) -> Result<Vec<u8>> {
         fs::read_raw(root, rel)
@@ -309,6 +344,7 @@ impl Canopy {
         let old = old.map(|content| fs::FileContent::Text {
             size: content.len() as u64,
             content,
+            lossy: false,
         });
         Ok(git::FileDiff::new(
             rel.to_string(),

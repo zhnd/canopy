@@ -5,6 +5,8 @@ import { persist } from "zustand/middleware";
 import { storage } from "@/lib/state/storage";
 import { type ByWorktree, migrateByWorktree, patchWorktree } from "@/lib/state/worktrees";
 
+import { isUnder, movedPath } from "./libs";
+
 /** An editor tab; the one preview tab is replaced by the next file opened (VS Code). */
 export type Tab = { path: string; preview: boolean };
 
@@ -23,6 +25,10 @@ type EditorStore = {
   close: (worktree: string, path: string) => void;
   closeOthers: (worktree: string, path: string) => void;
   closeAll: (worktree: string) => void;
+  /** A file or folder was renamed: its tabs and recent entries follow. */
+  movePath: (worktree: string, from: string, to: string) => void;
+  /** Files or folders were deleted: drop their tabs and recent entries. */
+  dropPaths: (worktree: string, paths: string[]) => void;
 };
 
 /**
@@ -63,6 +69,21 @@ export const useEditorStore = create<EditorStore>()(
         close: (worktree, path) => update(worktree, (e) => ({ tabs: e.tabs.filter((t) => t.path !== path) })),
         closeOthers: (worktree, path) => update(worktree, (e) => ({ tabs: e.tabs.filter((t) => t.path === path) })),
         closeAll: (worktree) => update(worktree, () => ({ tabs: [] })),
+        movePath: (worktree, from, to) =>
+          update(worktree, (e) => {
+            const hit = (p: string) => isUnder(p, from);
+            if (!e.tabs.some((t) => hit(t.path)) && !e.recent.some(hit)) return {};
+            return {
+              tabs: e.tabs.map((t) => ({ ...t, path: movedPath(t.path, from, to) })),
+              recent: e.recent.map((p) => movedPath(p, from, to)),
+            };
+          }),
+        dropPaths: (worktree, paths) =>
+          update(worktree, (e) => {
+            const gone = (p: string) => paths.some((d) => isUnder(p, d));
+            if (!e.tabs.some((t) => gone(t.path)) && !e.recent.some(gone)) return {};
+            return { tabs: e.tabs.filter((t) => !gone(t.path)), recent: e.recent.filter((p) => !gone(p)) };
+          }),
       };
     },
     { name: "editor", version: 2, storage, migrate: migrateByWorktree },

@@ -38,6 +38,29 @@ pub fn resolve_existing(root: &Path, rel: &str) -> Result<PathBuf> {
     resolve(root, rel)?.ok_or_else(|| Error::NotFound(rel.to_string()))
 }
 
+/// A path to create, rename or delete: the entry itself, not what a final
+/// symlink points to. Its parent folder must exist and resolve inside `root`;
+/// the path must name something below the root and nothing in `.git`.
+/// The entry itself may or may not exist.
+pub fn resolve_entry(root: &Path, rel: &str) -> Result<PathBuf> {
+    let joined = join(root, rel)?;
+    let rel_path = joined.strip_prefix(root).unwrap_or(Path::new(""));
+    if rel_path.components().any(|c| c.as_os_str() == ".git") {
+        return Err(Error::Forbidden(format!("not writable: {rel}")));
+    }
+    let Some(name) = rel_path.file_name() else {
+        return Err(Error::BadRequest(format!(
+            "not a path in the worktree: {rel}"
+        )));
+    };
+    let parent = rel_path.parent().unwrap_or(Path::new(""));
+    let parent = resolve_existing(root, &parent.to_string_lossy())?;
+    if !parent.is_dir() {
+        return Err(Error::BadRequest(format!("not in a folder: {rel}")));
+    }
+    Ok(parent.join(name))
+}
+
 /// `root`-relative path with `/` separators, as sent to clients.
 pub fn to_rel(root: &Path, path: &Path) -> Option<String> {
     let rel = path.strip_prefix(root).ok()?;

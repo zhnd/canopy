@@ -17,4 +17,5 @@ grep-searcher.workspace = true
 grep-regex.workspace = true
 grep-matcher.workspace = true
 notify.workspace = true
+trash.workspace = true
 gix.workspace = true

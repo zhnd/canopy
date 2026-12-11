@@ -14,6 +14,10 @@ pub enum Error {
     Forbidden(String),
     #[error("bad request: {0}")]
     BadRequest(String),
+    /// A save expected the file to read as it did when the edits started,
+    /// and something else changed it since.
+    #[error("changed on disk: {0}")]
+    Changed(String),
     #[error("git: {0}")]
     Git(String),
     #[error(transparent)]

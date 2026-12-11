@@ -18,3 +18,6 @@ export function ancestors(path: string | null): string[] {
   const parts = path.split("/");
   return parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join("/"));
 }
+
+/** The folder a path is in; `""` for the root. */
+export const parentDir = (path: string) => path.split("/").slice(0, -1).join("/");

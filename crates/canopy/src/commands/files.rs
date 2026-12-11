@@ -1,5 +1,6 @@
 //! Projects, worktrees and a worktree's files: the path list, one directory,
-//! one file, git status and a file's diff against HEAD.
+//! one file, git status and a file's diff against HEAD; and the editor's and
+//! file tree's changes: saving a file, creating, renaming and trashing.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -50,6 +51,72 @@ pub async fn file(
 ) -> CommandResult<fs::FileContent> {
     let c = Arc::clone(&core);
     blocking(move || c.read_file(&c.authorize(&worktree)?, &path)).await
+}
+
+/// Save a file's text from the editor: an existing file only, never in `.git`.
+/// With `expected` (the text the edits started from), it fails with the code
+/// `file_changed` when the file no longer reads as that.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn write_file(
+    core: Core<'_>,
+    worktree: String,
+    path: String,
+    content: String,
+    expected: Option<String>,
+) -> CommandResult<()> {
+    let c = Arc::clone(&core);
+    blocking(move || {
+        c.write_file(
+            &c.authorize(&worktree)?,
+            &path,
+            &content,
+            expected.as_deref(),
+        )
+    })
+    .await
+}
+
+/// Create an empty file from the file tree.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn create_file(core: Core<'_>, worktree: String, path: String) -> CommandResult<()> {
+    let c = Arc::clone(&core);
+    blocking(move || c.create_file(&c.authorize(&worktree)?, &path)).await
+}
+
+/// Create a folder from the file tree.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn create_dir(core: Core<'_>, worktree: String, path: String) -> CommandResult<()> {
+    let c = Arc::clone(&core);
+    blocking(move || c.create_dir(&c.authorize(&worktree)?, &path)).await
+}
+
+/// Rename or move a file or folder from the file tree.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn rename_path(
+    core: Core<'_>,
+    worktree: String,
+    from: String,
+    to: String,
+) -> CommandResult<()> {
+    let c = Arc::clone(&core);
+    blocking(move || c.rename_path(&c.authorize(&worktree)?, &from, &to)).await
+}
+
+/// Move files and folders to the system trash from the file tree.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn trash_paths(
+    core: Core<'_>,
+    worktree: String,
+    paths: Vec<String>,
+) -> CommandResult<()> {
+    let c = Arc::clone(&core);
+    // an end-to-end test instance trashes into its own folder, not the user's trash
+    let instead: Option<PathBuf> = if cfg!(feature = "e2e") {
+        std::env::var_os("CANOPY_E2E_TRASH").map(PathBuf::from)
+    } else {
+        None
+    };
+    blocking(move || c.trash_paths(&c.authorize(&worktree)?, &paths, instead.as_deref())).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

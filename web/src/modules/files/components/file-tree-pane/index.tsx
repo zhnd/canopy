@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsDownUp } from "lucide-react";
+import { ChevronsDownUp, FilePlus, FolderPlus } from "lucide-react";
 
 import { PaneHeader, PaneMessage } from "@/components/pane";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,8 @@ import { useService } from "./use-service";
 
 /** The files view's side bar: the worktree's file tree. */
 export function FileTreePane() {
-  const { worktree, selected, reveal, paths, changes, actions, fileCount, collapse, collapseAll } = useService();
+  const { worktree, selected, reveal, paths, changes, actions, fileCount, collapse, collapseAll, create, newEntry } =
+    useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -20,6 +21,26 @@ export function FileTreePane() {
         {fileCount !== undefined && (
           <span className="text-xs text-muted-foreground tabular-nums">{fileCount.toLocaleString()}</span>
         )}
+        {[
+          { kind: "file" as const, label: "新建文件", Icon: FilePlus },
+          { kind: "dir" as const, label: "新建文件夹", Icon: FolderPlus },
+        ].map(({ kind, label, Icon }) => (
+          <Tooltip key={kind}>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-6 text-muted-foreground"
+                aria-label={label}
+                disabled={!paths.data}
+                onClick={() => newEntry(kind)}
+              >
+                <Icon className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>
+        ))}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -58,6 +79,7 @@ export function FileTreePane() {
             selected={selected}
             reveal={reveal}
             collapse={collapse}
+            create={create}
             actions={actions}
           />
         </>

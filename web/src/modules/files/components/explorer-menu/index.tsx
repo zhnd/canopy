@@ -9,11 +9,12 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 /** Right-click menu, mirroring VS Code's explorer context menu. */
-export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
+export function ExplorerMenu({ item, ctx, worktree, changed, actions, edits }: Props) {
   const { editor } = useService();
   const path = clean(item.path);
   const isDir = item.kind === "directory";
   const abs = `${worktree}/${path}`;
+  const dir = isDir ? path : path.split("/").slice(0, -1).join("/");
   const run = (fn: () => void) => () => {
     ctx.close({ restoreFocus: false });
     fn();
@@ -28,9 +29,10 @@ export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
       {!isDir && <MenuItem onSelect={run(() => actions.open(path))}>打开</MenuItem>}
       {!isDir && <MenuItem onSelect={run(() => actions.pin(path))}>保持打开</MenuItem>}
       {!isDir && changed.has(path) && <MenuItem onSelect={run(() => actions.openDiff(path))}>查看改动</MenuItem>}
-      <MenuItem onSelect={run(() => actions.findInFolder(isDir ? path : path.split("/").slice(0, -1).join("/")))}>
-        在{isDir ? "文件夹" : "所在文件夹"}中查找…
-      </MenuItem>
+      <MenuItem onSelect={run(() => edits.newFile(dir))}>新建文件…</MenuItem>
+      <MenuItem onSelect={run(() => edits.newFolder(dir))}>新建文件夹…</MenuItem>
+      <MenuSep />
+      <MenuItem onSelect={run(() => actions.findInFolder(dir))}>在{isDir ? "文件夹" : "所在文件夹"}中查找…</MenuItem>
       <MenuSep />
       <MenuItem onSelect={run(() => copy(abs, "已复制路径"))}>复制路径</MenuItem>
       <MenuItem onSelect={run(() => copy(path, "已复制相对路径"))}>复制相对路径</MenuItem>
@@ -43,6 +45,13 @@ export function ExplorerMenu({ item, ctx, worktree, changed, actions }: Props) {
         在 Finder 中显示
       </MenuItem>
       {editor && <MenuItem onSelect={run(() => editor.open(abs))}>{editor.label}</MenuItem>}
+      <MenuSep />
+      <MenuItem onSelect={run(() => edits.rename(path))}>
+        重命名…<span className="ml-auto pl-4 text-[11px] text-muted-foreground">F2</span>
+      </MenuItem>
+      <MenuItem onSelect={run(() => edits.trash(path))}>
+        删除<span className="ml-auto pl-4 text-[11px] text-muted-foreground">⌘⌫</span>
+      </MenuItem>
     </div>
   );
 }

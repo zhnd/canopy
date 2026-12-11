@@ -1,6 +1,7 @@
 "use client";
 
-import { CodeView } from "@pierre/diffs/react";
+import { Editor as CodeEditor } from "@pierre/diffs/edit";
+import { CodeView, EditProvider } from "@pierre/diffs/react";
 
 import { codeOptions } from "@/lib/highlight";
 
@@ -33,6 +34,12 @@ export function CodeViewer(props: Props) {
     lines,
     lineHeight,
     themeType,
+    onItemEditChange,
+    dirty,
+    changedOnDisk,
+    save,
+    overwrite,
+    discard,
   } = useService(props);
 
   return (
@@ -47,6 +54,40 @@ export function CodeViewer(props: Props) {
         wrapDisabledReason={blameOn ? "开启逐行追溯时暂不支持自动换行" : undefined}
         modeSwitch={modeSwitch}
       >
+        {changedOnDisk ? (
+          <span className="flex items-center gap-0.5 text-[12.5px]">
+            <span className="px-1 text-caution" title="你编辑期间，文件在磁盘上被改过（可能是 agent）">
+              磁盘上已变更
+            </span>
+            <button
+              type="button"
+              onClick={overwrite}
+              className="h-6 rounded-md px-1.5 text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
+              title="用你的版本覆盖磁盘上的文件"
+            >
+              覆盖
+            </button>
+            <button
+              type="button"
+              onClick={discard}
+              className="h-6 rounded-md px-1.5 text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
+              title="丢掉你的修改，显示磁盘上的版本"
+            >
+              放弃修改
+            </button>
+          </span>
+        ) : (
+          dirty && (
+            <button
+              type="button"
+              onClick={save}
+              className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-signal hover:bg-chrome-hover"
+              title="保存（⌘S）"
+            >
+              未保存
+            </button>
+          )
+        )}
         {q.data && (
           <span className="mr-1 text-[11.5px] text-muted-foreground tabular-nums">
             {lines
@@ -70,30 +111,33 @@ export function CodeViewer(props: Props) {
       ) : (
         <div className="flex min-h-0 flex-1">
           {blameOn && <BlameGutter worktree={worktree} path={path} scroller={scroller} />}
-          <CodeView
-            ref={handle}
-            containerRef={setScroller}
-            // CodeView's root is its own (virtualized) scroll container
-            className="min-h-0 min-w-0 flex-1 overflow-auto outline-none focus-visible:outline-none"
-            items={items}
-            options={{
-              ...codeOptions,
-              unsafeCSS: CODE_CSS,
-              themeType,
-              // keep the virtualizer's row height in sync with the CSS line height
-              itemMetrics: { lineHeight },
-              // blame rows are positioned by line height: no wrapping while it shows
-              overflow: wrap && !blameOn ? "wrap" : "scroll",
-              disableFileHeader: true,
-              lineHoverHighlight: "both",
-              // VS Code: click a line number to select it, shift-click to extend
-              enableLineSelection: true,
-              onLineSelected,
-              onLineEnter,
-              onLineLeave,
-              onTokenClick: tokenClickOption(path, goToDefinition),
-            }}
-          />
+          <EditProvider createEditor={(type, options, key) => new CodeEditor(type, options, key)}>
+            <CodeView
+              ref={handle}
+              containerRef={setScroller}
+              // CodeView's root is its own (virtualized) scroll container
+              className="min-h-0 min-w-0 flex-1 overflow-auto outline-none focus-visible:outline-none"
+              items={items}
+              onItemEditChange={onItemEditChange}
+              options={{
+                ...codeOptions,
+                unsafeCSS: CODE_CSS,
+                themeType,
+                // keep the virtualizer's row height in sync with the CSS line height
+                itemMetrics: { lineHeight },
+                // blame rows are positioned by line height: no wrapping while it shows
+                overflow: wrap && !blameOn ? "wrap" : "scroll",
+                disableFileHeader: true,
+                lineHoverHighlight: "both",
+                // VS Code: click a line number to select it, shift-click to extend
+                enableLineSelection: true,
+                onLineSelected,
+                onLineEnter,
+                onLineLeave,
+                onTokenClick: tokenClickOption(path, goToDefinition),
+              }}
+            />
+          </EditProvider>
         </div>
       )}
     </>

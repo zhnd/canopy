@@ -21,7 +21,8 @@ pub struct CommandError {
     pub kind: ErrorKind,
     pub message: String,
     /// What the page acts on: `project_missing` and `worktree_missing`
-    /// replace the view with a notice.
+    /// replace the view with a notice; `file_changed` is a save refused
+    /// because the file changed on disk since the edits started.
     pub code: Option<String>,
 }
 
@@ -34,7 +35,7 @@ impl From<Error> for CommandError {
                 ErrorKind::NotFound
             }
             Error::Forbidden(_) => ErrorKind::Forbidden,
-            Error::BadRequest(_) => ErrorKind::BadRequest,
+            Error::BadRequest(_) | Error::Changed(_) => ErrorKind::BadRequest,
             Error::Git(_) | Error::Io(_) => ErrorKind::Internal,
         };
         if matches!(kind, ErrorKind::Internal) {
@@ -43,6 +44,7 @@ impl From<Error> for CommandError {
         let code = match &e {
             Error::ProjectMissing(_) => Some("project_missing".into()),
             Error::WorktreeMissing(_) => Some("worktree_missing".into()),
+            Error::Changed(_) => Some("file_changed".into()),
             _ => None,
         };
         Self {

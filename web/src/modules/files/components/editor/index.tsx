@@ -28,8 +28,10 @@ export function Editor() {
     openFile,
     openDiff,
     closeTab,
+    closeOthers,
     closeAll,
     selectLines,
+    dirty,
   } = useService();
 
   // a file that previews, or a changed one, switches between what it can show
@@ -50,11 +52,12 @@ export function Editor() {
         tabs={tabs.tabs}
         active={path}
         changed={changed}
+        dirty={dirty}
         onSelect={(p) => openFile(p)}
         onPin={tabs.pin}
-        onClose={closeTab}
-        onCloseOthers={tabs.closeOthers}
-        onCloseAll={closeAll}
+        onClose={(p) => void closeTab(p)}
+        onCloseOthers={(p) => void closeOthers(p)}
+        onCloseAll={() => void closeAll()}
       />
       {path ? (
         mode === "diff" ? (

@@ -1,13 +1,23 @@
 import { type FileTreeBatchOperation, preparePresortedFileTreeInput } from "@pierre/trees";
 import { useFileTree } from "@pierre/trees/react";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
-import { ancestors, toGitStatus } from "./libs";
+import { useFileOps } from "../../file-ops";
+import { clean } from "../explorer-menu/libs";
+import { ancestors, parentDir, toGitStatus } from "./libs";
 import type { Props } from "./types";
 
-export function useService({ list, changes, selected, reveal, collapse, actions }: Props) {
+export function useService({ worktree, list, changes, selected, reveal, collapse, create, actions }: Props) {
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
+  const ops = useFileOps(worktree);
+  const opsRef = useRef(ops);
+  opsRef.current = ops;
+  /** Our element around the tree (the tree draws in its own shadow root inside). */
+  const wrapper = useRef<HTMLDivElement | null>(null);
+  /** The placeholder row of a file or folder being named, before it exists. */
+  const pending = useRef<{ path: string; kind: "file" | "dir" } | null>(null);
   const listRef = useRef(list);
   listRef.current = list;
   const modelRef = useRef<ReturnType<typeof useFileTree>["model"] | null>(null);
@@ -35,25 +45,59 @@ export function useService({ list, changes, selected, reveal, collapse, actions 
     density: "compact",
     stickyFolders: true,
     composition: { contextMenu: { enabled: true, triggerMode: "right-click" } },
-    labels: { searchPlaceholder: "按名称过滤" },
+    labels: { searchPlaceholder: "按名称过滤", renameItem: (name) => `重命名 ${name}` },
+    // F2 or the menu: rename in place; a new file or folder is named the same way
+    renaming: {
+      onRename: ({ sourcePath, destinationPath, isFolder }) => {
+        const from = clean(sourcePath);
+        const to = clean(destinationPath);
+        const slash = isFolder ? "/" : "";
+        const p = pending.current;
+        // the tree shows the new name at once; put the row back if the disk says no
+        if (p && p.path === from) {
+          pending.current = null;
+          void opsRef.current.create(to, p.kind).then((ok) => {
+            if (!ok) modelRef.current?.remove(to + slash, { recursive: true });
+          });
+          return;
+        }
+        void opsRef.current.rename(from, to).then((ok) => {
+          if (!ok) modelRef.current?.move(to + slash, from + slash);
+        });
+      },
+      onError: (error) => toast.error(error),
+    },
     onSelectionChange: (selectedPaths) => {
       if (syncing.current) return;
       // the newest selection is last; never re-open what is already shown
       const p = selectedPaths[selectedPaths.length - 1];
       if (!p || p === selectedRef.current) return; // echo of what is already open
+      // the placeholder of a new file being named (renaming selects it): nothing on disk yet
+      if (clean(p) === pending.current?.path) return;
       if (modelRef.current?.getItem(p)?.isDirectory() === false) actionsRef.current.open(p);
     },
   });
   modelRef.current = model;
 
   // Agent created / deleted files: apply the difference instead of rebuilding.
+  // What the tree already shows is left alone: our own renames and new files
+  // are in it before the path list catches up.
   const known = useRef(new Set(list.paths));
   useEffect(() => {
     const next = new Set(list.paths);
-    const ops: FileTreeBatchOperation[] = [];
-    for (const p of known.current) if (!next.has(p)) ops.push({ type: "remove", path: p, recursive: true });
-    for (const p of next) if (!known.current.has(p)) ops.push({ type: "add", path: p });
+    const added: string[] = [];
+    const removed: string[] = [];
+    for (const p of known.current) if (!next.has(p)) removed.push(p);
+    for (const p of next) if (!known.current.has(p)) added.push(p);
     known.current = next;
+    const ops: FileTreeBatchOperation[] = [];
+    for (const p of removed) {
+      if (!model.getItem(p)) continue;
+      // an empty folder (`dir/`) that only got contents stays
+      if (p.endsWith("/") && added.some((a) => a.startsWith(p))) continue;
+      ops.push({ type: "remove", path: p, recursive: true });
+    }
+    for (const p of added) if (!model.getItem(p)) ops.push({ type: "add", path: p });
     if (ops.length) model.batch(ops);
   }, [list, model]);
 
@@ -107,6 +151,79 @@ export function useService({ list, changes, selected, reveal, collapse, actions 
     });
   }, [collapse, model]);
 
+  /** A placeholder row in `dir` named in place; the file or folder is made when the name is entered. */
+  const startNew = (dir: string, kind: "file" | "dir") => {
+    const base = kind === "dir" ? "新建文件夹" : "新文件";
+    const at = (name: string) => (dir ? `${dir}/${name}` : name);
+    let name = base;
+    for (let i = 2; model.getItem(at(name)); i++) name = `${base} ${i}`;
+    const path = at(name);
+    for (const d of [...ancestors(path)]) {
+      const item = model.getItem(d);
+      if (item && "expand" in item) item.expand();
+    }
+    model.add(kind === "dir" ? `${path}/` : path);
+    pending.current = { path, kind };
+    if (!model.startRenaming(path, { removeIfCanceled: true })) {
+      model.remove(kind === "dir" ? `${path}/` : path, { recursive: true });
+      pending.current = null;
+      return;
+    }
+    // start from an empty name (VS Code): entering nothing cancels. The
+    // input draws a moment later, inside the tree's shadow root. Timers, not
+    // animation frames: WebKit runs none while the window is covered.
+    let tries = 0;
+    const clearName = () => {
+      const host = wrapper.current?.querySelector("file-tree-container");
+      const input = host?.shadowRoot?.querySelector<HTMLInputElement>("[data-item-rename-input]");
+      if (!input) {
+        if (++tries < 30) setTimeout(clearName, 16);
+        return;
+      }
+      // already typed over: leave it
+      if (input.value !== name) return;
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    setTimeout(clearName, 16);
+  };
+
+  /** The folder a new file goes in: the focused folder, else the open file's. */
+  const targetDir = () => {
+    const focused = model.getFocusedPath();
+    if (focused) return focused.endsWith("/") ? clean(focused) : parentDir(focused);
+    return selectedRef.current ? parentDir(selectedRef.current) : "";
+  };
+
+  // the side bar's "new file" / "new folder" buttons; `n` re-triggers
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on the click (the counter)
+  useEffect(() => {
+    if (create) startNew(targetDir(), create.kind);
+  }, [create?.n]);
+
+  /** The menu acts on the selection when the clicked row is part of it. */
+  const withSelection = (path: string) => {
+    const selection = model.getSelectedPaths().map(clean);
+    return selection.includes(path) ? selection : [path];
+  };
+
+  const edits = {
+    newFile: (dir: string) => startNew(dir, "file"),
+    newFolder: (dir: string) => startNew(dir, "dir"),
+    rename: (path: string) => void model.startRenaming(path),
+    trash: (path: string) => void opsRef.current.trash(withSelection(path)),
+  };
+
+  // ⌘⌫ moves the selection to the trash (not while typing a name or a filter)
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!(e.metaKey && e.key === "Backspace")) return;
+    if (e.nativeEvent.composedPath()[0] instanceof HTMLInputElement) return;
+    const paths = model.getSelectedPaths().map(clean);
+    if (!paths.length) return;
+    e.preventDefault();
+    void opsRef.current.trash(paths);
+  };
+
   const changedPaths = new Set((changes ?? []).map((c) => c.path));
 
   const onDoubleClick = () => {
@@ -114,5 +231,5 @@ export function useService({ list, changes, selected, reveal, collapse, actions 
     if (p) actionsRef.current.pin(p);
   };
 
-  return { model, changedPaths, actionsRef, onDoubleClick };
+  return { model, wrapper, changedPaths, actionsRef, onDoubleClick, onKeyDown, edits };
 }

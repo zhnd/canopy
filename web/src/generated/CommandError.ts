@@ -7,6 +7,7 @@ import type { ErrorKind } from "./ErrorKind";
 export type CommandError = { kind: ErrorKind, message: string, 
 /**
  * What the page acts on: `project_missing` and `worktree_missing`
- * replace the view with a notice.
+ * replace the view with a notice; `file_changed` is a save refused
+ * because the file changed on disk since the edits started.
  */
 code: string | null, };

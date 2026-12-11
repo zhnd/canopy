@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent } from "react";
 
 import { api } from "@/api";
 import { useLocationStore, useNavigate } from "@/lib/state/location";
+import { confirmDiscard, useDraftStore } from "@/modules/files/draft-store";
 import { useEditorStore } from "@/modules/files/editor-store";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
@@ -20,7 +21,8 @@ import { useWorktreeTabs } from "./worktree-tabs-store";
 /**
  * The menu bar's page commands (`windows.rs` sends them to the focused
  * window): quick open (⌘P), open a project from the folder dialog (⌘O),
- * settings (⌘,), pausing or resuming live updates (⌘⇧L), and smart close
+ * settings (⌘,), pausing or resuming live updates (⌘⇧L), saving the edited
+ * file (⌘S), and smart close
  * tab / dialog / window (⌘W).
  */
 export function useMenu() {
@@ -31,7 +33,7 @@ export function useMenu() {
   const closeWorktreeTabs = useCloseWorktreeTabs();
   const adder = useAddProject((p) => goTo({ project: p.id }));
 
-  const closeCurrent = () => {
+  const closeCurrent = async () => {
     if (useSettingsStore.getState().open) {
       useSettingsStore.getState().setOpen(false);
       return;
@@ -46,6 +48,7 @@ export function useMenu() {
       return;
     }
     if (worktree && (pathname === "/" || pathname === "/search") && params.path) {
+      if (!(await confirmDiscard(worktree, [params.path]))) return;
       const store = useEditorStore.getState();
       const tabs = store.byWorktree[worktree]?.tabs ?? [];
       const i = tabs.findIndex((t) => t.path === params.path);
@@ -68,7 +71,8 @@ export function useMenu() {
   const run = useEffectEvent((id: string) => {
     if (id === "settings") useSettingsStore.getState().show();
     else if (id === "open-project") adder.actions.find((a) => a.key === "pick" && !a.disabled)?.run();
-    else if (id === "close-tab") closeCurrent();
+    else if (id === "close-tab") void closeCurrent();
+    else if (id === "save") useDraftStore.getState().active?.save();
     else if (!worktree) return;
     else if (id === "quick-open") useQuickOpenStore.getState().show();
     else if (id === "toggle-live") {

@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["web/**", "!web/src/components/ui", "!web/src/generated", "!web/next-env.d.ts"]
+    "includes": ["web/**", "e2e/**", "!web/src/components/ui", "!web/src/generated", "!web/next-env.d.ts"]
   },
   "formatter": {
     "indentStyle": "space",

@@ -15,6 +15,13 @@ export function unrenderable(c: FileContent | null): string | null {
   return `文件过大（${formatSize(c.size)}，上限 ${formatSize(c.limit)}）`;
 }
 
+/** Whether `path` is `base` or inside it (a folder). */
+export const isUnder = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+
+/** Where `path` is after `from` was renamed to `to` (itself, or something inside a renamed folder). */
+export const movedPath = (path: string, from: string, to: string) =>
+  isUnder(path, from) ? to + path.slice(from.length) : path;
+
 /** How a file can be shown besides its source: images and PDFs as such, Markdown rendered. */
 export type PreviewKind = "image" | "svg" | "pdf" | "markdown";
 

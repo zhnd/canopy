@@ -32,8 +32,25 @@ use commands::watch::Watches;
 use state::StateFiles;
 use updates::Updates;
 
+// The test-only WebDriver server must never ship.
+#[cfg(all(feature = "e2e", not(debug_assertions)))]
+compile_error!("the `e2e` feature (an embedded WebDriver server) is for development builds only");
+
 fn main() {
     let builder = tauri::Builder::default();
+    // end-to-end tests drive the window through WebDriver (`e2e/`)
+    #[cfg(feature = "e2e")]
+    let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
+    // a test instance must not move the development window's saved size and place
+    let builder = if cfg!(feature = "e2e") {
+        builder
+    } else {
+        builder.plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
+                .build(),
+        )
+    };
     // One app at a time: two would each keep the saved state in memory and
     // overwrite each other's files. Another launch brings this one forward.
     // Installed builds only: a development build keeps its state apart
@@ -43,12 +60,6 @@ fn main() {
         windows::focus(app)
     }));
     let app = builder
-        // the page shows each window itself once drawn (windows.rs `open`)
-        .plugin(
-            tauri_plugin_window_state::Builder::new()
-                .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
-                .build(),
-        )
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -63,6 +74,12 @@ fn main() {
             let mut data = app.path().app_data_dir()?;
             if cfg!(debug_assertions) {
                 data.push("dev");
+            }
+            // an end-to-end test instance keeps its state in the test's own folder
+            if cfg!(feature = "e2e")
+                && let Some(dir) = std::env::var_os("CANOPY_E2E_DATA")
+            {
+                data = dir.into();
             }
             app.manage(StateFiles::open(data.join("state")));
             app.manage(Snapshots(data.join("snapshots")));
@@ -92,6 +109,11 @@ fn main() {
             commands::files::tree,
             commands::files::paths,
             commands::files::file,
+            commands::files::write_file,
+            commands::files::create_file,
+            commands::files::create_dir,
+            commands::files::rename_path,
+            commands::files::trash_paths,
             commands::files::changes,
             commands::files::diff,
             commands::review::snapshot_save,

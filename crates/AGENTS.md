@@ -38,8 +38,13 @@ Two crates, one direction: `canopy` (the Tauri app: commands, windows, saved sta
 - A command with a path must take `worktree` and pass `Canopy::authorize` first (it must be an existing git worktree). The app keeps no list of allowed paths: the page's saved project list is the user's, not a permission.
 - Relative paths always go through `paths::resolve` / `resolve_existing`; never join paths yourself.
 - Hashes go through `check_sha` and ref names through `check_ref` before they reach git arguments (so a leading `-` is not read as an option, and `..` not as a range).
-- The only files the app writes are its own, in the app data folder (`state/`, `snapshots/`); names that come from the page are checked (`state.rs` `valid_name`) or hashed (`review.rs`), never joined as given.
+- The app writes its own files, in the app data folder (`state/`, `snapshots/`); names that come from the page are checked (`state.rs` `valid_name`) or hashed (`review.rs`), never joined as given.
+- In a worktree it writes only through `fs`: `write_file` (the editor's save: an existing regular file, resolved with `resolve_existing`, at most `MAX_TEXT_BYTES`), and `create_file`, `create_dir`, `rename`, `trash` (the file tree). Those four resolve with `paths::resolve_entry`, which does not follow a final symlink (renaming or trashing a link acts on the link), needs the parent folder inside the worktree, and refuses anything in `.git`. They never replace an existing name (a change of case only is allowed) and delete only to the system trash (`trash` crate, through `NSFileManager` on macOS: its default asks Finder through AppleScript, which needs a permission). A file whose bytes are not valid UTF-8 reads as `lossy` and the page does not let it be edited, since saving the replacement characters would corrupt it.
 - What a window may call beyond the app's commands is in `capabilities/default.json`; add a plugin permission there only for what the page uses, with a scope where the plugin has one (the opener's URL schemes).
+
+## End-To-End Feature
+
+- The `e2e` feature adds `tauri-plugin-wdio-webdriver` (a WebDriver server on 127.0.0.1, `TAURI_WEBDRIVER_PORT`), lets `CANOPY_E2E_DATA` replace the data folder and `CANOPY_E2E_TRASH` stand in for the system trash (`fs::trash_into`), and leaves out `window-state` (so a test instance never moves the development window). `main.rs` refuses to compile it without `debug_assertions`. The plugin is pinned (`=2.0.0-next.1`): 1.x requires an older gtk than Tauri 2.13, which Cargo cannot resolve even on macOS.
 
 ## Git And Performance
 

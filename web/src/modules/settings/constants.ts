@@ -165,6 +165,13 @@ export const INTENSITY_OPTIONS = [
   { value: "strong", label: "浓" },
 ] as const;
 
+/** Auto-save choices (VS Code's files.autoSave). */
+export const AUTO_SAVE = [
+  { value: "off", label: "关闭" },
+  { value: "focus", label: "切走时" },
+  { value: "delay", label: "停止输入后" },
+] as const;
+
 export const TAB_SIZES = [
   { value: "2", label: "2" },
   { value: "4", label: "4" },

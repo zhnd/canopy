@@ -29,7 +29,7 @@ import { useService } from "./use-service";
  * the next file opened; double-click pins it; middle-click closes.
  */
 export function EditorTabs(props: Props) {
-  const { tabs, active, changed, onSelect, onPin, onClose, onCloseOthers, onCloseAll } = props;
+  const { tabs, active, changed, dirty, onSelect, onPin, onClose, onCloseOthers, onCloseAll } = props;
   const { strip, names, dup } = useService(props);
   if (tabs.length === 0) return null;
 
@@ -76,6 +76,9 @@ export function EditorTabs(props: Props) {
                     <span className={cn("font-mono text-[11px] font-semibold", MARK[kind][1])} title="有改动">
                       {MARK[kind][0]}
                     </span>
+                  )}
+                  {dirty.has(path) && (
+                    <span className="size-1.5 shrink-0 rounded-full bg-foreground/70" title="未保存" />
                   )}
                   <button
                     type="button"

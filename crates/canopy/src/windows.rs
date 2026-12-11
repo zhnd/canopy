@@ -85,8 +85,9 @@ pub const CHECK_UPDATE: &str = "check-update";
 
 /// Menu items the page carries out, in the window that has the focus: the
 /// app sends their id as the `menu` event (`web/src/modules/workbench/use-menu.ts`).
-const PAGE_ITEMS: [&str; 5] = [
+const PAGE_ITEMS: [&str; 6] = [
     "quick-open",
+    "save",
     "open-project",
     "settings",
     "toggle-live",
@@ -99,7 +100,7 @@ const MENU_EVENT: &str = "menu";
 /// The menu bar: the standard items (the Edit menu is what makes copy and
 /// paste work in the page), a new window, "check for updates", and the
 /// page's own commands (quick open, open a project, settings, pausing live
-/// updates), which the page has no buttons for.
+/// updates, saving the edited file), which the page has no buttons for.
 pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let sep = || PredefinedMenuItem::separator(app);
     let app_menu = Submenu::with_items(
@@ -130,6 +131,8 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &MenuItem::with_id(app, "open-project", "打开项目…", true, Some("CmdOrCtrl+O"))?,
             &sep()?,
             &MenuItem::with_id(app, "quick-open", "快速打开…", true, Some("CmdOrCtrl+P"))?,
+            &sep()?,
+            &MenuItem::with_id(app, "save", "保存", true, Some("CmdOrCtrl+S"))?,
             &sep()?,
             &MenuItem::with_id(app, "close-tab", "关闭标签页", true, Some("CmdOrCtrl+W"))?,
             &MenuItem::with_id(

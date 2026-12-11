@@ -4,6 +4,7 @@ import { queries } from "@/api";
 import { useNavigate } from "@/lib/state/location";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
+import { confirmDiscard, useDraftStore } from "../../draft-store";
 import { useEditorTabs } from "../../editor-store";
 import { hasSource, previewKind } from "../../libs";
 import { lineParam, useFileParams, useOpenDiff, useOpenFile } from "../../navigation";
@@ -35,12 +36,34 @@ export function useService() {
   const openFile = useOpenFile();
   const openDiff = useOpenDiff();
 
-  const closeTab = (closing: string) => {
+  // files with unsaved edits, for the tabs' dot
+  const drafts = useDraftStore((s) => s.drafts);
+  const prefix = `${worktree}\n`;
+  const dirty = new Set(
+    Object.keys(drafts)
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length)),
+  );
+
+  const closeTab = async (closing: string) => {
+    if (!(await confirmDiscard(worktree, [closing]))) return;
     const next = tabs.close(closing);
     if (next !== undefined) navigate({ path: next, line: null, oldPath: null, diff: null, source: null });
   };
 
-  const closeAll = () => {
+  const closeOthers = async (keep: string) => {
+    const others = tabs.tabs.map((t) => t.path).filter((p) => p !== keep);
+    if (await confirmDiscard(worktree, others)) tabs.closeOthers(keep);
+  };
+
+  const closeAll = async () => {
+    if (
+      !(await confirmDiscard(
+        worktree,
+        tabs.tabs.map((t) => t.path),
+      ))
+    )
+      return;
     tabs.closeAll();
     navigate({ path: null, line: null, oldPath: null, diff: null, source: null });
   };
@@ -63,7 +86,9 @@ export function useService() {
     openFile,
     openDiff,
     closeTab,
+    closeOthers,
     closeAll,
     selectLines,
+    dirty,
   };
 }

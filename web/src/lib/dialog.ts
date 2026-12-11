@@ -1,0 +1,24 @@
+import { ask } from "@tauri-apps/plugin-dialog";
+
+/** Answers for the end-to-end tests, which WebDriver cannot click in a native dialog (`e2e/app.mts`). */
+type TestAnswers = { answers: boolean[]; asked: string[] };
+
+declare global {
+  interface Window {
+    __canopyE2E?: TestAnswers;
+  }
+}
+
+/**
+ * A native yes / no dialog. When an end-to-end test has set
+ * `window.__canopyE2E`, its next answer is used instead (no answer left: no)
+ * and the message is recorded, so the test can check what was asked.
+ */
+export async function askUser(message: string, options: Parameters<typeof ask>[1]): Promise<boolean> {
+  const test = window.__canopyE2E;
+  if (test) {
+    test.asked.push(message);
+    return test.answers.shift() ?? false;
+  }
+  return ask(message, options);
+}

@@ -1,4 +1,4 @@
-import type { CodeViewFileItem, SelectedLineRange } from "@pierre/diffs/react";
+import type { SelectedLineRange } from "@pierre/diffs/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -12,6 +12,7 @@ import { unrenderable } from "../../libs";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
 import { blameText } from "./libs";
 import type { Props } from "./types";
+import { useEditing } from "./use-editing";
 
 export function useService({ worktree, path, lines = null, onSelectLines, source }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
@@ -28,18 +29,16 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
     queryFn: (): Promise<FileContent | null> => (source ? source.load() : api.file(worktree, path)),
   });
 
-  const items = useMemo((): CodeViewFileItem[] => {
-    if (q.data?.kind !== "text") return [];
-    return [
-      {
-        id: path,
-        type: "file",
-        // new cacheKey per fetched version, so the worker never serves stale tokens
-        file: { name: path, contents: q.data.content, cacheKey: `${worktree}:${path}:${q.dataUpdatedAt}` },
-        version: q.dataUpdatedAt,
-      },
-    ];
-  }, [q.data, q.dataUpdatedAt, worktree, path]);
+  const { item, onItemEditChange, dirty, changedOnDisk, save, discard } = useEditing(
+    worktree,
+    path,
+    q.data,
+    q.dataUpdatedAt,
+    !source,
+    handle,
+    scroller,
+  );
+  const items = useMemo(() => (item ? [item] : []), [item]);
 
   // A selection the user just made by clicking line numbers: mirror it in the
   // URL, but don't scroll to it (it is already where they clicked).
@@ -93,6 +92,12 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
     reason,
     lineCount,
     lines,
+    onItemEditChange,
+    dirty,
+    changedOnDisk,
+    save: () => void save("manual"),
+    overwrite: () => void save("force"),
+    discard,
   };
 }
 

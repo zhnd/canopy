@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { queries } from "@/api";
 import { locationString, useLocationStore, useOpenLocation } from "@/lib/state/location";
 import { useDefinitionStore } from "@/modules/files/definition";
+import { useGuardWindowClose } from "@/modules/files/draft-store";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 import { GIT_ROUTES } from "../../constants";
@@ -28,6 +29,7 @@ export function useService() {
   useWorktreeEvents(worktreeGone ? null : worktree);
   useGlobalShortcuts();
   useMenu();
+  useGuardWindowClose();
   useWindowTheme();
   useFollowUpdates();
   useRememberPage();

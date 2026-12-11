@@ -22,6 +22,14 @@ export const filesApi = {
   rawUrl: (worktree: string, path: string, { version, revision, oid }: RawSource = {}) =>
     schemeUrl("raw", { worktree, path, revision, oid, v: version ? String(version) : null }),
   file: (worktree: string, path: string) => call<FileContent>("file", { worktree, path }),
+  /** Save a file's text from the editor; with `expected`, only if the file still reads so (else `file_changed`). */
+  writeFile: (worktree: string, path: string, content: string, expected: string | null) =>
+    call<void>("write_file", { worktree, path, content, expected }),
+  /** The file tree's changes: an empty file, a folder, a rename or move, the trash. */
+  createFile: (worktree: string, path: string) => call<void>("create_file", { worktree, path }),
+  createDir: (worktree: string, path: string) => call<void>("create_dir", { worktree, path }),
+  renamePath: (worktree: string, from: string, to: string) => call<void>("rename_path", { worktree, from, to }),
+  trashPaths: (worktree: string, paths: string[]) => call<void>("trash_paths", { worktree, paths }),
   changes: (worktree: string) => call<Change[]>("changes", { worktree }),
   /** The working tree's file against HEAD, with the lines that changed. */
   diff: (worktree: string, path: string, old_path: string | null) =>
