@@ -1,11 +1,13 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { toast } from "sonner";
 
-import type { Change } from "@/api";
+import { api, type Change } from "@/api";
 import { type Preferences, usePreferences } from "@/lib/state/preferences";
 import { useTouches } from "@/modules/workbench/activity";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
-import { useChangesView } from "../../changes-view-store";
+
+import { type ChangeStatusFilter, useChangesView } from "../../changes-view-store";
 import { useComments } from "../../comments-store";
 import { flattenChangeTree } from "../../libs";
 import { useReview, useReviewedPath } from "../../navigation";
@@ -19,7 +21,17 @@ export function useService() {
   const worktree = useOpenWorktree();
   const review = useReview();
   const onOpen = useCallback((change: Change) => review(change.path), [review]);
-  const { changes, all, filter, closed, view: fileView, tree, filtered, files } = useVisibleChanges(worktree);
+  const {
+    changes,
+    all,
+    filter,
+    statusFilter,
+    closed,
+    view: fileView,
+    tree,
+    filtered,
+    files,
+  } = useVisibleChanges(worktree);
   // the file under review: the one in the URL, else the first the side bar shows
   const selected = useReviewedPath() ?? files[0]?.path ?? null;
   const touches = useTouches(worktree);
@@ -28,8 +40,13 @@ export function useService() {
   const setFileView = (v: Preferences["fileView"]) => setPreference("fileView", v);
 
   const setFilterAction = useChangesView((s) => s.setFilter);
+  const setStatusFilterAction = useChangesView((s) => s.setStatusFilter);
   const toggleDirAction = useChangesView((s) => s.toggleDir);
   const setFilter = useCallback((f: string) => setFilterAction(worktree, f), [setFilterAction, worktree]);
+  const setStatusFilter = useCallback(
+    (f: ChangeStatusFilter) => setStatusFilterAction(worktree, f),
+    [setStatusFilterAction, worktree],
+  );
   const toggleDir = useCallback((path: string) => toggleDirAction(worktree, path), [toggleDirAction, worktree]);
   const closedSet = useMemo(() => new Set(closed), [closed]);
 
@@ -39,11 +56,37 @@ export function useService() {
   const stale = useMemo(() => new Set(staleList), [staleList]);
   const markReviewed = useMarkReviewed(worktree);
   const clearReviewedAction = useReviewedStore((s) => s.clear);
+  const restoreReviewedAction = useReviewedStore((s) => s.restore);
+  const dropTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const onToggleReviewed = useCallback(
     (change: Change) => markReviewed(change.path, change.old_path, !reviewed.has(change.path)),
     [markReviewed, reviewed],
   );
-  const onClearReviewed = useCallback(() => clearReviewedAction(worktree), [clearReviewedAction, worktree]);
+
+  const onClearReviewed = useCallback(() => {
+    const prevReviewed = [...reviewedList];
+    const prevStale = [...staleList];
+    if (prevReviewed.length === 0 && prevStale.length === 0) return;
+    if (dropTimer.current) clearTimeout(dropTimer.current);
+    // keep snapshots on disk briefly so "撤销" restores diff-since-review intact
+    clearReviewedAction(worktree, false);
+    const timer = setTimeout(() => {
+      void api.dropSnapshots(worktree);
+      if (dropTimer.current === timer) dropTimer.current = null;
+    }, 6500);
+    dropTimer.current = timer;
+    toast(`已重置 ${prevReviewed.length + prevStale.length} 个文件的审阅标记`, {
+      action: {
+        label: "撤销",
+        onClick: () => {
+          clearTimeout(timer);
+          if (dropTimer.current === timer) dropTimer.current = null;
+          restoreReviewedAction(worktree, prevReviewed, prevStale);
+        },
+      },
+    });
+  }, [worktree, reviewedList, staleList, clearReviewedAction, restoreReviewedAction]);
 
   // path -> touch time, for files touched recently
   const touched = useMemo(() => {
@@ -64,6 +107,8 @@ export function useService() {
   const count = all.length;
   const reviewedCount = useMemo(() => all.filter((c) => reviewed.has(c.path)).length, [all, reviewed]);
   const staleCount = useMemo(() => all.filter((c) => stale.has(c.path)).length, [all, stale]);
+  const unreviewedCount = count - reviewedCount;
+  const commentedFileCount = useMemo(() => all.filter((c) => commentCounts.has(c.path)).length, [all, commentCounts]);
 
   const rows = useMemo((): ChangeRowItem[] => {
     if (!tree) return filtered.map((change) => ({ kind: "file", key: change.path, change, depth: 0, showDir: true }));
@@ -92,12 +137,16 @@ export function useService() {
     count,
     filter,
     setFilter,
+    statusFilter,
+    setStatusFilter,
     fileView,
     setFileView,
     reviewed,
     reviewedCount,
+    unreviewedCount,
     stale,
     staleCount,
+    commentedFileCount,
     commentCounts,
     onToggleReviewed,
     onClearReviewed,

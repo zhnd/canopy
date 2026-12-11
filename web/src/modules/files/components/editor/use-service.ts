@@ -52,7 +52,7 @@ export function useService() {
     path,
     lines,
     oldPath,
-    changes: changes.data ?? [],
+    changes: changes.data,
     changed,
     change,
     kind,

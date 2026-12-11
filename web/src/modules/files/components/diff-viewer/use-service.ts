@@ -138,6 +138,11 @@ export function useService({ worktree, path, oldPath, source, dialog, comments, 
   // the fluid layout has its own columns: it scrolls to the change it is asked for
   const fluid = style === "fluid";
   const [fluidTarget, setFluidTarget] = useState<{ index: number; seq: number } | null>(null);
+  const [fluidLineTarget, setFluidLineTarget] = useState<{
+    line: number;
+    side: "additions" | "deletions";
+    seq: number;
+  } | null>(null);
   const go = useCallback(
     (dir: 1 | -1) => {
       if (!stops.length) return;
@@ -163,13 +168,34 @@ export function useService({ worktree, path, oldPath, source, dialog, comments, 
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // in the main area, the change review's n / p step through this diff
+  // in the main area, the change review's n / p step through this diff and "open file" keeps the current changed line
+  const activeLine = stops[Math.max(at, 0)]?.line ?? null;
   useEffect(() => {
     if (dialog) return;
-    const { setGo, clearGo } = useDiffNav.getState();
+    const { setGo, clearGo, setCurrentLine } = useDiffNav.getState();
     setGo(go);
-    return () => clearGo(go);
-  }, [dialog, go]);
+    setCurrentLine(activeLine);
+    return () => {
+      clearGo(go);
+      setCurrentLine(null);
+    };
+  }, [dialog, go, activeLine]);
+
+  // respond to explicit line jumps (e.g. clicking a review comment in CommentsPanel)
+  const jumpTarget = useDiffNav((s) => s.jumpTarget);
+  useEffect(() => {
+    if (dialog || !jumpTarget || jumpTarget.path !== path || !fileDiff) return;
+    const { line, side, seq } = jumpTarget;
+    useDiffNav.getState().clearJump(seq);
+    if (fluid) {
+      setFluidLineTarget({ line, side, seq });
+      return;
+    }
+    requestAnimationFrame(() => {
+      handle.current?.scrollTo({ type: "line", id: path, lineNumber: line, side, align: "center" });
+      handle.current?.setSelectedLines({ id: path, range: { start: line, end: line, side } });
+    });
+  }, [dialog, jumpTarget, path, fileDiff, fluid]);
 
   const lineHeight = useCodeLineHeight();
   const themeType = useCodeThemeType();
@@ -194,6 +220,7 @@ export function useService({ worktree, path, oldPath, source, dialog, comments, 
     image,
     fluid,
     fluidTarget,
+    fluidLineTarget,
     fileDiff,
     version,
     stops,

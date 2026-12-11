@@ -1,11 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { Props } from "./types";
 
-export function StripButton({ label, onClick, disabled, children }: Props) {
+export function StripButton({ label, keys, onClick, disabled, children }: Props) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -20,7 +21,10 @@ export function StripButton({ label, onClick, disabled, children }: Props) {
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent className="flex items-center gap-2">
+        {label}
+        {keys && !disabled && <Kbd>{keys}</Kbd>}
+      </TooltipContent>
     </Tooltip>
   );
 }

@@ -21,7 +21,7 @@ export function CommentCard(props: CommentCardProps) {
         <span>{comment.side === "deletions" ? `旧代码${lines}` : lines}</span>
         <TimeLabel sec={Math.floor(comment.createdAt / 1000)} />
         {outdated && (
-          <span className="text-git-mod" title="写评论之后，这几行代码被改掉了，在文件里找不到原样">
+          <span className="text-caution" title="写评论之后，这几行代码被改掉了，在文件里找不到原样">
             已过时
           </span>
         )}

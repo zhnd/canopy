@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings } from "lucide-react";
 import Link from "next/link";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
@@ -17,7 +18,7 @@ import { useService } from "./use-service";
  * at the foot.
  */
 export function ActivityBar() {
-  const { views, pathname, changeCount, click } = useService();
+  const { views, pathname, changeCount, click, openSettings } = useService();
   return (
     <nav aria-label="视图" className="flex w-14 shrink-0 flex-col items-center gap-2 pt-1 pb-1">
       {views.map(({ route, label, icon: Icon, keys }) => {
@@ -39,7 +40,7 @@ export function ActivityBar() {
               >
                 <Icon className="size-[21px] stroke-[1.5]" />
                 {route === "/changes" && changeCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-git-mod px-1 text-center text-[10px] leading-4 font-medium text-white tabular-nums ring-2 ring-canvas">
+                  <span className="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-signal-strong px-1 text-center text-[10px] leading-4 font-semibold text-signal-strong-foreground tabular-nums ring-2 ring-canvas">
                     {changeCount > 99 ? "99+" : changeCount}
                   </span>
                 )}
@@ -58,8 +59,27 @@ export function ActivityBar() {
           </Tooltip>
         );
       })}
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col items-center gap-1.5">
         <UpdateButton />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              aria-label="设置"
+              onClick={() => openSettings()}
+              className="flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-chrome-hover hover:text-foreground"
+            >
+              <Settings className="size-[19px] stroke-[1.5]" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right" className="flex items-center gap-2">
+            设置
+            <KbdGroup>
+              <Kbd>⌘</Kbd>
+              <Kbd>,</Kbd>
+            </KbdGroup>
+          </TooltipContent>
+        </Tooltip>
       </div>
     </nav>
   );

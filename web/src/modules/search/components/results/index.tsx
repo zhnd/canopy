@@ -1,6 +1,9 @@
 "use client";
 
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
+
 import { PaneMessage } from "@/components/pane";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { FileHit } from "../file-hit";
@@ -10,19 +13,34 @@ import { useService } from "./use-service";
 
 /** Hits grouped by file, as a virtual list: a search can return 5 000 matches. */
 export function Results({ data, stale, onOpen }: ResultsProps) {
-  const { rows, toggle, scroller, virtual } = useService(data);
+  const { rows, toggle, allCollapsed, toggleAll, scroller, virtual } = useService(data);
 
   if (data.files.length === 0) return <PaneMessage>没有结果</PaneMessage>;
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col transition-opacity", stale && "opacity-60")}>
-      <p className="flex shrink-0 items-center gap-2 px-3.5 pb-1.5 text-[11.5px] text-muted-foreground">
-        <span>
+      <div className="flex shrink-0 items-center gap-2 px-3.5 pb-1.5 text-[11.5px] text-muted-foreground">
+        <span className="truncate">
           {data.files.length.toLocaleString()} 个文件，{data.total_matches.toLocaleString()} 处匹配
           {data.truncated && "（结果过多，只显示前一部分）"}
         </span>
-        <span className="ml-auto tabular-nums">{data.elapsed_ms} ms</span>
-      </p>
+        <span className="ml-auto shrink-0 tabular-nums">{data.elapsed_ms} ms</span>
+        {data.files.length > 1 && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={allCollapsed ? "全部展开" : "全部折叠"}
+                onClick={toggleAll}
+                className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-chrome-active hover:text-foreground"
+              >
+                {allCollapsed ? <ChevronsUpDown className="size-3.5" /> : <ChevronsDownUp className="size-3.5" />}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{allCollapsed ? "展开全部文件" : "折叠全部文件"}</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
         <ul className="relative" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map((v) => {

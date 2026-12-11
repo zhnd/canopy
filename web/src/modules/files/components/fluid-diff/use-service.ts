@@ -38,7 +38,7 @@ type Expandable = { expandHunk: (hunk: number, direction: "up" | "down" | "both"
 const expandable = (handle: ViewerHandle | null) =>
   handle?.getInstance()?.getRenderedItems()[0]?.instance as Expandable | undefined;
 
-export function useService({ worktree, path, oldName, diff, version, only, at, target, comments }: Props) {
+export function useService({ worktree, path, oldName, diff, version, only, at, target, lineTarget, comments }: Props) {
   const lineHeight = useCodeLineHeight();
   const themeType = useCodeThemeType();
   const wrap = usePreferences((s) => s.wrap);
@@ -382,6 +382,18 @@ export function useService({ worktree, path, oldName, diff, version, only, at, t
     }
     scrollTo.current(b.old.count ? alignedAt(segments, b.old.at, "old") : alignedAt(segments, b.new.at, "new"));
   }, [target]);
+
+  // explicit line jump (e.g. clicking a review comment in CommentsPanel)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: on a new request only, with the layout as it is then
+  useEffect(() => {
+    if (!lineTarget) return;
+    if (only) {
+      handles[only].current?.scrollTo({ type: "line", id: ids[only], lineNumber: lineTarget.line, align: "center" });
+      return;
+    }
+    const side = lineTarget.side === "deletions" ? "old" : "new";
+    scrollTo.current(alignedAt(segments, Math.max(0, lineTarget.line - 1), side));
+  }, [lineTarget]);
 
   return {
     handles,

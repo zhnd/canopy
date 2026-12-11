@@ -1,8 +1,8 @@
 "use client";
 
-import { PanelRight } from "lucide-react";
+import { Check, History, MessageSquare, PanelRight } from "lucide-react";
 
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Switch } from "@/components/ui/switch";
@@ -47,11 +47,14 @@ export function CompareView() {
     suggestions,
     onBaseChange,
     onWithUncommittedChange,
+    reviewed,
+    stale,
+    commentCounts,
   } = useService();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-3 text-[13px]">
+      <div className="flex h-11 shrink-0 items-center gap-3 border-b border-border/70 px-3 text-[13px]">
         <GitMainSwitch />
         <span className="shrink-0 text-muted-foreground">基准</span>
         <div className="flex w-56 min-w-0 sm:w-64">
@@ -109,16 +112,20 @@ export function CompareView() {
       </div>
 
       {!base ? (
-        <PaneMessage>{repoLoading ? "读取仓库信息…" : "选一个要对比的分支"}</PaneMessage>
+        repoLoading ? (
+          <PaneSkeleton rows={8} className="p-4" />
+        ) : (
+          <PaneMessage>选一个要对比的分支</PaneMessage>
+        )
       ) : error ? (
         <PaneMessage tone="error">{error.message}</PaneMessage>
       ) : !d ? (
-        <PaneMessage>对比中…</PaneMessage>
+        <PaneSkeleton rows={8} className="p-4" />
       ) : (
         <ResizablePanelGroup className="min-h-0 flex-1" {...layout}>
           <ResizablePanel id="files" minSize="280px">
             <div className="flex h-full min-w-0 flex-col">
-              <div className="flex shrink-0 items-center gap-2 border-b px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
+              <div className="flex shrink-0 items-center gap-2 border-b border-border/70 px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
                 <span>{d.files.length} 个文件</span>
                 <span className="font-mono text-[11.5px] font-normal">
                   <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
@@ -137,16 +144,44 @@ export function CompareView() {
                   view={view}
                   selectedPath={selectedPath}
                   onOpen={(f) => onOpenFile(d.base, f.path)}
-                  mark={(f) =>
-                    /^0+$/.test(f.new_oid) && f.status !== "D" ? (
-                      <span className="size-1.5 shrink-0 rounded-full bg-signal" title="含未提交的改动" />
-                    ) : null
-                  }
+                  mark={(f) => {
+                    const uncommitted = /^0+$/.test(f.new_oid) && f.status !== "D";
+                    const commentCount = commentCounts.get(f.path) ?? 0;
+                    const isStale = stale.has(f.path);
+                    const isReviewed = reviewed.has(f.path);
+                    if (!uncommitted && commentCount === 0 && !isStale && !isReviewed) return null;
+                    return (
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {uncommitted && (
+                          <span className="size-1.5 shrink-0 rounded-full bg-signal" title="含未提交的改动" />
+                        )}
+                        {commentCount > 0 && (
+                          <span
+                            className="flex items-center gap-0.5 text-[11px] text-signal tabular-nums"
+                            title={`${commentCount} 条评论`}
+                          >
+                            <MessageSquare className="size-3" />
+                            {commentCount}
+                          </span>
+                        )}
+                        {isStale && (
+                          <span className="text-caution" title="审阅后又被修改">
+                            <History className="size-3" />
+                          </span>
+                        )}
+                        {isReviewed && (
+                          <span className="text-git-add" title="已审阅">
+                            <Check className="size-3" />
+                          </span>
+                        )}
+                      </span>
+                    );
+                  }}
                 />
               )}
             </div>
           </ResizablePanel>
-          <ResizableHandle className="bg-border" />
+          <ResizableHandle className="bg-border/70" />
           <ResizablePanel
             id="commits"
             panelRef={commitsPanel}
@@ -159,7 +194,7 @@ export function CompareView() {
             onResize={(size) => setCommitsCollapsed(size.inPixels === 0)}
           >
             <aside className="flex h-full flex-col" aria-label="对比的提交">
-              <div className="shrink-0 border-b px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
+              <div className="shrink-0 border-b border-border/70 px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
                 {d.commits.length}
                 {d.commits_truncated ? "+" : ""} 个提交
               </div>

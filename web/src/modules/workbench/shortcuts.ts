@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { useNavigate } from "@/lib/state/location";
+import { useHistoryStep, useNavigate } from "@/lib/state/location";
 import { usePreferences } from "@/lib/state/preferences";
 import { useFileParams } from "@/modules/files/navigation";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
@@ -15,12 +15,13 @@ import { useIsGit, useWorktree } from "./worktree";
  * Global shortcuts, VS Code bindings where the browser lets us have them.
  * ⌘F belongs to the code views (each opens its own find panel), F7 to diffs,
  * ⌥↓ / ⌥↑ to the change review. ⌘⇧P opens the command palette; ⌘P (quick
- * open), ⌘O and ⌘, (settings) are menu bar items (`use-menu.ts`), which take
- * the keys before the page sees them.
+ * open), ⌘O, ⌘, (settings), ⌘⇧L (pause live updates) and ⌘W (smart close)
+ * are menu bar items (`use-menu.ts`), which take the keys before the page sees them.
  */
 export function useGlobalShortcuts() {
   const pathname = usePathname();
   const navigate = useNavigate();
+  const stepHistory = useHistoryStep();
   const { worktree } = useWorktree();
   const git = useIsGit();
   const { path } = useFileParams();
@@ -52,6 +53,12 @@ export function useGlobalShortcuts() {
         toggleBlame();
         return;
       }
+      // ⌃- / ⌃⇧-: jump history back / forward (VS Code)
+      if (e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "-" || e.key === "_" || e.code === "Minus")) {
+        e.preventDefault();
+        stepHistory(e.shiftKey ? 1 : -1);
+        return;
+      }
       // ⌃G: go to line in the open file
       if (e.ctrlKey && !e.metaKey && !e.shiftKey && key === "g" && worktree && path) {
         e.preventDefault();
@@ -72,12 +79,47 @@ export function useGlobalShortcuts() {
       } else if (key === "g" && e.shiftKey && e.ctrlKey && git) {
         e.preventDefault();
         showView("/changes");
+      } else if (key === "h" && e.shiftKey && git) {
+        e.preventDefault();
+        showView("/git");
       } else if (key === "b" && !e.shiftKey) {
         e.preventDefault();
         toggleSideBar();
+      } else if (!e.shiftKey && (key === "1" || key === "2" || key === "3" || key === "4")) {
+        const routes = git ? ["/", "/changes", "/search", "/git"] : ["/", "/search"];
+        const target = routes[Number(key) - 1];
+        if (target) {
+          e.preventDefault();
+          showView(target);
+        }
+      }
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      if (e.button === 3) {
+        e.preventDefault();
+        stepHistory(-1);
+      } else if (e.button === 4) {
+        e.preventDefault();
+        stepHistory(1);
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pathname, navigate, worktree, git, path, toggleWrap, toggleBlame, showQuickOpen, showSideBar, toggleSideBar]);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [
+    pathname,
+    navigate,
+    stepHistory,
+    worktree,
+    git,
+    path,
+    toggleWrap,
+    toggleBlame,
+    showQuickOpen,
+    showSideBar,
+    toggleSideBar,
+  ]);
 }

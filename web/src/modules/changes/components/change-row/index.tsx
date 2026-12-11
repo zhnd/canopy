@@ -3,6 +3,7 @@
 import { Check, History, MessageSquare } from "lucide-react";
 import { memo } from "react";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { MARK } from "./constants";
@@ -56,18 +57,25 @@ export const ChangeRow = memo(function ChangeRow({
         </span>
       </button>
       {comments > 0 && (
-        <span
-          className="mr-1 flex shrink-0 items-center gap-0.5 text-[11.5px] text-signal tabular-nums"
-          title={`${comments} 条评论`}
-        >
-          <MessageSquare className="size-3" />
-          {comments}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="mr-1 flex shrink-0 items-center gap-0.5 text-[11.5px] text-signal tabular-nums">
+              <MessageSquare className="size-3" />
+              {comments}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>{comments} 条评论</TooltipContent>
+        </Tooltip>
       )}
       {stale && (
-        <span className="mr-1 flex shrink-0 text-git-mod" title="审阅后 agent 又改过：打开可只看这之后的改动">
-          <History className="size-3" />
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="mr-1 flex shrink-0 text-caution">
+              <History className="size-3" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>审阅后 agent 又改过：打开可只看这之后的改动</TooltipContent>
+        </Tooltip>
       )}
       {at && (
         // keyed by time so a new touch restarts the fade
@@ -77,19 +85,23 @@ export const ChangeRow = memo(function ChangeRow({
           title="agent 刚刚修改了这个文件"
         />
       )}
-      <button
-        type="button"
-        aria-label={reviewed ? `取消已审阅 ${c.path}` : `标记已审阅 ${c.path}`}
-        aria-pressed={reviewed}
-        title={reviewed ? "已审阅（点击取消）" : "标记为已审阅"}
-        onClick={() => onToggleReviewed(c)}
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-chrome-active hover:text-foreground",
-          reviewed ? "text-git-add opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
-        )}
-      >
-        <Check className="size-3.5" />
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            aria-label={reviewed ? `取消已审阅 ${c.path}` : `标记已审阅 ${c.path}`}
+            aria-pressed={reviewed}
+            onClick={() => onToggleReviewed(c)}
+            className={cn(
+              "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-chrome-active hover:text-foreground",
+              reviewed ? "text-git-add opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            )}
+          >
+            <Check className="size-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent>{reviewed ? "已审阅（点击取消）" : "标记为已审阅"}</TooltipContent>
+      </Tooltip>
     </div>
   );
 });

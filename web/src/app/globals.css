@@ -47,6 +47,10 @@
   --color-surface-raised-border: var(--surface-raised-border);
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
+  --color-signal-strong: var(--signal-strong);
+  --color-signal-strong-foreground: var(--signal-strong-foreground);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
   --color-git-add: var(--git-add);
   --color-git-mod: var(--git-mod);
   --color-git-del: var(--git-del);
@@ -91,6 +95,12 @@
   --surface-raised-border: rgb(27 28 25 / 0.09);
   --signal: #009fff;
   --signal-soft: rgb(0 159 255 / 0.12);
+  --signal-strong: #0077cc;
+  --signal-strong-foreground: #ffffff;
+  --caution: #c97a00;
+  --caution-soft: rgb(201 122 0 / 0.12);
+  --md-important: #7c3aed;
+  --md-warning: #b45309;
   --git-add: #18a46c;
   --git-mod: #009fff;
   --git-del: #d52c36;
@@ -125,6 +135,12 @@
   --surface-raised-border: rgb(255 255 255 / 0.09);
   --signal: #009fff;
   --signal-soft: rgb(0 159 255 / 0.18);
+  --signal-strong: #2ea8ff;
+  --signal-strong-foreground: #121311;
+  --caution: #f0a830;
+  --caution-soft: rgb(240 168 48 / 0.16);
+  --md-important: #a78bfa;
+  --md-warning: #f59e0b;
   --git-add: #07c480;
   --git-mod: #009fff;
   --git-del: #ff2e3f;
@@ -251,11 +267,15 @@
   --git-add: #1f7ae0;
   --git-mod: #8b5cf6;
   --git-del: #d97000;
+  --caution: #c7387a;
+  --caution-soft: rgb(199 56 122 / 0.12);
 }
 :root.dark[data-diff-colors="blue-orange"] {
   --git-add: #4c9fff;
   --git-mod: #b07cff;
   --git-del: #ffa133;
+  --caution: #f472b6;
+  --caution-soft: rgb(244 114 182 / 0.16);
 }
 
 /* the "live" mark: the agent just touched this file */
@@ -274,6 +294,17 @@
 
 .touch-dot {
   animation: canopy-touch 12s ease-out forwards;
+}
+
+/* Soft edge fades for horizontally overflowing tab strips */
+.tab-fade-left {
+  mask-image: linear-gradient(to right, transparent, black 20px, black);
+}
+.tab-fade-right {
+  mask-image: linear-gradient(to left, transparent, black 20px, black);
+}
+.tab-fade-both {
+  mask-image: linear-gradient(to right, transparent, black 20px, black calc(100% - 20px), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -422,16 +453,16 @@
   @apply text-git-add;
 }
 .md-preview .md-alert[data-alert="important"] {
-  border-color: #8b5cf6;
+  border-color: var(--md-important);
 }
 .md-preview .md-alert[data-alert="important"] .md-alert-title {
-  color: #8b5cf6;
+  color: var(--md-important);
 }
 .md-preview .md-alert[data-alert="warning"] {
-  border-color: #d97706;
+  border-color: var(--md-warning);
 }
 .md-preview .md-alert[data-alert="warning"] .md-alert-title {
-  color: #d97706;
+  color: var(--md-warning);
 }
 .md-preview .md-alert[data-alert="caution"] {
   @apply border-git-del;

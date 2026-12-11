@@ -3,7 +3,7 @@
 import { api } from "@/api";
 
 import { ListContextMenu } from "@/components/list-context-menu";
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 import { TimeLabel } from "@/components/time-label";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 
@@ -23,7 +23,7 @@ export function Tags(props: Props) {
       {r.error ? (
         <PaneMessage tone="error">{r.error.message}</PaneMessage>
       ) : !r.data ? (
-        <PaneMessage>读取标签…</PaneMessage>
+        <PaneSkeleton rows={6} />
       ) : (
         <ListContextMenu
           items={(name) => {

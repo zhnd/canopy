@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 
+import { PaneSkeleton } from "@/components/pane";
 import { cn } from "@/lib/utils";
 
 import { ActivityBar } from "../activity-bar";
@@ -46,6 +47,7 @@ export function Shell({ children }: ShellProps) {
     ready,
     missing,
     missingWorktree,
+    resolvingWorktree,
     notGit,
   } = useService();
   // the first check of the saved projects takes a few milliseconds: nothing until then
@@ -78,6 +80,12 @@ export function Shell({ children }: ShellProps) {
               children
             )}
           </>
+        ) : resolvingWorktree ? (
+          <div className="flex min-h-0 flex-1 pl-2.5">
+            <section className={cn(ISLAND, "flex-1")}>
+              <PaneSkeleton rows={8} className="p-6" />
+            </section>
+          </div>
         ) : (
           <div className="flex min-h-0 flex-1 pl-2.5">
             <section className={cn(ISLAND, "flex-1")}>

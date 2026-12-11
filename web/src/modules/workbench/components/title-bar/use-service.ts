@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 
 import { queries } from "@/api";
 
@@ -8,6 +9,7 @@ import { useProjectEntry } from "../../projects-store";
 import { useIsGit, useWorktree } from "../../worktree";
 
 export function useService() {
+  const pathname = usePathname();
   const { project, worktree } = useWorktree();
   const goTo = useGoTo();
   const onWorktree = (path: string) => project && goTo({ project, worktree: path });
@@ -20,8 +22,22 @@ export function useService() {
   const paused = useLivePause((s) => s.paused);
   const pending = useLivePause((s) => s.pending.length);
   const pendingOther = useLivePause((s) => s.pendingOther);
+  const pause = useLivePause((s) => s.pause);
   const resume = useLivePause((s) => s.resume);
   const pausedLabel =
     pending > 0 ? `已暂停 · ${pending} 个文件有新改动` : pendingOther ? "已暂停 · 有新的 git 变动" : "已暂停更新";
-  return { project, worktree, onWorktree, upstream, found, git, paused, pausedLabel, resume };
+  const showCommentsInBar = !!worktree && git && pathname !== "/changes";
+  return {
+    project,
+    worktree,
+    onWorktree,
+    upstream,
+    found,
+    git,
+    paused,
+    pausedLabel,
+    pause,
+    resume,
+    showCommentsInBar,
+  };
 }

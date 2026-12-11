@@ -1,7 +1,7 @@
 "use client";
 
 import { ListContextMenu } from "@/components/list-context-menu";
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 
 import { BranchMenuItems } from "../branch-menu-items";
 import { BranchRow } from "../branch-row";
@@ -23,7 +23,7 @@ export function LocalBranches(props: Props) {
       {r.error ? (
         <PaneMessage tone="error">{r.error.message}</PaneMessage>
       ) : !r.data ? (
-        <PaneMessage>读取分支…</PaneMessage>
+        <PaneSkeleton rows={6} />
       ) : (
         <ListContextMenu
           items={(name) => {

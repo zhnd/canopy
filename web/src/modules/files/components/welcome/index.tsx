@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 import { WelcomeRow } from "../welcome-row";
@@ -24,26 +25,33 @@ export function Welcome(props: Props) {
         <h1 className="font-heading text-[34px] leading-[1.15] font-semibold tracking-[-0.01em]">{projectName}</h1>
         <p className="mt-2 font-mono text-[13px] break-all text-muted-foreground">{branch}</p>
 
-        <p className="mt-8 text-[16px] leading-[1.8] text-foreground/80">
-          {!git ? (
-            <>
-              这个文件夹不在 git 仓库里：可以浏览文件、搜索内容，文件有变动时文件树会实时更新；没有改动对比和提交历史。
-            </>
-          ) : changes.length > 0 ? (
-            <>
-              这个工作区有 <span className="font-semibold text-foreground">{changes.length} 个文件</span>
-              相对 HEAD 有改动
-              {current?.head && (
-                <>
-                  ，HEAD 在 <span className="font-mono text-[14px]">{current.head.slice(0, 7)}</span>
-                </>
-              )}
-              。agent 继续写入时，改动会实时出现在这里。
-            </>
-          ) : (
-            <>工作区是干净的。agent 开始写入文件后，改动会实时出现在这里和左侧的「改动」里。</>
-          )}
-        </p>
+        {!git ? (
+          <p className="mt-8 text-[16px] leading-[1.8] text-foreground/80">
+            这个文件夹不在 git 仓库里：可以浏览文件、搜索内容，文件有变动时文件树会实时更新；没有改动对比和提交历史。
+          </p>
+        ) : changes === undefined ? (
+          <div className="mt-8 space-y-2.5" role="status" aria-label="正在读取工作区状态">
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+          </div>
+        ) : (
+          <p className="mt-8 text-[16px] leading-[1.8] text-foreground/80">
+            {changes.length > 0 ? (
+              <>
+                这个工作区有 <span className="font-semibold text-foreground">{changes.length} 个文件</span>
+                相对 HEAD 有改动
+                {current?.head && (
+                  <>
+                    ，HEAD 在 <span className="font-mono text-[14px]">{current.head.slice(0, 7)}</span>
+                  </>
+                )}
+                。agent 继续写入时，改动会实时出现在这里。
+              </>
+            ) : (
+              <>工作区是干净的。agent 开始写入文件后，改动会实时出现在这里和左侧的「改动」里。</>
+            )}
+          </p>
+        )}
 
         {shownChanges.length > 0 && (
           <WelcomeSection title="改动">
@@ -55,7 +63,7 @@ export function Welcome(props: Props) {
                 </WelcomeRow>
               );
             })}
-            {changes.length > shownChanges.length && (
+            {changes && changes.length > shownChanges.length && (
               <p className="py-1 text-[13px] text-muted-foreground">
                 还有 {changes.length - shownChanges.length} 个，在左侧「改动」里查看
               </p>

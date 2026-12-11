@@ -17,6 +17,8 @@ export type Props = {
   at: number;
   /** A change to bring into view; `seq` repeats a request for the same one. */
   target: { index: number; seq: number } | null;
+  /** A specific line to bring into view (e.g. clicking a review comment). */
+  lineTarget?: { line: number; side: "additions" | "deletions"; seq: number } | null;
   /**
    * Line comments, on the new column only (the new file's lines, as in the
    * unified view); without them the diff takes none.

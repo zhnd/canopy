@@ -27,6 +27,9 @@ export function useService(data: SearchResult) {
       return n;
     });
 
+  const allCollapsed = data.files.length > 0 && collapsed.size >= data.files.length;
+  const toggleAll = () => setCollapsed(allCollapsed ? new Set() : new Set(data.files.map((f) => f.path)));
+
   const scroller = useRef<HTMLDivElement>(null);
   const virtual = useVirtualizer({
     count: rows.length,
@@ -36,5 +39,5 @@ export function useService(data: SearchResult) {
     overscan: 16,
   });
 
-  return { rows, toggle, scroller, virtual };
+  return { rows, toggle, allCollapsed, toggleAll, scroller, virtual };
 }

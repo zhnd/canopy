@@ -50,6 +50,8 @@ export function useService() {
   // the project this window shows, when the app could not find it
   const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
   const missingWorktree = !missing && worktreeGone ? worktree : null;
+  // a valid project is selected, waiting for its main worktree to resolve: show skeleton instead of EmptyWorkspace
+  const resolvingWorktree = !!project && !missing && !worktree && !!projects.data?.some((p) => p.id === project);
   // a view about git in a plain folder: a notice instead
   const pathname = usePathname();
   const notGit = !useIsGit() && GIT_ROUTES.includes(pathname);
@@ -64,6 +66,7 @@ export function useService() {
     ready,
     missing,
     missingWorktree,
+    resolvingWorktree,
     notGit,
   };
 }

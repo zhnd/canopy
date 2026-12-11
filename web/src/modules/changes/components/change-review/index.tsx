@@ -8,7 +8,9 @@ import {
   FileText,
   FoldVertical,
   History,
+  MessageSquarePlus,
   MessageSquareWarning,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -18,21 +20,26 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { relTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { DiffViewer } from "@/modules/files/components/diff-viewer";
+import { Loading } from "@/modules/files/components/viewer-states";
 
 import { CommentCard } from "../comment-card";
 import { CommentThread } from "../comment-thread";
+import { CommentsPanel } from "../comments-panel";
 import { useService } from "./use-service";
 
 /**
  * The Changes view's main area: one changed file's diff at a time, stepped
  * through like a review (⌥↓ / ⌥↑ or ] / [); n / p step through the diff's
- * change blocks, as do the stepper in its header and F7 / ⇧F7. A file changed since it was reviewed shows only what changed since (V for the
- * whole change); lock files and generated code start folded.
+ * change blocks, as do the stepper in its header and F7 / ⇧F7. A file changed
+ * since it was reviewed shows only what changed since (V for the whole change);
+ * lock files and generated code start folded.
  */
 export function ChangeReview() {
   const {
     worktree,
     changes,
+    totalCount,
+    clearFilters,
     index,
     current,
     count,
@@ -49,11 +56,23 @@ export function ChangeReview() {
     onOpenFile,
     comments,
     outdated,
+    showTip,
+    dismissTip,
   } = useService();
 
-  if (!changes) return <p className="p-4 text-sm text-muted-foreground">正在读取 git status…</p>;
+  if (!changes) return <Loading />;
   if (!current)
-    return (
+    return totalCount > 0 ? (
+      <Empty className="border-0">
+        <EmptyHeader className="gap-2">
+          <EmptyTitle className="text-[16px] font-semibold tracking-tight">当前筛选条件下没有改动文件</EmptyTitle>
+          <EmptyDescription className="text-[13.5px]">共有 {totalCount} 个改动文件</EmptyDescription>
+        </EmptyHeader>
+        <Button variant="outline" size="sm" onClick={clearFilters}>
+          显示全部改动
+        </Button>
+      </Empty>
+    ) : (
       <Empty className="border-0">
         <EmptyHeader className="gap-3">
           <CheckCircle2 className="size-11 stroke-[1.1] text-muted-foreground/45" aria-hidden />
@@ -122,8 +141,8 @@ export function ChangeReview() {
             size="sm"
             aria-pressed={isReviewed}
             className={cn(
-              "h-6 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground",
-              isReviewed && "bg-git-add/12 text-git-add hover:bg-git-add/18 hover:text-git-add",
+              "h-6.5 gap-1 rounded-lg px-2 text-[12.5px] text-muted-foreground hover:text-foreground",
+              isReviewed && "bg-git-add/12 font-medium text-git-add hover:bg-git-add/18 hover:text-git-add",
             )}
             onClick={toggleReviewed}
           >
@@ -136,29 +155,30 @@ export function ChangeReview() {
           <Kbd>R</Kbd>
         </TooltipContent>
       </Tooltip>
+      <CommentsPanel variant="header" />
       {current.kind !== "deleted" && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
-              size="sm"
-              className="h-6 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground"
+              size="icon"
+              aria-label="打开源文件"
+              className="size-6.5 text-muted-foreground hover:text-foreground"
               onClick={() => onOpenFile(current.path)}
             >
               <FileText className="size-3.5" />
-              打开文件
             </Button>
           </TooltipTrigger>
-          <TooltipContent>在文件视图中打开源文件</TooltipContent>
+          <TooltipContent>在文件视图中打开源文件（定位到当前改动行）</TooltipContent>
         </Tooltip>
       )}
     </>
   );
 
   const outdatedList = outdated.length > 0 && (
-    <details className="group shrink-0 px-4 py-1 text-[12.5px] text-muted-foreground" open>
+    <details className="group shrink-0 border-b border-border/70 px-4 py-1 text-[12.5px] text-muted-foreground" open>
       <summary className="flex h-6 cursor-pointer list-none items-center gap-2 select-none hover:text-foreground">
-        <MessageSquareWarning className="size-3.5 shrink-0 text-git-mod" />
+        <MessageSquareWarning className="size-3.5 shrink-0 text-caution" />
         {outdated.length} 条评论已过时：评论的代码被 agent 改掉了，找不到原样
       </summary>
       <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pt-1 pb-2">
@@ -170,8 +190,8 @@ export function ChangeReview() {
   );
 
   const staleBanner = isStale && (
-    <div className="flex h-7 shrink-0 items-center gap-2 px-4 text-[12.5px] text-muted-foreground">
-      <History className="size-3.5 shrink-0 text-git-mod" />
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 px-4 text-[12.5px] text-muted-foreground">
+      <History className="size-3.5 shrink-0 text-caution" />
       <span className="truncate">
         {reviewedAt === null
           ? "审阅后 agent 又改过这个文件"
@@ -185,7 +205,7 @@ export function ChangeReview() {
             <button
               type="button"
               onClick={() => setWholeChange(sinceReview)}
-              className="shrink-0 rounded px-1 text-signal hover:bg-chrome-hover"
+              className="shrink-0 rounded px-1.5 py-0.5 text-signal hover:bg-chrome-hover"
             >
               {sinceReview ? "查看相对 HEAD 的全部改动" : "只看审阅后的修改"}
             </button>
@@ -196,6 +216,24 @@ export function ChangeReview() {
           </TooltipContent>
         </Tooltip>
       )}
+    </div>
+  );
+
+  const reviewTip = showTip && !fold && (
+    <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border/70 bg-chrome-hover/50 px-4 text-[12px] text-muted-foreground">
+      <MessageSquarePlus className="size-3.5 shrink-0 text-signal" />
+      <span className="truncate">
+        悬停行号点击 <strong className="font-medium text-foreground">+</strong>（可拖拽多行）写给 agent 的评论 ·{" "}
+        <Kbd>R</Kbd> 标为已阅 · <Kbd>N</Kbd> / <Kbd>P</Kbd> 跳改动 · <Kbd>M</Kbd> 切布局
+      </span>
+      <button
+        type="button"
+        aria-label="关闭提示"
+        onClick={dismissTip}
+        className="ml-auto flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-chrome-active hover:text-foreground"
+      >
+        <X className="size-3" />
+      </button>
     </div>
   );
 
@@ -221,11 +259,14 @@ export function ChangeReview() {
       path={current.path}
       oldPath={sinceReview ? null : current.old_path}
       source={source}
+      primary
+      reviewMode
       banner={
-        staleBanner || outdatedList ? (
+        staleBanner || outdatedList || reviewTip ? (
           <>
             {staleBanner}
             {outdatedList}
+            {reviewTip}
           </>
         ) : undefined
       }

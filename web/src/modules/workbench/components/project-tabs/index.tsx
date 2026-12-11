@@ -21,14 +21,16 @@ import { useService } from "./use-service";
  * project in Canopy; middle-click closes too.
  */
 export function ProjectTabs() {
-  const { tabs, project, select, closeTab, closeOthers, remove } = useService();
+  const { tabs, project, strip, select, closeTab, closeOthers, remove } = useService();
 
   return (
     <div className="flex min-w-0 shrink items-center gap-1">
       <div
+        ref={strip.ref}
         role="tablist"
         aria-label="打开的项目"
-        className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        onKeyDown={strip.onKeyDown}
+        className={cn("flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]", strip.fadeClass)}
       >
         {tabs.map((p) => {
           const isActive = p.id === project;

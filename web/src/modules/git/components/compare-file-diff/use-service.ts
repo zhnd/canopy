@@ -1,14 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { api, keys } from "@/api";
 import { useNavigate } from "@/lib/state/location";
-import type { DiffSource } from "@/modules/files/components/diff-viewer";
+import { useReviewedPaths } from "@/modules/changes/reviewed-store";
+import { useMarkReviewed } from "@/modules/changes/use-mark-reviewed";
+import { useReviewComments } from "@/modules/changes/use-review-comments";
+import type { DiffComments, DiffSource } from "@/modules/files/components/diff-viewer";
 
 import { NULL_OID } from "../../constants";
 import { blobId } from "../../libs";
 import { useCloseDetail, useOpenCommit } from "../../navigation";
 import type { Props } from "./types";
+
+const NO_OUTDATED: never[] = [];
 
 export function useService({ worktree, base, committedOnly, path }: Props) {
   const navigate = useNavigate();
@@ -25,6 +30,10 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
   const files = comparison.data?.files ?? [];
   const index = files.findIndex((f) => f.path === path);
   const file = index >= 0 ? files[index] : undefined;
+
+  const reviewedList = useReviewedPaths(worktree);
+  const isReviewed = reviewedList.includes(path);
+  const markReviewed = useMarkReviewed(worktree);
 
   const source = useMemo(
     (): DiffSource => ({
@@ -52,5 +61,76 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
     if (next) onOpenFile(next.path);
   };
 
-  return { onOpenCommit, onClose, withUncommitted, comparison, files, index, file, source, step };
+  const toggleReviewed = () => {
+    if (!file) return;
+    if (isReviewed) {
+      markReviewed(path, file.old_path, false);
+      return;
+    }
+    markReviewed(path, file.old_path, true);
+    const done = new Set([...reviewedList, path]);
+    for (let offset = 1; offset <= files.length; offset++) {
+      const next = files[(Math.max(index, -1) + offset) % files.length];
+      if (!done.has(next.path)) {
+        onOpenFile(next.path);
+        return;
+      }
+    }
+  };
+
+  // Review comments on the new side so users can review and comment on a full agent branch
+  const review = useReviewComments(worktree, path, NO_OUTDATED);
+  const comments = useMemo(
+    (): Omit<DiffComments, "render"> | undefined =>
+      file && file.status !== "D"
+        ? {
+            annotations: review.annotations.filter((a) => a.side === "additions"),
+            signature: `compare:${review.signature}`,
+            onAdd: (range, fileDiff) => {
+              if ((range.side ?? "additions") === "additions") review.onAdd(range, fileDiff);
+            },
+          }
+        : undefined,
+    [file, review],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "]") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "[") {
+        e.preventDefault();
+        step(-1);
+      } else if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        toggleReviewed();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  return {
+    onOpenCommit,
+    onClose,
+    withUncommitted,
+    comparison,
+    files,
+    index,
+    file,
+    source,
+    step,
+    isReviewed,
+    toggleReviewed,
+    comments,
+  };
 }

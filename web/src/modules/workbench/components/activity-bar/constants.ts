@@ -6,5 +6,5 @@ export const VIEWS: { route: string; label: string; icon: ComponentType<{ classN
   { route: "/", label: "文件", icon: FolderTree, keys: ["⌘", "⇧", "E"] },
   { route: "/changes", label: "改动", icon: GitCompareArrows, keys: ["⌃", "⇧", "G"] },
   { route: "/search", label: "搜索内容", icon: Search, keys: ["⌘", "⇧", "F"] },
-  { route: "/git", label: "提交图与文件历史", icon: GitGraph },
+  { route: "/git", label: "提交图与文件历史", icon: GitGraph, keys: ["⌘", "⇧", "H"] },
 ];

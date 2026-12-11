@@ -2,10 +2,11 @@
 
 import type { DiffLineAnnotation, FileDiffMetadata } from "@pierre/diffs";
 import { CodeView, type CodeViewAnnotationArgs } from "@pierre/diffs/react";
-import { ArrowDown, ArrowUp, Pilcrow } from "lucide-react";
+import { ArrowDown, ArrowUp, Info, Pilcrow } from "lucide-react";
 
 import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuCheckboxItem } from "@/components/ui/dropdown-menu";
 import { codeOptions } from "@/lib/highlight";
 import type { Preferences } from "@/lib/state/preferences";
 
@@ -24,7 +25,7 @@ export type { DiffComments, DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
 
 export function DiffViewer(props: Props) {
-  const { path, worktree, banner, leading, actions, modeSwitch, comments, placeholder } = props;
+  const { path, worktree, banner, leading, actions, modeSwitch, comments, placeholder, primary, reviewMode } = props;
   const {
     handle,
     setScroller,
@@ -46,6 +47,7 @@ export function DiffViewer(props: Props) {
     image,
     fluid,
     fluidTarget,
+    fluidLineTarget,
     fileDiff,
     version,
     stops,
@@ -54,12 +56,51 @@ export function DiffViewer(props: Props) {
     go,
   } = useService(props);
 
+  const hasDeletionCommentsInFluid = fluid && !!comments?.annotations.some((a) => a.side === "deletions");
+  const fluidCommentBanner = hasDeletionCommentsInFluid && (
+    <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border/70 px-4 text-[12px] text-muted-foreground">
+      <Info className="size-3.5 shrink-0 text-signal" />
+      <span>旧代码上有评论，流式布局仅显示新代码侧的评论</span>
+      <button
+        type="button"
+        onClick={() => setStyle("split")}
+        className="shrink-0 rounded px-1.5 py-0.5 text-signal hover:bg-chrome-hover"
+      >
+        切到左右对比
+      </button>
+    </div>
+  );
+
+  const layoutOptions = reviewMode
+    ? DIFF_LAYOUTS.map((opt) => ({
+        ...opt,
+        hint: `${"hint" in opt ? opt.hint : opt.label}（按 M 切换）`,
+      }))
+    : DIFF_LAYOUTS;
+
   return (
     <>
       {banner}
-      <ViewerHeader worktree={worktree} path={path} hideBlame leading={leading} modeSwitch={modeSwitch}>
+      <ViewerHeader
+        worktree={worktree}
+        path={path}
+        line={stops[Math.max(at, 0)]?.line ?? null}
+        hideBlame
+        primary={primary}
+        compactActions={reviewMode}
+        moreActive={ignoreWhitespace}
+        moreMenu={
+          reviewMode ? (
+            <DropdownMenuCheckboxItem checked={ignoreWhitespace} onCheckedChange={toggleIgnoreWhitespace}>
+              忽略空白（git diff -w）
+            </DropdownMenuCheckboxItem>
+          ) : undefined
+        }
+        leading={leading}
+        modeSwitch={modeSwitch}
+      >
         {stats && (
-          <span className="flex items-center gap-2 font-mono text-[11.5px] tabular-nums">
+          <span className="flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums">
             {stats.created && <span className="font-sans text-muted-foreground">新文件</span>}
             {stats.removed && <span className="font-sans text-muted-foreground">已删除</span>}
             <span className="text-git-add">+{stats.add}</span>
@@ -67,35 +108,40 @@ export function DiffViewer(props: Props) {
           </span>
         )}
         {stops.length > 0 && (
-          <span className="ml-1 flex items-center">
-            <IconAction label="上一处改动" keys="⇧F7" onClick={() => go(-1)}>
+          <span className="ml-0.5 flex items-center">
+            <IconAction label="上一处改动" keys={reviewMode ? "P / ⇧F7" : "⇧F7"} onClick={() => go(-1)}>
               <ArrowUp className="size-3.5" />
             </IconAction>
-            <span className="min-w-10 text-center text-[11.5px] text-muted-foreground tabular-nums">
+            <span className="min-w-9 text-center text-[11.5px] text-muted-foreground tabular-nums">
               {at < 0 ? stops.length : `${at + 1}/${stops.length}`}
             </span>
-            <IconAction label="下一处改动" keys="F7" onClick={() => go(1)}>
+            <IconAction label="下一处改动" keys={reviewMode ? "N / F7" : "F7"} onClick={() => go(1)}>
               <ArrowDown className="size-3.5" />
             </IconAction>
           </span>
         )}
-        <IconAction label="忽略空白（git diff -w）" pressed={ignoreWhitespace} onClick={toggleIgnoreWhitespace}>
-          <Pilcrow className="size-3.5" />
-        </IconAction>
-        {fluid && comments?.annotations.some((a) => a.side === "deletions") && (
-          <span className="text-[11.5px] text-muted-foreground">旧代码上的评论在左右对比里显示</span>
+        {(!reviewMode || ignoreWhitespace) && (
+          <IconAction label="忽略空白（git diff -w）" pressed={ignoreWhitespace} onClick={toggleIgnoreWhitespace}>
+            <Pilcrow className="size-3.5" />
+          </IconAction>
         )}
         {!image && (
           <Segmented
             label="对比布局"
             iconOnly
             value={style}
-            options={DIFF_LAYOUTS}
+            options={layoutOptions}
             onChange={(v) => setStyle(v as Preferences["diffStyle"])}
           />
         )}
-        {actions}
+        {actions && (
+          <>
+            <span className="mx-0.5 h-3.5 w-px shrink-0 bg-border/70" aria-hidden />
+            {actions}
+          </>
+        )}
       </ViewerHeader>
+      {fluidCommentBanner}
       {q.error ? (
         <Unviewable title="读取 diff 失败" detail={q.error.message} />
       ) : !q.data ? (
@@ -132,6 +178,7 @@ export function DiffViewer(props: Props) {
           only={stats?.created ? "new" : stats?.removed ? "old" : undefined}
           at={at}
           target={fluidTarget}
+          lineTarget={fluidLineTarget}
           comments={comments}
         />
       ) : (

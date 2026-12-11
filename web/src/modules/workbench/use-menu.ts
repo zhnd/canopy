@@ -1,30 +1,74 @@
 "use client";
 
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 
 import { api } from "@/api";
+import { useLocationStore, useNavigate } from "@/lib/state/location";
+import { useEditorStore } from "@/modules/files/editor-store";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { useAddProject } from "./hooks/use-add-project";
 import { useLivePause } from "./live-pause-store";
 import { useGoTo } from "./navigation";
+import { useCloseWorktreeTabs } from "./use-close-worktree-tabs";
 import { useWorktree } from "./worktree";
+import { useWorktreeTabs } from "./worktree-tabs-store";
 
 /**
  * The menu bar's page commands (`windows.rs` sends them to the focused
  * window): quick open (⌘P), open a project from the folder dialog (⌘O),
- * settings (⌘,) and pausing or resuming live updates. The page has no
- * buttons for them.
+ * settings (⌘,), pausing or resuming live updates (⌘⇧L), and smart close
+ * tab / dialog / window (⌘W).
  */
 export function useMenu() {
-  const { worktree } = useWorktree();
+  const pathname = usePathname();
+  const navigate = useNavigate();
+  const { project, worktree } = useWorktree();
   const goTo = useGoTo();
+  const closeWorktreeTabs = useCloseWorktreeTabs();
   const adder = useAddProject((p) => goTo({ project: p.id }));
+
+  const closeCurrent = () => {
+    if (useSettingsStore.getState().open) {
+      useSettingsStore.getState().setOpen(false);
+      return;
+    }
+    if (useQuickOpenStore.getState().open) {
+      useQuickOpenStore.getState().setOpen(false);
+      return;
+    }
+    const params = useLocationStore.getState().params;
+    if (params.commit || params.revision || params.compare || params.detailPath) {
+      navigate({ commit: null, detailPath: null, revision: null, compare: null, committedOnly: null });
+      return;
+    }
+    if (worktree && (pathname === "/" || pathname === "/search") && params.path) {
+      const store = useEditorStore.getState();
+      const tabs = store.byWorktree[worktree]?.tabs ?? [];
+      const i = tabs.findIndex((t) => t.path === params.path);
+      store.close(worktree, params.path);
+      const rest = tabs.filter((t) => t.path !== params.path);
+      const next = i >= 0 ? (rest[Math.min(i, rest.length - 1)]?.path ?? null) : null;
+      navigate({ path: next, line: null, oldPath: null, diff: null, source: null });
+      return;
+    }
+    if (project && worktree) {
+      const open = useWorktreeTabs.getState().open[project] ?? [];
+      if (open.length > 1) {
+        closeWorktreeTabs([worktree]);
+        return;
+      }
+    }
+    void getCurrentWindow().close();
+  };
 
   const run = useEffectEvent((id: string) => {
     if (id === "settings") useSettingsStore.getState().show();
     else if (id === "open-project") adder.actions.find((a) => a.key === "pick" && !a.disabled)?.run();
+    else if (id === "close-tab") closeCurrent();
     else if (!worktree) return;
     else if (id === "quick-open") useQuickOpenStore.getState().show();
     else if (id === "toggle-live") {

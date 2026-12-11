@@ -31,11 +31,14 @@ export function useService() {
   );
   const toggleFirstParent = () => updateGitView(worktree, { firstParent: !firstParent });
   const { q, rows } = useGraphRows(worktree, scope, filter);
-  const [selected, setSelected] = useState<string | null>(openCommit);
+  const [picked, setSelected] = useState<string | null>(openCommit);
   useEffect(() => {
     if (openCommit) setSelected(openCommit);
   }, [openCommit]);
-  const selectedIndex = rows.findIndex((r) => r.commit.sha === selected);
+  // derive the effective selection immediately during render so the right panel never flashes empty for a frame
+  const pickedIndex = picked ? rows.findIndex((r) => r.commit.sha === picked) : -1;
+  const selected = picked && (pickedIndex >= 0 || q.hasNextPage) ? picked : (rows[0]?.commit.sha ?? null);
+  const selectedIndex = selected ? rows.findIndex((r) => r.commit.sha === selected) : -1;
 
   const scroller = useRef<HTMLDivElement>(null);
   const virtual = useVirtualizer({
@@ -53,10 +56,10 @@ export function useService() {
   useEffect(() => {
     if (q.hasNextPage && !q.isFetchingNextPage && lastIndex >= rows.length - 40) q.fetchNextPage();
   }, [lastIndex, rows.length, q]);
-  // default selection: the first commit once loaded, or again after a new search
+  // keep state aligned when the list reloads with a different first commit
   useEffect(() => {
-    if (rows[0] && (!selected || (selectedIndex < 0 && !q.hasNextPage))) setSelected(rows[0].commit.sha);
-  }, [rows, selected, selectedIndex, q.hasNextPage]);
+    if (selected && selected !== picked) setSelected(selected);
+  }, [selected, picked]);
 
   const select = (i: number) => {
     const r = rows[Math.max(0, Math.min(rows.length - 1, i))];

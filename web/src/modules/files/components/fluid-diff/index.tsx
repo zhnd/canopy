@@ -49,7 +49,11 @@ export function FluidDiff(props: Props) {
   return (
     <div ref={setContainer} className="relative flex min-h-0 flex-1">
       <CodeView ref={handles.old} containerRef={setLeft} className={COLUMN} items={items.old} options={options.old} />
-      <div aria-hidden className="shrink-0 border-x bg-chrome" style={{ width: GUTTER }} />
+      <div
+        aria-hidden
+        className="shrink-0 border-x border-border/70 bg-muted/45 dark:bg-canvas/50"
+        style={{ width: GUTTER }}
+      />
       <CodeView
         ref={handles.new}
         containerRef={setRight}

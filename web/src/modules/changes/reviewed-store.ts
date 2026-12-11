@@ -20,8 +20,10 @@ type ReviewedStore = {
   stalePaths: (worktree: string, paths: string[]) => void;
   /** The change stream may have missed changes: every reviewed file may have changed. */
   staleAll: (worktree: string) => void;
-  /** Forget every mark of a worktree (the "reset" button). */
-  clear: (worktree: string) => void;
+  /** Forget every mark of a worktree (the "reset" button). Pass `drop = false` when scheduling an undoable clear. */
+  clear: (worktree: string, drop?: boolean) => void;
+  /** Restore previously cleared marks (the "undo" action after reset). */
+  restore: (worktree: string, paths: string[], stale: string[]) => void;
 };
 
 const without = (list: string[] | undefined, drop: Set<string>) => (list ?? []).filter((p) => !drop.has(p));
@@ -73,10 +75,16 @@ export const useReviewedStore = create<ReviewedStore>()(
           update(worktree, (s) =>
             s.paths.length > 0 ? { paths: [], stale: [...without(s.stale, new Set(s.paths)), ...s.paths] } : null,
           ),
-        clear: (worktree) => {
+        clear: (worktree, drop = true) => {
           update(worktree, (s) => (s.paths.length > 0 || (s.stale?.length ?? 0) > 0 ? { paths: [], stale: [] } : null));
-          void api.dropSnapshots(worktree);
+          if (drop) void api.dropSnapshots(worktree);
         },
+        restore: (worktree, paths, stale) =>
+          update(worktree, (s) => {
+            const mergedPaths = [...new Set([...s.paths, ...paths])];
+            const mergedStale = [...new Set([...(s.stale ?? []), ...stale])].filter((p) => !mergedPaths.includes(p));
+            return { paths: mergedPaths, stale: mergedStale };
+          }),
       };
     },
     { name: "changes-reviewed", version: 1, storage: shared.storage },

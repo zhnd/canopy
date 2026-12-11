@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { api, keys } from "@/api";
 import { useNavigate } from "@/lib/state/location";
@@ -50,6 +50,28 @@ export function useService({ worktree, sha, path }: Props) {
     const next = files[index + d];
     if (next) onOpenFile(sha, next.path);
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+        e.preventDefault();
+        step(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+      if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
+      const el = e.target;
+      if (el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "]") {
+        e.preventDefault();
+        step(1);
+      } else if (e.key === "[") {
+        e.preventDefault();
+        step(-1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return { onOpenCommit, onOpenRevision, onClose, detail, files, index, file, source, step };
 }

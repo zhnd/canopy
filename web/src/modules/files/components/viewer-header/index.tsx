@@ -1,7 +1,26 @@
 "use client";
 
-import { Check, ChevronRight, Copy, History, SquareArrowOutUpRight, UserRound, WrapText } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Copy,
+  History,
+  MoreHorizontal,
+  SquareArrowOutUpRight,
+  UserRound,
+  WrapText,
+} from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import { Crumb } from "../crumb";
@@ -10,7 +29,22 @@ import type { Props } from "./types";
 import { useService } from "./use-service";
 
 export function ViewerHeader(props: Props) {
-  const { worktree, path, line, lines, hideBlame, hideWrap, wrapDisabledReason, leading, modeSwitch, children } = props;
+  const {
+    worktree,
+    path,
+    line,
+    lines,
+    hideBlame,
+    hideWrap,
+    wrapDisabledReason,
+    leading,
+    modeSwitch,
+    primary,
+    compactActions,
+    moreMenu,
+    moreActive,
+    children,
+  } = props;
   const {
     editor,
     reveal,
@@ -27,24 +61,30 @@ export function ViewerHeader(props: Props) {
     copy,
   } = useService(props);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 border-b px-3">
+    <div className={cn("flex shrink-0 items-center gap-1 border-b border-border/70 px-3", primary ? "h-11" : "h-10")}>
       {leading && (
         <>
           {leading}
-          <span className="mx-1 h-3.5 w-px shrink-0 bg-border" aria-hidden />
+          <span className="mx-1 h-3.5 w-px shrink-0 bg-border/70" aria-hidden />
         </>
       )}
-      <nav aria-label="文件路径" className="flex min-w-0 items-center text-[13px]">
+      <nav aria-label="文件路径" className="flex min-w-0 items-center overflow-hidden text-[13px]">
         {parts.map((part, i) => {
           const last = i === parts.length - 1;
+          const current = parts.slice(0, i + 1).join("/");
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: a path segment is its position
-            <span key={i} className={cn("flex items-center", last ? "min-w-0" : "shrink truncate")}>
+            <span
+              key={current}
+              className={cn(
+                "flex items-center",
+                last ? "max-w-[18rem] shrink-0 sm:max-w-[26rem]" : "min-w-0 shrink truncate",
+              )}
+            >
               <Crumb
                 worktree={worktree}
                 dir={parts.slice(0, i).join("/")}
                 label={part}
-                current={parts.slice(0, i + 1).join("/")}
+                current={current}
                 last={last}
                 onReveal={reveal}
                 onOpen={(p) => openFile(p)}
@@ -75,26 +115,73 @@ export function ViewerHeader(props: Props) {
             <UserRound className="size-3.5" />
           </IconAction>
         )}
-        {git && (
-          <IconAction label="文件历史" onClick={() => showFileHistory(path)}>
-            <History className="size-3.5" />
-          </IconAction>
-        )}
-        {!hideWrap && (
-          <IconAction
-            label={wrapDisabledReason ?? "自动换行"}
-            keys="⌥Z"
-            pressed={wrap}
-            disabled={!!wrapDisabledReason}
-            onClick={toggleWrap}
-          >
-            <WrapText className="size-3.5" />
-          </IconAction>
-        )}
-        {editor && (
-          <IconAction label={editor.label} onClick={() => editor.open(`${worktree}/${path}`, line)}>
-            <SquareArrowOutUpRight className="size-3.5" />
-          </IconAction>
+        {compactActions ? (
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="更多视图操作"
+                    className="relative size-6.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <MoreHorizontal className="size-3.5" />
+                    {(moreActive || wrap) && (
+                      <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal" aria-hidden />
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>更多选项（空白、换行、历史、外部编辑器）</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end" className="w-52">
+              {moreMenu}
+              {!hideWrap && (
+                <DropdownMenuCheckboxItem checked={wrap} disabled={!!wrapDisabledReason} onCheckedChange={toggleWrap}>
+                  自动换行
+                  <span className="ml-auto text-[11px] text-muted-foreground">⌥Z</span>
+                </DropdownMenuCheckboxItem>
+              )}
+              {(moreMenu || !hideWrap) && (git || editor) && <DropdownMenuSeparator />}
+              {git && (
+                <DropdownMenuItem onSelect={() => showFileHistory(path)}>
+                  <History className="size-3.5 text-muted-foreground" />
+                  查看文件历史
+                </DropdownMenuItem>
+              )}
+              {editor && (
+                <DropdownMenuItem onSelect={() => editor.open(`${worktree}/${path}`, line)}>
+                  <SquareArrowOutUpRight className="size-3.5 text-muted-foreground" />
+                  {editor.label}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <>
+            {git && (
+              <IconAction label="文件历史" onClick={() => showFileHistory(path)}>
+                <History className="size-3.5" />
+              </IconAction>
+            )}
+            {!hideWrap && (
+              <IconAction
+                label={wrapDisabledReason ?? "自动换行"}
+                keys="⌥Z"
+                pressed={wrap}
+                disabled={!!wrapDisabledReason}
+                onClick={toggleWrap}
+              >
+                <WrapText className="size-3.5" />
+              </IconAction>
+            )}
+            {editor && (
+              <IconAction label={editor.label} onClick={() => editor.open(`${worktree}/${path}`, line)}>
+                <SquareArrowOutUpRight className="size-3.5" />
+              </IconAction>
+            )}
+          </>
         )}
         {modeSwitch}
       </div>

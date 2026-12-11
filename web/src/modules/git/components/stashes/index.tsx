@@ -1,6 +1,6 @@
 "use client";
 
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 import { TimeLabel } from "@/components/time-label";
 
 import { SectionHeader } from "../section-header";
@@ -16,7 +16,7 @@ export function Stashes(props: Props) {
       {r.error ? (
         <PaneMessage tone="error">{r.error.message}</PaneMessage>
       ) : !r.data ? (
-        <PaneMessage>读取 stash…</PaneMessage>
+        <PaneSkeleton rows={5} />
       ) : r.data.length === 0 ? (
         <PaneMessage>没有 stash</PaneMessage>
       ) : (

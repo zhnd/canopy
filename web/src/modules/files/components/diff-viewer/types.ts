@@ -43,6 +43,10 @@ export type Props = {
   actions?: ReactNode;
   /** Shown in a dialog: its change stepper does not take over the main area's keys (the change review's n / p). */
   dialog?: boolean;
+  /** Primary top bar of the island (`h-11`), aligning horizontally with the side bar's `PaneHeader`. */
+  primary?: boolean;
+  /** Changes review mode: show N/P and M shortcut hints and collapse secondary tools into the overflow menu. */
+  reviewMode?: boolean;
   modeSwitch?: ReactNode;
   /** Shown in place of the diff (a folded lock file, say); the header and its counts stay. */
   placeholder?: ReactNode;

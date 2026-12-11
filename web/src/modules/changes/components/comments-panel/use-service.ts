@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useDiffNav } from "@/modules/files/diff-nav-store";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { commentsPrompt, sortComments } from "../../comment-prompt";
-import { useComments, useCommentsStore } from "../../comments-store";
+import { type ReviewComment, useComments, useCommentsStore } from "../../comments-store";
 import { useReview } from "../../navigation";
 
 export function useService() {
@@ -60,10 +61,28 @@ export function useService() {
     });
   };
 
-  const show = (path: string) => {
+  const showFile = (path: string) => {
     setOpen(false);
     review(path);
   };
 
-  return { count: comments.length, chosen: chosen.length, skipped, toggle, files, open, setOpen, copy, clear, show };
+  const showComment = (comment: ReviewComment) => {
+    setOpen(false);
+    useDiffNav.getState().jumpTo(comment.path, comment.start, comment.side);
+    review(comment.path);
+  };
+
+  return {
+    count: comments.length,
+    chosen: chosen.length,
+    skipped,
+    toggle,
+    files,
+    open,
+    setOpen,
+    copy,
+    clear,
+    showFile,
+    showComment,
+  };
 }

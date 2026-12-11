@@ -19,7 +19,7 @@ export function CommitFileDiff(props: Props) {
   const { onOpenCommit, onOpenRevision, onClose, detail, files, index, file, source, step } = useService(props);
 
   const banner = (
-    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-muted/60 px-3 text-[13px]">
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 bg-muted/60 px-3 text-[13px]">
       <GitCommitHorizontal className="size-3.5 shrink-0 text-muted-foreground" />
       <button
         type="button"
@@ -39,13 +39,13 @@ export function CommitFileDiff(props: Props) {
       <div className="ml-auto flex shrink-0 items-center gap-1">
         {files.length > 1 && index >= 0 && (
           <>
-            <StripButton label="上一个文件" onClick={() => step(-1)} disabled={index === 0}>
+            <StripButton label="上一个文件" keys="[" onClick={() => step(-1)} disabled={index === 0}>
               <ChevronLeft className="size-3.5" />
             </StripButton>
             <span className="min-w-14 text-center text-[11.5px] text-muted-foreground tabular-nums">
               {index + 1} / {files.length}
             </span>
-            <StripButton label="下一个文件" onClick={() => step(1)} disabled={index === files.length - 1}>
+            <StripButton label="下一个文件" keys="]" onClick={() => step(1)} disabled={index === files.length - 1}>
               <ChevronRight className="size-3.5" />
             </StripButton>
           </>

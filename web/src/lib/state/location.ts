@@ -5,6 +5,8 @@ import { useCallback } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { useNavHistory } from "./nav-history";
+
 /** A parameter's new value; `null` (or "") removes it. */
 export type LocationChanges = Record<string, string | null | undefined>;
 
@@ -73,17 +75,30 @@ function parseLocation(saved: string): { route: string; params: Record<string, s
   return { route: route || "/", params: Object.fromEntries(new URLSearchParams(query)) };
 }
 
+function historyKey(route: string, params: Record<string, string>): string {
+  // omit transient dialog parameters so back/forward returns to the view underneath
+  const clean: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (k === "commit" || k === "detailPath" || k === "revision" || k === "compare" || k === "committedOnly") continue;
+    clean[k] = v;
+  }
+  return locationString(route, clean);
+}
+
 /**
  * Go somewhere: change some parameters and, when given, switch to another
- * view. A view switch is a history entry, so browser back returns to the
- * previous view; parameter changes are not.
+ * view. Records a jump history entry for ⌃- / ⌃⇧- whenever the main location
+ * changes.
  */
 export function useNavigate() {
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
     (changes: LocationChanges, route: string = pathname) => {
+      const before = historyKey(pathname, useLocationStore.getState().params);
       useLocationStore.getState().apply(changes);
+      const after = historyKey(route, useLocationStore.getState().params);
+      if (before !== after) useNavHistory.getState().record(before, after);
       if (route !== pathname) router.push(route, { scroll: false });
     },
     [router, pathname],
@@ -97,8 +112,28 @@ export function useOpenLocation() {
   return useCallback(
     (saved: string, history: "push" | "replace" = "push") => {
       const { route, params } = parseLocation(saved);
+      const before = historyKey(pathname, useLocationStore.getState().params);
       useLocationStore.getState().replaceAll(params);
+      const after = historyKey(route, params);
+      if (history === "push" && before !== after) useNavHistory.getState().record(before, after);
       if (route !== pathname) router[history](route, { scroll: false });
+    },
+    [router, pathname],
+  );
+}
+
+/** Step backward (-1) or forward (1) through this window's jump history. */
+export function useHistoryStep() {
+  const router = useRouter();
+  const pathname = usePathname();
+  return useCallback(
+    (dir: -1 | 1) => {
+      const target = useNavHistory.getState().step(dir);
+      if (!target) return false;
+      const { route, params } = parseLocation(target);
+      useLocationStore.getState().replaceAll(params);
+      if (route !== pathname) router.replace(route, { scroll: false });
+      return true;
     },
     [router, pathname],
   );

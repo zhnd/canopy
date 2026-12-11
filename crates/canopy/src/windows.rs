@@ -80,11 +80,18 @@ pub fn focus<R: Runtime>(app: &AppHandle<R>) {
 }
 
 pub const NEW_WINDOW: &str = "new-window";
+pub const CLOSE_WINDOW: &str = "close-window";
 pub const CHECK_UPDATE: &str = "check-update";
 
 /// Menu items the page carries out, in the window that has the focus: the
 /// app sends their id as the `menu` event (`web/src/modules/workbench/use-menu.ts`).
-const PAGE_ITEMS: [&str; 4] = ["quick-open", "open-project", "settings", "toggle-live"];
+const PAGE_ITEMS: [&str; 5] = [
+    "quick-open",
+    "open-project",
+    "settings",
+    "toggle-live",
+    "close-tab",
+];
 
 /// The event the page's menu items are sent as.
 const MENU_EVENT: &str = "menu";
@@ -124,7 +131,14 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
             &sep()?,
             &MenuItem::with_id(app, "quick-open", "快速打开…", true, Some("CmdOrCtrl+P"))?,
             &sep()?,
-            &PredefinedMenuItem::close_window(app, Some("关闭窗口"))?,
+            &MenuItem::with_id(app, "close-tab", "关闭标签页", true, Some("CmdOrCtrl+W"))?,
+            &MenuItem::with_id(
+                app,
+                CLOSE_WINDOW,
+                "关闭窗口",
+                true,
+                Some("CmdOrCtrl+Shift+W"),
+            )?,
         ],
     )?;
     let edit = Submenu::with_items(
@@ -151,7 +165,7 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
                 "toggle-live",
                 "暂停 / 继续实时更新",
                 true,
-                None::<&str>,
+                Some("CmdOrCtrl+Shift+L"),
             )?,
             &sep()?,
             &PredefinedMenuItem::fullscreen(app, Some("进入全屏幕"))?,
@@ -174,6 +188,15 @@ pub fn on_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
         NEW_WINDOW => {
             if let Err(e) = open(app) {
                 tracing::error!("opening a window: {e}");
+            }
+        }
+        CLOSE_WINDOW => {
+            let focused = app
+                .webview_windows()
+                .into_values()
+                .find(|w| w.is_focused().unwrap_or(false));
+            if let Some(w) = focused {
+                let _ = w.close();
             }
         }
         CHECK_UPDATE => {

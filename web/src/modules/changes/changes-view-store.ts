@@ -1,8 +1,12 @@
 import { create } from "zustand";
 
+export type ChangeStatusFilter = "all" | "unreviewed" | "stale" | "commented";
+
 type ViewState = {
   /** Path filter of the side bar. */
   filter: string;
+  /** Status filter chip ("all" | "unreviewed" | "stale" | "commented"). */
+  statusFilter: ChangeStatusFilter;
   /** Folders closed in the tree, by path. */
   closed: string[];
   /** Generated and lock files whose diff the reader chose to show (they start folded). */
@@ -11,11 +15,12 @@ type ViewState = {
   wholeChange: boolean;
 };
 
-const INITIAL: ViewState = { filter: "", closed: [], unfolded: [], wholeChange: false };
+const INITIAL: ViewState = { filter: "", statusFilter: "all", closed: [], unfolded: [], wholeChange: false };
 
 type ChangesViewStore = {
   byWorktree: Record<string, ViewState>;
   setFilter: (worktree: string, filter: string) => void;
+  setStatusFilter: (worktree: string, statusFilter: ChangeStatusFilter) => void;
   toggleDir: (worktree: string, path: string) => void;
   /** Open the folders that hold a file, so the side bar can show it. */
   reveal: (worktree: string, path: string) => void;
@@ -24,7 +29,7 @@ type ChangesViewStore = {
 };
 
 /**
- * What the Changes side bar shows: its filter and closed folders, per
+ * What the Changes side bar shows: its filter, status filter and closed folders, per
  * worktree. A store, not the pane's own state, because the review steps
  * through the same files in the same order (⌥↓ / ⌥↑, "标为已阅"), and the
  * review's own choices (folded generated files, the whole change or only what
@@ -39,6 +44,8 @@ export const useChangesView = create<ChangesViewStore>()((set, get) => {
   return {
     byWorktree: {},
     setFilter: (worktree, filter) => update(worktree, (v) => (v.filter === filter ? null : { ...v, filter })),
+    setStatusFilter: (worktree, statusFilter) =>
+      update(worktree, (v) => (v.statusFilter === statusFilter ? null : { ...v, statusFilter })),
     toggleDir: (worktree, path) =>
       update(worktree, (v) => ({
         ...v,

@@ -1,8 +1,9 @@
 "use client";
 
-import { GitBranch, Lock, X } from "lucide-react";
+import { GitBranch, History, Lock, MessageSquare, X } from "lucide-react";
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 import type { WorktreeTabsProps } from "./types";
@@ -13,21 +14,29 @@ import { useService } from "./use-service";
  * tab; closing one forgets only the tab, not the worktree's page state.
  * A tab whose worktree turned out to be gone is struck through until
  * closed. Middle-click closes; the last tab cannot be closed (a gone one is
- * closed from its notice).
+ * closed from its notice). Inactive tabs still surface local unsent comments
+ * and stale-review counts at zero git cost.
  */
 export function WorktreeTabs(props: WorktreeTabsProps) {
-  const { tabs, worktree, changeCount, select, closeTab, closeOthers } = useService(props);
+  const { tabs, worktree, changeCount, strip, select, closeTab, closeOthers } = useService(props);
   const closable = tabs.length > 1;
 
   return (
     <div
+      ref={strip.ref}
       role="tablist"
       aria-label="打开的工作区"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+      onKeyDown={strip.onKeyDown}
+      className={cn("flex min-w-0 items-center gap-1 overflow-x-auto py-0.5 [scrollbar-width:none]", strip.fadeClass)}
     >
       {tabs.map((w) => {
         const label = w.label;
         const isActive = w.path === worktree;
+        const tip = w.gone
+          ? `${w.path}（已删除）`
+          : isActive && changeCount > 0
+            ? `${w.path}（${changeCount} 个文件有未提交改动）`
+            : w.path;
         return (
           <ContextMenu key={w.path}>
             <ContextMenuTrigger asChild>
@@ -35,26 +44,52 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                 role="tab"
                 aria-selected={isActive}
                 tabIndex={isActive ? 0 : -1}
-                title={w.gone ? `${w.path}（已删除）` : w.path}
+                title={tip}
                 onClick={() => select(w.path)}
                 onKeyDown={(e) => e.key === "Enter" && select(w.path)}
                 onAuxClick={(e) => e.button === 1 && closable && closeTab(w.path)}
                 className={cn(
-                  "group flex h-8 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-lg pl-2 text-[13px] text-muted-foreground transition-colors select-none hover:bg-chrome-hover hover:text-foreground",
-                  closable ? "pr-1" : "pr-2.5",
-                  isActive && "text-foreground",
+                  "group relative flex h-7 max-w-60 shrink-0 cursor-default items-center gap-1.5 rounded-[7px] pl-2 text-[12.5px] text-muted-foreground transition-colors select-none hover:bg-chrome-hover hover:text-foreground",
+                  closable ? "pr-1" : "pr-2",
+                  isActive &&
+                    "bg-surface-raised font-medium text-foreground shadow-[0_0_0_0.5px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-raised",
                 )}
               >
-                <GitBranch className={cn("size-3.5 shrink-0", !isActive && "opacity-60")} aria-hidden />
+                <GitBranch
+                  className={cn("size-3.5 shrink-0", isActive ? "text-foreground/65" : "opacity-55")}
+                  aria-hidden
+                />
                 <span className={cn("truncate", w.gone && "line-through decoration-muted-foreground/60")}>{label}</span>
                 {w.main && (
-                  <span className="shrink-0 text-[11.5px] text-muted-foreground" title="主工作区">
+                  <span
+                    className="shrink-0 rounded bg-chrome-hover px-1 text-[10.5px] leading-4 font-normal text-muted-foreground"
+                    title="主工作区"
+                  >
                     主
                   </span>
                 )}
                 {w.locked && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="已锁定" />}
-                {isActive && changeCount > 0 && (
-                  <span className="size-1.5 shrink-0 rounded-full bg-git-mod" title={`${changeCount} 个文件有改动`} />
+                {w.comments > 0 && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-signal tabular-nums">
+                        <MessageSquare className="size-3" />
+                        {w.comments}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{w.comments} 条评论待发给 agent</TooltipContent>
+                  </Tooltip>
+                )}
+                {w.stale > 0 && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-caution tabular-nums">
+                        <History className="size-3" />
+                        {w.stale}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{w.stale} 个文件审阅后又被修改</TooltipContent>
+                  </Tooltip>
                 )}
                 {closable && (
                   <button
@@ -66,8 +101,8 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                       closeTab(w.path);
                     }}
                     className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-chrome-active hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100",
-                      isActive && "opacity-100",
+                      "flex size-4.5 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 hover:bg-chrome-active hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100",
+                      isActive && "opacity-70 hover:opacity-100",
                     )}
                   >
                     <X className="size-3" />

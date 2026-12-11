@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronsLeftRight } from "lucide-react";
+
 import { Segmented } from "@/components/segmented";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +58,7 @@ export function ImageDiff(props: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-4 text-[12.5px] text-muted-foreground tabular-nums">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b border-border/70 px-4 text-[12.5px] text-muted-foreground tabular-nums">
         {both ? (
           <Segmented label="图片对比方式" size="sm" value={mode} options={MODES} onChange={setMode} />
         ) : (
@@ -88,21 +90,21 @@ export function ImageDiff(props: Props) {
         {!both || mode === "side" ? (
           <div className="m-auto flex items-start gap-6">
             {[
-              { img: oldImg, label: "改动前", tone: "border-git-del" },
-              { img: newImg, label: "改动后", tone: "border-git-add" },
+              { img: oldImg, label: "改动前", dot: "bg-git-del" },
+              { img: newImg, label: "改动后", dot: "bg-git-add" },
             ]
               .filter((s) => s.img)
               .map((s) => (
                 <figure key={s.label} className="flex min-w-0 flex-col items-center gap-2">
-                  <div
-                    className={cn(
-                      "border-2 [&>img]:max-h-[calc(100vh-16rem)] [&>img]:max-w-full [&>img]:object-contain",
-                      s.tone,
-                    )}
-                  >
+                  <div className="overflow-hidden rounded-md shadow-xs ring-1 ring-border/80 [&>img]:max-h-[calc(100vh-16rem)] [&>img]:max-w-full [&>img]:object-contain">
                     {s.img}
                   </div>
-                  {both && <figcaption className="text-[11.5px] text-muted-foreground">{s.label}</figcaption>}
+                  {both && (
+                    <figcaption className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+                      <span className={cn("size-1.5 rounded-full", s.dot)} aria-hidden />
+                      {s.label}
+                    </figcaption>
+                  )}
                 </figure>
               ))}
           </div>
@@ -128,6 +130,9 @@ export function ImageDiff(props: Props) {
             {mode === "swipe" && (
               <div aria-hidden className="pointer-events-none relative h-full" style={{ marginLeft: `${split}%` }}>
                 <div className="absolute inset-y-0 -left-px w-0.5 bg-signal shadow-[0_0_0_1px_rgb(255_255_255/0.6)]" />
+                <div className="absolute top-1/2 left-0 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border/80 bg-island text-foreground shadow-md">
+                  <ChevronsLeftRight className="size-3.5" />
+                </div>
               </div>
             )}
           </div>

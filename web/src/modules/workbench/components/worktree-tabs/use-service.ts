@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { queries } from "@/api";
+import { useTabStrip } from "@/lib/use-tab-strip";
+import { useCommentsStore } from "@/modules/changes/comments-store";
+import { useReviewedStore } from "@/modules/changes/reviewed-store";
 
 import { worktreeLabel } from "../../libs";
 import { useMissing } from "../../missing-store";
@@ -31,6 +34,9 @@ export function useService({ project }: WorktreeTabsProps) {
       ...queries.changes(worktree ?? ""),
       enabled: !!worktree && !missing.includes(worktree),
     }).data?.length ?? 0;
+  // zero-cost local awareness across inactive worktree tabs (no git calls)
+  const commentsByWorktree = useCommentsStore((s) => s.byWorktree);
+  const reviewedByWorktree = useReviewedStore((s) => s.byWorktree);
 
   const byPath = new Map(worktrees.data?.filter((w) => !w.bare).map((w) => [w.path, w]));
   // the shown worktree always has a tab, even just after another window closed it
@@ -44,6 +50,8 @@ export function useService({ project }: WorktreeTabsProps) {
       main: info?.is_main ?? false,
       locked: info?.locked ?? false,
       gone: missing.includes(path),
+      comments: commentsByWorktree[path]?.comments.length ?? 0,
+      stale: reviewedByWorktree[path]?.stale?.length ?? 0,
     };
   });
 
@@ -52,10 +60,13 @@ export function useService({ project }: WorktreeTabsProps) {
     if (worktree) add(project, worktree);
   }, [worktree, add, project]);
 
+  const strip = useTabStrip(worktree);
+
   return {
     tabs,
     worktree,
     changeCount,
+    strip,
     select: (path: string) => path !== worktree && goTo({ project, worktree: path }),
     closeTab: (path: string) => closeTabs([path]),
     closeOthers: (path: string) => closeTabs([path], true),

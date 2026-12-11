@@ -18,5 +18,13 @@ export type Props = {
   leading?: ReactNode;
   /** The editor's "source / changes" switch, for a changed working file. */
   modeSwitch?: ReactNode;
+  /** Primary top bar of the island (`h-11`), aligning horizontally with the side bar's `PaneHeader`. */
+  primary?: boolean;
+  /** Collapse secondary actions (history, wrap, open in editor) into a compact overflow menu. */
+  compactActions?: boolean;
+  /** Extra menu items rendered inside the overflow menu when `compactActions` is enabled. */
+  moreMenu?: ReactNode;
+  /** Highlight a subtle active dot on the overflow menu button when a hidden toggle is active. */
+  moreActive?: boolean;
   children?: ReactNode;
 };

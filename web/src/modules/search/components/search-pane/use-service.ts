@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 
-import { api, keys, type SearchOptions } from "@/api";
+import { api, keys, type SearchOptions, type SearchResult } from "@/api";
 import { useOpenFile } from "@/modules/files/navigation";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
@@ -32,8 +33,50 @@ export function useService() {
     retry: false,
   });
 
+  const [pathFilterOpen, setPathFilterOpen] = useState(false);
+  const [pathFilter, setPathFilter] = useState("");
+
   const onToggle = (k: Flag) => onChange({ ...state, [k]: !state[k] });
   const onClearDir = () => onChange({ ...state, dir: null });
+  const togglePathFilter = () => {
+    if (pathFilterOpen && pathFilter) setPathFilter("");
+    setPathFilterOpen((v) => !v);
+  };
 
-  return { worktree, onOpen, state, opts, q, result, onToggle, onClearDir };
+  // Client-side path include/exclude filter (comma/space separated; prefix "!" to exclude)
+  const filteredData = useMemo((): SearchResult | undefined => {
+    const data = result.data;
+    if (!data) return undefined;
+    const tokens = pathFilter
+      .split(/[,\s]+/)
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean);
+    if (tokens.length === 0) return data;
+    const include = tokens.filter((t) => !t.startsWith("!"));
+    const exclude = tokens.filter((t) => t.startsWith("!") && t.length > 1).map((t) => t.slice(1));
+    const files = data.files.filter((f) => {
+      const p = f.path.toLowerCase();
+      if (include.length > 0 && !include.some((inc) => p.includes(inc))) return false;
+      if (exclude.some((exc) => p.includes(exc))) return false;
+      return true;
+    });
+    const total_matches = files.reduce((sum, f) => sum + f.matches.length, 0);
+    return { ...data, files, total_matches };
+  }, [result.data, pathFilter]);
+
+  return {
+    worktree,
+    onOpen,
+    state,
+    opts,
+    q,
+    result,
+    filteredData,
+    pathFilterOpen,
+    pathFilter,
+    setPathFilter,
+    togglePathFilter,
+    onToggle,
+    onClearDir,
+  };
 }

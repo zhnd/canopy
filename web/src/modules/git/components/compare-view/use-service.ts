@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type PanelImperativeHandle, useDefaultLayout } from "react-resizable-panels";
 
 import { api, keys, queries } from "@/api";
 import { useNavigate } from "@/lib/state/location";
 import { layoutStorage } from "@/lib/state/preferences";
+import { useComments } from "@/modules/changes/comments-store";
+import { useReviewedPaths, useStalePaths } from "@/modules/changes/reviewed-store";
 import { useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { diffStats } from "../../libs";
@@ -38,6 +40,17 @@ export function useService() {
   const onBaseChange = (b: string) => onCompare({ ...compare, base: b });
   const onWithUncommittedChange = (on: boolean) => onCompare({ ...compare, base, committedOnly: !on });
 
+  const reviewedList = useReviewedPaths(worktree);
+  const staleList = useStalePaths(worktree);
+  const comments = useComments(worktree);
+  const reviewed = useMemo(() => new Set(reviewedList), [reviewedList]);
+  const stale = useMemo(() => new Set(staleList), [staleList]);
+  const commentCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of comments) m.set(c.path, (m.get(c.path) ?? 0) + 1);
+    return m;
+  }, [comments]);
+
   const layout = useDefaultLayout({ id: "git-compare", storage: layoutStorage, onlySaveAfterUserInteractions: true });
   const commitsPanel = useRef<PanelImperativeHandle | null>(null);
   const [commitsCollapsed, setCommitsCollapsed] = useState(false);
@@ -70,5 +83,8 @@ export function useService() {
     suggestions,
     onBaseChange,
     onWithUncommittedChange,
+    reviewed,
+    stale,
+    commentCounts,
   };
 }

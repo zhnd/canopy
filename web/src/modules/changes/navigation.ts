@@ -9,8 +9,8 @@ export function useReviewedPath() {
   return useLocationParam("change");
 }
 
-/** Review another changed file. */
+/** Review another changed file (switches to the Changes view if needed). */
 export function useReview() {
   const navigate = useNavigate();
-  return useCallback((path: string) => navigate({ change: path }), [navigate]);
+  return useCallback((path: string) => navigate({ change: path }, "/changes"), [navigate]);
 }

@@ -2,6 +2,7 @@
 
 import { FileStack, GitCompareArrows } from "lucide-react";
 
+import { PaneSkeleton } from "@/components/pane";
 import { TimeLabel } from "@/components/time-label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,7 @@ export function CommitDetails(props: Props) {
   const { openPath, actions } = props;
   const { q, view, setView, body, setBodyEl, longBody, expanded, toggleExpanded, add, del } = useService(props);
   if (q.error) return <p className="p-4 text-sm text-destructive">{q.error.message}</p>;
-  if (!q.data) return <p className="p-4 text-sm text-muted-foreground">读取提交…</p>;
+  if (!q.data) return <PaneSkeleton rows={6} className="p-4" />;
   const c = q.data;
   return (
     <div className="flex min-h-0 flex-1 flex-col">

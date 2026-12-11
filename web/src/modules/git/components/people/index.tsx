@@ -1,6 +1,6 @@
 "use client";
 
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 import { TimeLabel } from "@/components/time-label";
 import { absTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export function People(props: Props) {
       {r.error ? (
         <PaneMessage tone="error">{r.error.message}</PaneMessage>
       ) : !r.data ? (
-        <PaneMessage>统计中…</PaneMessage>
+        <PaneSkeleton rows={6} />
       ) : r.data.length === 0 ? (
         <PaneMessage>这段时间没有提交</PaneMessage>
       ) : (

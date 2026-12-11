@@ -1,10 +1,11 @@
 "use client";
 
-import { GitFork, GitMerge, PanelRight } from "lucide-react";
+import { GitCommitHorizontal, GitFork, GitMerge, PanelRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { ListContextMenu } from "@/components/list-context-menu";
+import { PaneSkeleton } from "@/components/pane";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -59,7 +60,7 @@ export function GraphView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ "--graph-date-col": dateCol } as CSSProperties}>
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border/70 px-3">
         <GitMainSwitch />
         <Select value={scope} onValueChange={onScopeChange}>
           <SelectTrigger
@@ -183,7 +184,7 @@ export function GraphView() {
             {q.error ? (
               <p className="p-4 text-sm text-destructive">读取提交历史失败：{q.error.message}</p>
             ) : !q.data ? (
-              <p className="p-4 text-sm text-muted-foreground">正在读取提交历史…</p>
+              <PaneSkeleton rows={10} className="px-4 py-4" />
             ) : rows.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">没有匹配的提交</p>
             ) : (
@@ -245,7 +246,15 @@ export function GraphView() {
                 openPath={openCommit === selected ? openPath : null}
                 actions={actions}
               />
-            ) : null}
+            ) : !q.data && !q.error ? (
+              <PaneSkeleton rows={6} className="p-4" />
+            ) : (
+              <div className="m-auto flex max-w-52 flex-col items-center gap-2 px-6 text-center text-muted-foreground">
+                <GitCommitHorizontal className="size-7 stroke-[1.3] opacity-45" aria-hidden />
+                <p className="text-[13px] text-foreground/75">选择一个提交查看详情</p>
+                <p className="text-[11.5px] leading-relaxed">双击或按 Enter 打开该提交的完整 diff</p>
+              </div>
+            )}
           </aside>
         </ResizablePanel>
       </ResizablePanelGroup>

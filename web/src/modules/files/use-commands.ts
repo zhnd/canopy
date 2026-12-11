@@ -1,6 +1,6 @@
 import { usePathname } from "next/navigation";
 
-import { useNavigate } from "@/lib/state/location";
+import { useHistoryStep, useNavigate } from "@/lib/state/location";
 import { type DiffStyle, nextDiffStyle, usePreferences } from "@/lib/state/preferences";
 import { updateGitView, useGitView } from "@/modules/git/git-view-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
@@ -38,6 +38,7 @@ export type Command = {
 export function useCommands(): Command[] {
   const git = useIsGit();
   const navigate = useNavigate();
+  const stepHistory = useHistoryStep();
   const pathname = usePathname();
   const prefs = {
     diffStyle: usePreferences((s) => s.diffStyle),
@@ -65,11 +66,26 @@ export function useCommands(): Command[] {
     { id: "view-files", label: "转到：文件", keywords: "explorer files tree", keys: "⌘⇧E", run: view("/") },
     { id: "view-changes", label: "转到：改动", keywords: "changes review diff", keys: "⌃⇧G", run: view("/changes") },
     { id: "view-search", label: "转到：搜索内容", keywords: "search grep find", keys: "⌘⇧F", run: view("/search") },
-    { id: "view-git", label: "转到：提交图", keywords: "git graph log history", run: view("/git") },
+    { id: "view-git", label: "转到：提交图", keywords: "git graph log history", keys: "⌘⇧H", run: view("/git") },
+    {
+      id: "nav-back",
+      label: "返回上一个位置",
+      keywords: "back history jump previous",
+      keys: "⌃-",
+      run: () => stepHistory(-1),
+    },
+    {
+      id: "nav-forward",
+      label: "前进到下一个位置",
+      keywords: "forward history jump next",
+      keys: "⌃⇧-",
+      run: () => stepHistory(1),
+    },
     {
       id: "live",
       label: paused ? "继续实时更新" : "暂停实时更新",
       keywords: "pause resume live updates",
+      keys: "⌘⇧L",
       run: paused ? resume : pause,
     },
     ...DIFF_STYLE_COMMANDS.filter((c) => c.style !== prefs.diffStyle).map((c) => ({

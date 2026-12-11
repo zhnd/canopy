@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { useTabStrip } from "@/lib/use-tab-strip";
+
 import { useGoTo } from "../../navigation";
 import { useProjectTabs } from "../../project-tabs-store";
 import { useProjectList, useProjects } from "../../projects-store";
@@ -45,9 +47,12 @@ export function useService() {
     toast(`已移除 ${tab.name}`, { description: "只是从 Canopy 移除，磁盘上的文件不受影响" });
   };
 
+  const strip = useTabStrip(project);
+
   return {
     tabs,
     project,
+    strip,
     select: (id: string) => id !== project && goTo({ project: id }),
     closeTab: (id: string) => close([id]),
     closeOthers: (id: string) => close([id], true),

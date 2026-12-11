@@ -16,7 +16,7 @@ export function useService({ changes }: Props) {
   // a plain folder has no branch: its path instead
   const git = useIsGit();
   const branch = git ? (current?.branch ?? current?.head?.slice(0, 7) ?? "") : (worktree ?? "");
-  const shownChanges = changes.slice(0, 8);
+  const shownChanges = (changes ?? []).slice(0, 8);
   const shortcuts = git ? SHORTCUTS : SHORTCUTS.filter((s) => !s.git);
   return { projectName, current, branch, git, shownChanges, shortcuts };
 }

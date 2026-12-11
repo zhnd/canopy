@@ -2,7 +2,7 @@
 
 import { History, X } from "lucide-react";
 
-import { PaneMessage } from "@/components/pane";
+import { PaneMessage, PaneSkeleton } from "@/components/pane";
 import { VirtualList } from "@/components/virtual-list";
 
 import { HistoryItem } from "../history-item";
@@ -37,7 +37,7 @@ export function FileHistory(props: Props) {
       {error ? (
         <PaneMessage tone="error">读取历史失败：{error.message}</PaneMessage>
       ) : !loaded ? (
-        <PaneMessage>{range ? "正在追踪这几行的历史（git log -L）…" : "正在读取文件历史（会跟踪重命名）…"}</PaneMessage>
+        <PaneSkeleton rows={6} />
       ) : entries.length === 0 ? (
         <PaneMessage>{range ? "这几行还没有被提交过" : "这个文件还没有被提交过"}</PaneMessage>
       ) : (

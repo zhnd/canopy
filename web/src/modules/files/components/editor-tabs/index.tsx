@@ -21,24 +21,29 @@ import { cn } from "@/lib/utils";
 
 import { MARK } from "./constants";
 import type { Props } from "./types";
+import { useService } from "./use-service";
 
 /**
  * Open files, VS Code style: single-row horizontal strip so many open files
  * never crowd the code area; the preview tab is italic and gets replaced by
  * the next file opened; double-click pins it; middle-click closes.
  */
-export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, onCloseOthers, onCloseAll }: Props) {
+export function EditorTabs(props: Props) {
+  const { tabs, active, changed, onSelect, onPin, onClose, onCloseOthers, onCloseAll } = props;
+  const { strip, names, dup } = useService(props);
   if (tabs.length === 0) return null;
 
-  const names = tabs.map((t) => t.path.split("/").pop()!);
-  const dup = (name: string) => names.filter((n) => n === name).length > 1;
-
   return (
-    <div className="flex h-10 shrink-0 items-center border-b border-border/70">
+    <div className="flex h-11 shrink-0 items-center border-b border-border/70">
       <div
+        ref={strip.ref}
         role="tablist"
         aria-label="打开的文件"
-        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]"
+        onKeyDown={strip.onKeyDown}
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]",
+          strip.fadeClass,
+        )}
       >
         {tabs.map(({ path, preview }, i) => {
           const name = names[i];

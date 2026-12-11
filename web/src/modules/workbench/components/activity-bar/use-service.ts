@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 
 import { queries } from "@/api";
+import { useSettingsStore } from "@/modules/settings/settings-store";
 
 import { GIT_ROUTES } from "../../constants";
 import { useSideBar } from "../../side-bar-store";
@@ -18,10 +19,11 @@ export function useService() {
   const changeCount = useQuery({ ...queries.changes(worktree), enabled: git }).data?.length ?? 0;
   const toggle = useSideBar((s) => s.toggle);
   const show = useSideBar((s) => s.show);
+  const openSettings = useSettingsStore((s) => s.show);
   const click = (e: MouseEvent, active: boolean) => {
     if (!active) return show();
     e.preventDefault();
     toggle();
   };
-  return { views, pathname, changeCount, click };
+  return { views, pathname, changeCount, click, openSettings };
 }

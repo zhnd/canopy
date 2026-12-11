@@ -74,7 +74,7 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
               </span>
             )}
             {left.stale > 0 && (
-              <span className="flex items-center gap-0.5 text-git-mod" title={`${left.stale} 个文件审阅后又被修改`}>
+              <span className="flex items-center gap-0.5 text-caution" title={`${left.stale} 个文件审阅后又被修改`}>
                 <History className="size-3" />
                 {left.stale}
               </span>
@@ -88,8 +88,13 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(WIDGET, "shrink-0 px-1.5")} aria-label="打开工作区" title="打开工作区">
-          <ChevronDown className="size-4 text-muted-foreground" />
+        <button
+          type="button"
+          className={cn(WIDGET, "h-7 shrink-0 rounded-[7px] px-1.5")}
+          aria-label="打开工作区"
+          title="打开工作区"
+        >
+          <ChevronDown className="size-3.5 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[28rem] p-0">
