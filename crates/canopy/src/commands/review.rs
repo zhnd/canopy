@@ -158,6 +158,48 @@ pub async fn diff_since_review(
     .await
 }
 
+/// Which of `paths` read otherwise than when they were reviewed. After a time
+/// nobody watched the worktree (another worktree's tab was shown, the app was
+/// closed), the change stream could not say which reviewed files the agent
+/// changed meanwhile: the page asks here, so that only those marks turn into
+/// "changed since reviewed". A path without a snapshot is left out; one that
+/// cannot be read as text is reported, to be looked at again.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn snapshots_changed(
+    core: Core<'_>,
+    snapshots: State<'_, Snapshots>,
+    worktree: String,
+    paths: Vec<String>,
+) -> CommandResult<Vec<String>> {
+    let files: Vec<(String, PathBuf)> = paths
+        .into_iter()
+        .map(|p| {
+            let file = snapshots.file(&worktree, &p);
+            (p, file)
+        })
+        .collect();
+    let c = Arc::clone(&core);
+    blocking(move || {
+        let root = c.authorize(&worktree)?;
+        Ok(files
+            .into_iter()
+            .filter(|(path, file)| {
+                let Some(snap) = load(file, path) else {
+                    return false;
+                };
+                let now = match c.read_file(&root, path) {
+                    Ok(FileContent::Text { content, .. }) => Some(content),
+                    Err(canopy_core::Error::NotFound(_)) => None,
+                    _ => return true,
+                };
+                now != snap.content
+            })
+            .map(|(path, _)| path)
+            .collect())
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::hash;

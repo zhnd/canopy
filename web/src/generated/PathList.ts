@@ -4,4 +4,9 @@ export type PathList = {
 /**
  * Files as `a/b.rs`; empty directories as `a/empty/` (trailing slash).
  */
-paths: Array<string>, truncated: boolean, };
+paths: Array<string>, truncated: boolean, 
+/**
+ * Changes when `paths` does (a hash of them, under 2^53 so the page reads
+ * it exactly): the page passes it back to get no list when nothing changed.
+ */
+version: number, };

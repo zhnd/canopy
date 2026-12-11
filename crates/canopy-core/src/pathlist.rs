@@ -5,6 +5,7 @@
 //! `preparePresortedFileTreeInput` and skip sorting entirely.
 
 use std::cmp::Ordering;
+use std::collections::HashSet;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
 
@@ -23,6 +24,24 @@ pub struct PathList {
     /// Files as `a/b.rs`; empty directories as `a/empty/` (trailing slash).
     pub paths: Vec<String>,
     pub truncated: bool,
+    /// Changes when `paths` does (a hash of them, under 2^53 so the page reads
+    /// it exactly): the page passes it back to get no list when nothing changed.
+    pub version: u64,
+}
+
+impl PathList {
+    fn new(paths: Vec<String>, truncated: bool) -> Self {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::hash::DefaultHasher::new();
+        paths.hash(&mut h);
+        truncated.hash(&mut h);
+        let version = h.finish() & ((1 << 53) - 1);
+        Self {
+            paths,
+            truncated,
+            version,
+        }
+    }
 }
 
 pub fn list_all(root: &Path) -> Result<PathList> {
@@ -70,6 +89,161 @@ pub fn list_all(root: &Path) -> Result<PathList> {
     Ok(build(entries, truncated.load(AtomicOrdering::Relaxed)))
 }
 
+/// `last` (an earlier [`list_all`]) brought up to date after the root-relative
+/// `changed` paths were created, removed or renamed: each is dropped with
+/// everything under it, then what is on disk now is added back (a folder by
+/// walking just that folder, under the same ignore rules). The watcher only
+/// reports paths that are not ignored, and a changed `.gitignore` makes it
+/// ask for a whole walk instead. A truncated list is walked again.
+///
+/// The list stays in order: the few new entries are put in place, so a change
+/// costs a few milliseconds where sorting the whole list again takes ~30 ms
+/// for 30,000 paths, and a walk ~100 ms.
+pub fn patch(root: &Path, last: &PathList, changed: &[String]) -> Result<PathList> {
+    if last.truncated {
+        return list_all(root);
+    }
+    let changed_at = |path: &str| changed.iter().any(|c| is_at_or_under(path, c));
+    let mut kept: Vec<String> = last
+        .paths
+        .iter()
+        .filter(|p| !changed_at(p.strip_suffix('/').unwrap_or(p)))
+        .cloned()
+        .collect();
+    let found = on_disk(root, changed);
+    // Folders that may have become empty or stopped being empty: an empty one
+    // is listed as `dir/`, one holding anything is implied by its entries.
+    let mut dirs: HashSet<String> = found
+        .iter()
+        .filter(|(_, is_dir)| *is_dir)
+        .map(|(p, _)| p.clone())
+        .collect();
+    for rel in changed {
+        let mut dir = rel.as_str();
+        while let Some((parent, _)) = dir.rsplit_once('/') {
+            dir = parent;
+            if !dirs.contains(dir) && root.join(dir).is_dir() {
+                dirs.insert(dir.to_string());
+            }
+        }
+    }
+    let mut holding: HashSet<String> = HashSet::new();
+    let mut note = |path: &str| {
+        let mut dir = path;
+        while let Some((parent, _)) = dir.rsplit_once('/') {
+            dir = parent;
+            if dirs.contains(dir) && !holding.contains(dir) {
+                holding.insert(dir.to_string());
+            }
+        }
+    };
+    for p in &kept {
+        note(p.strip_suffix('/').unwrap_or(p));
+    }
+    for (p, _) in &found {
+        note(p);
+    }
+    let mut listed_empty: HashSet<String> = HashSet::new();
+    kept.retain(|p| match p.strip_suffix('/') {
+        Some(dir) if dirs.contains(dir) => {
+            let empty = !holding.contains(dir);
+            if empty {
+                listed_empty.insert(dir.to_string());
+            }
+            empty
+        }
+        _ => true,
+    });
+    let mut added: Vec<(String, bool)> = found.into_iter().filter(|(_, is_dir)| !is_dir).collect();
+    added.extend(
+        dirs.into_iter()
+            .filter(|d| !holding.contains(d) && !listed_empty.contains(d))
+            .map(|d| (d, true)),
+    );
+    added.sort_unstable();
+    added.dedup();
+    if kept.len() + added.len() > MAX_PATHS {
+        return list_all(root);
+    }
+    if added.len() > MAX_PATCH_INSERTS {
+        // many new entries: one sort is cheaper than finding each one's place
+        let mut entries: Vec<(String, bool)> = kept
+            .into_iter()
+            .map(|p| match p.strip_suffix('/') {
+                Some(dir) => (dir.to_string(), true),
+                None => (p, false),
+            })
+            .collect();
+        entries.extend(added);
+        return Ok(build(entries, false));
+    }
+    let mut added: Vec<Entry> = added.into_iter().map(|(p, d)| Entry::new(p, d)).collect();
+    added.sort_unstable_by(compare_entries);
+    let listed = |p: &String| match p.strip_suffix('/') {
+        Some(dir) => Entry::new(dir.to_string(), true),
+        None => Entry::new(p.clone(), false),
+    };
+    let mut at = 0;
+    for e in added {
+        // the new entries are in order: each goes after the one before
+        at += kept[at..].partition_point(|p| compare_entries(&listed(p), &e) == Ordering::Less);
+        kept.insert(
+            at,
+            if e.is_dir {
+                format!("{}/", e.path)
+            } else {
+                e.path
+            },
+        );
+        at += 1;
+    }
+    Ok(PathList::new(kept, false))
+}
+
+/// Past this many new entries [`patch`] sorts the whole list once.
+const MAX_PATCH_INSERTS: usize = 2_000;
+
+/// Whether `path` is `dir` or inside it (both root-relative).
+fn is_at_or_under(path: &str, dir: &str) -> bool {
+    path.strip_prefix(dir)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// What [`list_all`] would list at and under each of `changed` now: files,
+/// and folders (marked `true`) whether or not they hold anything.
+fn on_disk(root: &Path, changed: &[String]) -> Vec<(String, bool)> {
+    let in_repo = worktree::in_repository(root);
+    let mut found = Vec::new();
+    for rel in changed {
+        let abs = root.join(rel);
+        let Ok(meta) = abs.symlink_metadata() else {
+            continue; // gone
+        };
+        if !meta.is_dir() {
+            found.push((rel.clone(), false));
+            continue;
+        }
+        found.push((rel.clone(), true));
+        for entry in WalkBuilder::new(&abs)
+            .hidden(false)
+            .follow_links(false)
+            .require_git(in_repo)
+            .filter_entry(|e| e.file_name() != ".git")
+            .build()
+            .flatten()
+        {
+            if entry.depth() == 0 {
+                continue;
+            }
+            let is_dir = entry.file_type().is_some_and(|t| t.is_dir());
+            if let Some(rel) = paths::to_rel(root, entry.path()) {
+                found.push((rel, is_dir));
+            }
+        }
+    }
+    found
+}
+
 struct FlushOnDrop<'a> {
     buf: Vec<(String, bool)>,
     into: &'a Mutex<Vec<(String, bool)>>,
@@ -112,7 +286,7 @@ fn build(entries: Vec<(String, bool)>, truncated: bool) -> PathList {
             }
         })
         .collect();
-    PathList { paths, truncated }
+    PathList::new(paths, truncated)
 }
 
 // ---- @pierre/trees default comparator ------------------------------------
@@ -284,5 +458,69 @@ mod tests {
                 "README.md"
             ]
         );
+    }
+
+    #[test]
+    fn patch_matches_a_fresh_walk() {
+        use std::fs;
+        let root =
+            std::env::temp_dir().join(format!("canopy-pathlist-patch-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let w = |p: &str| {
+            let f = root.join(p);
+            fs::create_dir_all(f.parent().unwrap()).unwrap();
+            fs::write(f, "x").unwrap();
+        };
+        fs::create_dir_all(root.join(".git")).unwrap();
+        fs::write(root.join(".gitignore"), "build/\n*.log\n").unwrap();
+        for p in [
+            "a.rs",
+            "src/lib.rs",
+            "src/deep/one.rs",
+            "src/deep/two.rs",
+            "docs/readme.md",
+        ] {
+            w(p);
+        }
+        fs::create_dir_all(root.join("empty")).unwrap();
+        let mut last = list_all(&root).unwrap();
+        let mut check = |changed: &[&str]| -> u64 {
+            let changed: Vec<String> = changed.iter().map(|s| s.to_string()).collect();
+            let patched = patch(&root, &last, &changed).unwrap();
+            let fresh = list_all(&root).unwrap();
+            assert_eq!(patched.paths, fresh.paths, "after {changed:?}");
+            assert_eq!(patched.version, fresh.version);
+            last = patched;
+            last.version
+        };
+        // a new file, and a new folder holding files and an ignored folder
+        w("b.rs");
+        w("new/x/y.rs");
+        w("new/build/out.js");
+        w("new/z.log");
+        check(&["b.rs", "new"]);
+        // the last file of a folder goes: the folder stays, empty
+        fs::remove_file(root.join("docs/readme.md")).unwrap();
+        check(&["docs/readme.md"]);
+        // a file in a listed empty folder
+        w("empty/now.rs");
+        check(&["empty/now.rs"]);
+        // a folder renamed
+        fs::rename(root.join("src/deep"), root.join("src/shallow")).unwrap();
+        check(&["src/deep", "src/shallow"]);
+        // a folder removed with everything in it
+        fs::remove_dir_all(root.join("new")).unwrap();
+        let before = check(&["new"]);
+        // a path that changed but is still there (a plain edit): same list, same version
+        assert_eq!(check(&["a.rs"]), before);
+        // more new entries than are worth placing one by one
+        for i in 0..(MAX_PATCH_INSERTS + 10) {
+            w(&format!("bulk/f{i}.rs"));
+        }
+        check(&["bulk"]);
+        // a folder whose files are all ignored is listed empty
+        w("logs/a.log");
+        check(&["logs"]);
+        let _ = fs::remove_dir_all(&root);
     }
 }

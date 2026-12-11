@@ -172,7 +172,9 @@ impl Canopy {
     }
 
     /// Every non-ignored path in the worktree, presorted for @pierre/trees.
-    /// Cached while the worktree is watched; only creates/removes invalidate it.
+    /// Cached while the worktree is watched; creates/removes update the cached
+    /// list for the paths they name, and only a burst too large to follow (or
+    /// a changed `.gitignore`) walks the whole worktree again.
     pub fn all_paths(&self, root: &Path) -> Result<Arc<pathlist::PathList>> {
         let Some(watch) = self.watches.get(root) else {
             return Ok(Arc::new(pathlist::list_all(root)?));
@@ -181,12 +183,15 @@ impl Canopy {
             return Ok(cached);
         }
         let _flight = watch.paths_flight.lock(); // one walk at a time; others reuse it
-        let generation = match watch.cached_paths() {
+        let stale = match watch.cached_paths() {
             Ok(cached) => return Ok(cached),
-            Err(generation) => generation,
+            Err(stale) => stale,
         };
-        let fresh = Arc::new(pathlist::list_all(root)?);
-        watch.store_paths(generation, fresh.clone());
+        let fresh = Arc::new(match &stale.base {
+            Some((last, changed)) => pathlist::patch(root, last, changed)?,
+            None => pathlist::list_all(root)?,
+        });
+        watch.store_paths(stale.generation, fresh.clone());
         Ok(fresh)
     }
 
@@ -204,12 +209,20 @@ impl Canopy {
         // git status can take ~1 s in a big repo: run it once, let concurrent
         // callers wait and take the result from the cache.
         let _flight = watch.status_flight.lock();
-        let generation = match watch.cached_status() {
+        let stale = match watch.cached_status() {
             Ok(cached) => return Ok(cached),
-            Err(generation) => generation,
+            Err(stale) => stale,
         };
-        let fresh = Arc::new(git::status(root)?);
-        watch.store_status(generation, fresh.clone());
+        // only some files changed: ask git about those alone
+        let patched = match &stale.base {
+            Some((last, changed)) => git::status_patch(root, last, changed)?,
+            None => None,
+        };
+        let fresh = Arc::new(match patched {
+            Some(changes) => changes,
+            None => git::status(root)?,
+        });
+        watch.store_status(stale.generation, fresh.clone());
         Ok(fresh)
     }
 

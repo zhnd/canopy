@@ -82,7 +82,9 @@ export function useService({ worktree, list, changes, selected, reveal, collapse
   // Agent created / deleted files: apply the difference instead of rebuilding.
   // What the tree already shows is left alone: our own renames and new files
   // are in it before the path list catches up.
-  const known = useRef(new Set(list.paths));
+  // built once: `useRef(new Set(...))` would build (and drop) a set of every path on each render
+  const [initialPaths] = useState(() => new Set(list.paths));
+  const known = useRef(initialPaths);
   useEffect(() => {
     const next = new Set(list.paths);
     const added: string[] = [];

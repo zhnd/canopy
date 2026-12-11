@@ -61,11 +61,21 @@ pub struct ChangeEvent {
 
 // ---- caches ----------------------------------------------------------------
 
+/// Above this many paths changed since the last value, compute afresh
+/// instead of updating the last value for each of them.
+const MAX_PATCH_PATHS: usize = 256;
+
 /// A cached value tagged with the change generation it was computed at, so a
-/// result computed while files were changing is never stored.
+/// result computed while files were changing is never stored. When only some
+/// paths changed, the last value is kept with them, so the next caller can
+/// update it for those paths instead of starting over (a `git status` limited
+/// to them takes ~15 ms where the whole one takes ~200 ms in a large repository).
 struct Cached<T> {
     generation: u64,
     value: Option<Arc<T>>,
+    /// The last value and the paths changed since; `None` when it must be
+    /// computed afresh.
+    stale: Option<(Arc<T>, BTreeSet<String>)>,
 }
 
 impl<T> Default for Cached<T> {
@@ -73,22 +83,64 @@ impl<T> Default for Cached<T> {
         Self {
             generation: 0,
             value: None,
+            stale: None,
         }
     }
 }
 
 impl<T> Cached<T> {
+    /// Anything may have changed: the next caller computes afresh.
     fn invalidate(&mut self) {
         self.value = None;
+        self.stale = None;
         self.generation += 1;
     }
+
+    /// `paths` changed: keep the last value to update for them, unless too
+    /// many paths changed since it was computed.
+    fn touch(&mut self, paths: &BTreeSet<String>) {
+        self.generation += 1;
+        let base = match (self.value.take(), self.stale.take()) {
+            (Some(value), _) => Some((value, BTreeSet::new())),
+            (None, stale) => stale,
+        };
+        self.stale = base.and_then(|(value, mut changed)| {
+            changed.extend(paths.iter().cloned());
+            (changed.len() <= MAX_PATCH_PATHS).then_some((value, changed))
+        });
+    }
+
+    fn get(&self) -> std::result::Result<Arc<T>, Stale<T>> {
+        self.value.clone().ok_or_else(|| Stale {
+            generation: self.generation,
+            base: self
+                .stale
+                .as_ref()
+                .map(|(value, changed)| (value.clone(), changed.iter().cloned().collect())),
+        })
+    }
+
+    fn store(&mut self, generation: u64, value: Arc<T>) {
+        if self.generation == generation {
+            self.value = Some(value);
+            self.stale = None;
+        }
+    }
+}
+
+/// What a caller needs when the cache has no current value: the generation to
+/// store its result at, and the last value with the paths changed since, when
+/// updating it is enough.
+pub(crate) struct Stale<T> {
+    pub(crate) generation: u64,
+    pub(crate) base: Option<(Arc<T>, Vec<String>)>,
 }
 
 #[derive(Default)]
 struct Caches {
-    /// Invalidated by any change.
+    /// Changed by any change; computed afresh after git's own state changes.
     status: Cached<Vec<Change>>,
-    /// Invalidated only by creates / removes / renames.
+    /// Changed only by creates / removes / renames.
     paths: Cached<PathList>,
 }
 
@@ -107,30 +159,22 @@ impl Watch {
         self.tx.subscribe()
     }
 
-    /// Cached status, or the generation to pass to [`Watch::store_status`].
-    pub(crate) fn cached_status(&self) -> Result<Arc<Vec<Change>>, u64> {
-        let c = &self.caches.lock().status;
-        c.value.clone().ok_or(c.generation)
+    /// Cached status, or what [`Watch::store_status`] needs to replace it.
+    pub(crate) fn cached_status(&self) -> Result<Arc<Vec<Change>>, Stale<Vec<Change>>> {
+        self.caches.lock().status.get()
     }
 
     /// Store a status computed at `generation`; dropped if files changed meanwhile.
     pub(crate) fn store_status(&self, generation: u64, v: Arc<Vec<Change>>) {
-        let c = &mut self.caches.lock().status;
-        if c.generation == generation {
-            c.value = Some(v);
-        }
+        self.caches.lock().status.store(generation, v);
     }
 
-    pub(crate) fn cached_paths(&self) -> Result<Arc<PathList>, u64> {
-        let c = &self.caches.lock().paths;
-        c.value.clone().ok_or(c.generation)
+    pub(crate) fn cached_paths(&self) -> Result<Arc<PathList>, Stale<PathList>> {
+        self.caches.lock().paths.get()
     }
 
     pub(crate) fn store_paths(&self, generation: u64, v: Arc<PathList>) {
-        let c = &mut self.caches.lock().paths;
-        if c.generation == generation {
-            c.value = Some(v);
-        }
+        self.caches.lock().paths.store(generation, v);
     }
 }
 
@@ -294,9 +338,19 @@ fn debounce_loop(
 
         {
             let mut c = caches.lock();
-            c.status.invalidate(); // any change can affect status
-            if structural || overflow {
+            // ignore rules move whole sets of files in or out of both lists;
+            // attributes change the `generated` flag of any changed file
+            let ignores = files.iter().any(|p| is_named(p, ".gitignore"));
+            let attributes = files.iter().any(|p| is_named(p, ".gitattributes"));
+            if git || overflow || ignores || attributes {
+                c.status.invalidate(); // commit / add / checkout... or too much to follow
+            } else {
+                c.status.touch(&files);
+            }
+            if overflow || ignores {
                 c.paths.invalidate();
+            } else if structural {
+                c.paths.touch(&files);
             }
         }
         if !files.is_empty() || overflow {
@@ -313,6 +367,11 @@ fn debounce_loop(
             });
         }
     }
+}
+
+/// Whether the root-relative `path`'s file name is `name`.
+fn is_named(path: &str, name: &str) -> bool {
+    path.rsplit('/').next() == Some(name)
 }
 
 /// Paths inside the git dir that change what `status` / HEAD report.

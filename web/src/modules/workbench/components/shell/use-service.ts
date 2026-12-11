@@ -32,8 +32,13 @@ export function useService() {
   useGuardWindowClose();
   useWindowTheme();
   useFollowUpdates();
-  useRememberPage();
-  useDefaultWorktree();
+  const pathname = usePathname();
+  const restoringTo = useDefaultWorktree();
+  // On the way to the saved page: until its view is in place, the view at
+  // hand (the Files view, the page the window loads) would get the saved
+  // worktree and load its data for nothing, the whole path list included.
+  const restoring = restoringTo !== null && restoringTo !== pathname;
+  useRememberPage(restoring);
   const goTo = useGoTo();
   const onProject = (id: string) => goTo({ project: id });
 
@@ -41,6 +46,14 @@ export function useService() {
   const quickOpen = useQuickOpenStore((s) => s.open);
   const [quickOpenLoaded, setQuickOpenLoaded] = useState(false);
   if (quickOpen && !quickOpenLoaded) setQuickOpenLoaded(true);
+  // ...or once the window has settled, closed, so the first ⌘P opens at once
+  // (~70 ms instead of ~0.4 s, up to 2 s on a busy start: fetching its code
+  // was not the slow part, mounting was). It reads the path list, which the
+  // Files view loads anyway; elsewhere that is ~15 MB in a 30k-file worktree.
+  useEffect(() => {
+    const t = setTimeout(() => setQuickOpenLoaded(true), 2_000);
+    return () => clearTimeout(t);
+  }, []);
   // the same for settings, which open with or without a worktree
   const settings = useSettingsStore((s) => s.open);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -48,14 +61,13 @@ export function useService() {
   const definition = useDefinitionStore((s) => s.name !== null);
 
   // the saved projects, checked: names, paths, and which are missing
-  const ready = projects.isSuccess;
+  const ready = projects.isSuccess && !restoring;
   // the project this window shows, when the app could not find it
   const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
   const missingWorktree = !missing && worktreeGone ? worktree : null;
   // a valid project is selected, waiting for its main worktree to resolve: show skeleton instead of EmptyWorkspace
   const resolvingWorktree = !!project && !missing && !worktree && !!projects.data?.some((p) => p.id === project);
   // a view about git in a plain folder: a notice instead
-  const pathname = usePathname();
   const notGit = !useIsGit() && GIT_ROUTES.includes(pathname);
 
   return {
@@ -74,24 +86,27 @@ export function useService() {
 }
 
 /** Remember each worktree's page, so a new tab or switching back lands there. */
-function useRememberPage() {
+function useRememberPage(restoring: boolean) {
   const { project, worktree } = useWorktree();
   const pathname = usePathname();
   const params = useLocationStore((s) => s.params);
   const remember = useSession((s) => s.remember);
   useEffect(() => {
-    if (worktree) remember(project, worktree, locationString(pathname, params));
-  }, [project, worktree, pathname, params, remember]);
+    if (worktree && !restoring) remember(project, worktree, locationString(pathname, params));
+  }, [project, worktree, pathname, params, remember, restoring]);
 }
 
 /**
  * Without a project in this window: the last page (a new window), else the
  * first open project tab, else none (the start page lists the projects);
  * then, without a worktree, that project's main worktree. A worktree that is
- * gone stays: the view says so.
+ * gone stays: the view says so. Returns the route of the last page while
+ * the window is on its way there.
  */
-function useDefaultWorktree() {
+function useDefaultWorktree(): string | null {
   const open = useOpenLocation();
+  const pathname = usePathname();
+  const [restoringTo, setRestoringTo] = useState<string | null>(null);
   const replaceAll = useLocationStore((s) => s.replaceAll);
   const { project, worktree } = useWorktree();
   const projects = useProjectList();
@@ -104,7 +119,10 @@ function useDefaultWorktree() {
     if (!list || (project && list.some((p) => p.id === project))) return;
     const last = project ? null : savedPage("last");
     const lastProject = last && new URLSearchParams(last.split("?")[1] ?? "").get("project");
-    if (last && list.some((p) => p.id === lastProject)) return open(last, "replace");
+    if (last && list.some((p) => p.id === lastProject)) {
+      setRestoringTo(last.split("?")[0] || "/");
+      return open(last, "replace");
+    }
     const first = tabs.find((id) => list.some((p) => p.id === id));
     replaceAll(first ? { project: first } : {});
   }, [projects.data, tabs, project, open, replaceAll]);
@@ -115,4 +133,14 @@ function useDefaultWorktree() {
     const main = list.find((w) => w.is_main && !w.bare) ?? list.find((w) => !w.bare);
     if (main) replaceAll({ project, worktree: main.path });
   }, [worktrees.data, project, worktree, replaceAll]);
+
+  // arrived: nothing to wait for any more; and never hold the window for long
+  // should the route not come (the window then shows what it has)
+  useEffect(() => {
+    if (restoringTo === null) return;
+    if (pathname === restoringTo) return setRestoringTo(null);
+    const t = setTimeout(() => setRestoringTo(null), 3_000);
+    return () => clearTimeout(t);
+  }, [pathname, restoringTo]);
+  return restoringTo;
 }

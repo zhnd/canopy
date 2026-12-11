@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { type Query, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api, type ChangeEvent, keys } from "@/api";
 import { useReviewedStore } from "@/modules/changes/reviewed-store";
@@ -85,10 +85,30 @@ export function useWorktreeEvents(worktree: string | null) {
       }
     };
 
+    // Nobody watched this worktree before now (another worktree's tab was shown, the app was
+    // closed): what was read before `since` may be out of date, and reviewed files may have
+    // changed meanwhile. Refetch the former (active queries only), ask the app about the latter.
+    const catchUp = (since: number) => {
+      const old = (q: Query) =>
+        q.queryKey[1] === worktree && q.state.dataUpdatedAt > 0 && q.state.dataUpdatedAt < since;
+      if (qc.getQueryCache().findAll({ predicate: old }).length > 0 && !held(null)) {
+        qc.invalidateQueries({ predicate: old });
+      }
+      const reviewed = useReviewedStore.getState().byWorktree[worktree]?.paths ?? [];
+      if (reviewed.length === 0) return;
+      api.snapshotsChanged(worktree, reviewed).then(
+        (changed) => {
+          if (!stopped && changed.length > 0) useReviewedStore.getState().stalePaths(worktree, changed);
+        },
+        () => {},
+      );
+    };
+
     // Watching can fail to start (the worktree is being removed, the system's watch limit): try again.
     // After a gap anything may have changed, git included; only active queries refetch.
     let failed = false;
     const connect = () => {
+      const since = Date.now();
       api.watch(worktree, onEvent).then(
         (stop) => {
           if (stopped) return stop();
@@ -97,6 +117,8 @@ export function useWorktreeEvents(worktree: string | null) {
           if (failed) {
             staleReviewed();
             if (!held(null)) qc.invalidateQueries();
+          } else {
+            catchUp(since);
           }
         },
         () => {

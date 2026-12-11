@@ -38,9 +38,20 @@ pub async fn tree(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub async fn paths(core: Core<'_>, worktree: String) -> CommandResult<Arc<pathlist::PathList>> {
+/// Every path of the worktree; `None` when it is still the list of version
+/// `known`, the one the page already has (most file events change no path,
+/// and the list of a large worktree is megabytes).
+pub async fn paths(
+    core: Core<'_>,
+    worktree: String,
+    known: Option<u64>,
+) -> CommandResult<Option<Arc<pathlist::PathList>>> {
     let c = Arc::clone(&core);
-    blocking(move || c.all_paths(&c.authorize(&worktree)?)).await
+    blocking(move || {
+        let list = c.all_paths(&c.authorize(&worktree)?)?;
+        Ok((known != Some(list.version)).then_some(list))
+    })
+    .await
 }
 
 #[tauri::command(rename_all = "snake_case")]

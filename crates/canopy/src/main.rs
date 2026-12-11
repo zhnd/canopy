@@ -120,6 +120,7 @@ fn main() {
             commands::review::snapshot_drop,
             commands::review::snapshot_drop_worktree,
             commands::review::diff_since_review,
+            commands::review::snapshots_changed,
             commands::search::search,
             commands::search::search_cancel,
             commands::watch::watch,

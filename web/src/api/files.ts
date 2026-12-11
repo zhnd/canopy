@@ -12,7 +12,8 @@ import { call, schemeUrl } from "./client";
 export type RawSource = { version?: number; revision?: string; oid?: string };
 
 export const filesApi = {
-  paths: (worktree: string) => call<PathList>("paths", { worktree }),
+  /** The path list; `null` when it is still version `known`, the one the caller has. */
+  paths: (worktree: string, known: number | null = null) => call<PathList | null>("paths", { worktree, known }),
   /**
    * A file's bytes as a URL, for `<img>` and the PDF viewer. `version`
    * changes the URL when the file changed, so the webview loads it again.
@@ -51,4 +52,6 @@ export const reviewApi = {
   /** The file now against how it read when reviewed; null when no snapshot was kept. */
   diffSinceReview: (worktree: string, path: string) =>
     call<SinceReview | null>("diff_since_review", { worktree, path }),
+  /** Which of the reviewed `paths` read otherwise than when they were reviewed. */
+  snapshotsChanged: (worktree: string, paths: string[]) => call<string[]>("snapshots_changed", { worktree, paths }),
 };

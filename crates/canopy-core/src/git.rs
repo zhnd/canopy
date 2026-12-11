@@ -90,6 +90,53 @@ pub fn status(root: &Path) -> Result<Vec<Change>> {
     Ok(changes)
 }
 
+/// `last` (an earlier [`status`]) brought up to date after the root-relative
+/// `changed` paths (files or folders) changed: one `git status` limited to
+/// them, its answer replacing what `last` said about them. In a large
+/// repository that is ~15 ms instead of ~200 ms, most of which `status` spends
+/// looking for untracked files everywhere.
+///
+/// `None` when only a full status is right: a rename involves one of the
+/// paths (git pairs a rename's two sides only when it sees both).
+pub fn status_patch(
+    root: &Path,
+    last: &[Change],
+    changed: &[String],
+) -> Result<Option<Vec<Change>>> {
+    let touched = |path: &str| changed.iter().any(|p| is_at_or_under(path, p));
+    if last.iter().any(|c| {
+        c.old_path
+            .as_deref()
+            .is_some_and(|old| touched(old) || touched(&c.path))
+    }) {
+        return Ok(None);
+    }
+    let specs: Vec<String> = changed.iter().map(|p| format!(":(literal){p}")).collect();
+    let mut args = vec![
+        "status",
+        "--porcelain=v2",
+        "-z",
+        "--untracked-files=all",
+        "--",
+    ];
+    args.extend(specs.iter().map(String::as_str));
+    let mut fresh = parse_status_v2(&gitcli::run(root, &args)?);
+    if fresh.iter().any(|c| c.old_path.is_some()) {
+        return Ok(None);
+    }
+    mark_generated(root, &mut fresh);
+    let mut changes: Vec<Change> = last.iter().filter(|c| !touched(&c.path)).cloned().collect();
+    changes.extend(fresh);
+    changes.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(Some(changes))
+}
+
+/// Whether `path` is `dir` or inside it (both root-relative).
+fn is_at_or_under(path: &str, dir: &str) -> bool {
+    path.strip_prefix(dir)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 /// Past this many changed files `generated` is not looked up: 300,000 paths
 /// take `check-attr` about a second, a few hundred a few milliseconds.
 const MAX_ATTR_PATHS: usize = 20_000;
@@ -327,5 +374,82 @@ dist/x.js\0linguist-generated\0false\0c.ts\0linguist-generated\0true\0";
         assert_eq!(flag("keep.min.js"), Some(false));
         assert_eq!(flag("main.rs"), None);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn status_patch_matches_a_full_status() {
+        use std::fs;
+        let root = std::env::temp_dir().join(format!("canopy-status-patch-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let root = root.as_path();
+        let git = |args: &[&str]| {
+            let ok = std::process::Command::new("git")
+                .arg("-C")
+                .arg(root)
+                .args(["-c", "user.name=t", "-c", "user.email=t@t"])
+                .args(args)
+                .status()
+                .unwrap()
+                .success();
+            assert!(ok, "git {args:?}");
+        };
+        let w = |p: &str, text: &str| {
+            let f = root.join(p);
+            fs::create_dir_all(f.parent().unwrap()).unwrap();
+            fs::write(f, text).unwrap();
+        };
+        git(&["init", "-q"]);
+        w(".gitattributes", "gen/** linguist-generated\n");
+        for p in ["a.rs", "src/lib.rs", "src/old.rs", "gone/x.rs", "gone/y.rs"] {
+            w(p, "1\n");
+        }
+        git(&["add", "."]);
+        git(&["commit", "-qm", "start"]);
+        w("b.rs", "untracked");
+        let mut last = status(root).unwrap();
+        let summary = |c: &[Change]| -> Vec<String> {
+            c.iter()
+                .map(|c| {
+                    format!(
+                        "{} {:?} {:?} {}{} {:?}",
+                        c.path, c.old_path, c.kind, c.staged, c.unstaged, c.generated
+                    )
+                })
+                .collect()
+        };
+        let mut check = |changed: &[&str]| {
+            let changed: Vec<String> = changed.iter().map(|s| s.to_string()).collect();
+            let patched = status_patch(root, &last, &changed)
+                .unwrap()
+                .expect("patchable");
+            assert_eq!(
+                summary(&patched),
+                summary(&status(root).unwrap()),
+                "after {changed:?}"
+            );
+            last = patched;
+        };
+        w("a.rs", "2\n");
+        check(&["a.rs"]);
+        w("gen/api.ts", "x");
+        w("gen/more/b.ts", "x");
+        check(&["gen"]);
+        fs::remove_dir_all(root.join("gone")).unwrap();
+        check(&["gone"]);
+        w("a.rs", "1\n"); // back as committed: no longer changed
+        check(&["a.rs"]);
+        fs::remove_file(root.join("b.rs")).unwrap();
+        check(&["b.rs"]);
+        // a staged rename: patching cannot see both sides, so it asks for a full status
+        git(&["mv", "src/old.rs", "src/new.rs"]);
+        last = status(root).unwrap();
+        w("src/new.rs", "edited\n");
+        assert!(
+            status_patch(root, &last, &["src/new.rs".to_string()])
+                .unwrap()
+                .is_none()
+        );
+        let _ = fs::remove_dir_all(root);
     }
 }

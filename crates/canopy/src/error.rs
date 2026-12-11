@@ -74,8 +74,24 @@ where
     F: FnOnce() -> canopy_core::Result<T> + Send + 'static,
     T: Send + 'static,
 {
-    tauri::async_runtime::spawn_blocking(f)
+    let started = std::time::Instant::now();
+    let result = tauri::async_runtime::spawn_blocking(f)
         .await
         .map_err(|e| CommandError::from(std::io::Error::other(e)))?
-        .map_err(Into::into)
+        .map_err(Into::into);
+    // `RUST_LOG=canopy=debug` times every command; the closure's type names it
+    // (`canopy::commands::files::paths::{{closure}}...`)
+    tracing::debug!(
+        command = command_name(std::any::type_name::<F>()),
+        ms = started.elapsed().as_millis(),
+        ok = result.is_ok(),
+        "command"
+    );
+    result
+}
+
+/// `canopy::commands::files::paths::{{closure}}::{{closure}}` -> `files::paths`.
+fn command_name(closure: &str) -> &str {
+    let path = closure.split("::{{closure}}").next().unwrap_or(closure);
+    path.strip_prefix("canopy::commands::").unwrap_or(path)
 }
