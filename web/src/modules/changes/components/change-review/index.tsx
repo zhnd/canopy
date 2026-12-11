@@ -25,9 +25,8 @@ import { useService } from "./use-service";
 
 /**
  * The Changes view's main area: one changed file's diff at a time, stepped
- * through like a review (⌥↓ / ⌥↑ or ] / [). File navigation sits cleanly in the
- * single top header while hunk navigation anchors in the bottom status bar. A
- * file changed since it was reviewed shows only what changed since (V for the
+ * through like a review (⌥↓ / ⌥↑ or ] / [); n / p step through the diff's
+ * change blocks, as do the stepper in its header and F7 / ⇧F7. A file changed since it was reviewed shows only what changed since (V for the
  * whole change); lock files and generated code start folded.
  */
 export function ChangeReview() {
@@ -56,18 +55,16 @@ export function ChangeReview() {
   if (!current)
     return (
       <Empty className="border-0">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CheckCircle2 />
-          </EmptyMedia>
-          <EmptyTitle className="text-sm">工作区是干净的</EmptyTitle>
-          <EmptyDescription className="text-xs">agent 修改文件后，改动会实时出现在这里</EmptyDescription>
+        <EmptyHeader className="gap-3">
+          <CheckCircle2 className="size-11 stroke-[1.1] text-muted-foreground/45" aria-hidden />
+          <EmptyTitle className="mt-2 text-[18px] font-semibold tracking-tight">工作区是干净的</EmptyTitle>
+          <EmptyDescription className="text-[13.5px]">agent 修改文件后，改动会实时出现在这里</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
 
   const leading = (
-    <div className="flex shrink-0 items-center gap-0.5 text-[12px] text-muted-foreground">
+    <div className="flex shrink-0 items-center gap-0.5 text-[12.5px] text-muted-foreground">
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -125,7 +122,7 @@ export function ChangeReview() {
             size="sm"
             aria-pressed={isReviewed}
             className={cn(
-              "h-6 gap-1 px-2 text-[12px] text-muted-foreground hover:text-foreground",
+              "h-6 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground",
               isReviewed && "bg-git-add/12 text-git-add hover:bg-git-add/18 hover:text-git-add",
             )}
             onClick={toggleReviewed}
@@ -145,7 +142,7 @@ export function ChangeReview() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 gap-1 px-2 text-[12px] text-muted-foreground hover:text-foreground"
+              className="h-6 gap-1 px-2 text-[12.5px] text-muted-foreground hover:text-foreground"
               onClick={() => onOpenFile(current.path)}
             >
               <FileText className="size-3.5" />
@@ -159,7 +156,7 @@ export function ChangeReview() {
   );
 
   const outdatedList = outdated.length > 0 && (
-    <details className="group shrink-0 px-4 py-1 text-[12px] text-muted-foreground" open>
+    <details className="group shrink-0 px-4 py-1 text-[12.5px] text-muted-foreground" open>
       <summary className="flex h-6 cursor-pointer list-none items-center gap-2 select-none hover:text-foreground">
         <MessageSquareWarning className="size-3.5 shrink-0 text-git-mod" />
         {outdated.length} 条评论已过时：评论的代码被 agent 改掉了，找不到原样
@@ -173,7 +170,7 @@ export function ChangeReview() {
   );
 
   const staleBanner = isStale && (
-    <div className="flex h-7 shrink-0 items-center gap-2 px-4 text-[12px] text-muted-foreground">
+    <div className="flex h-7 shrink-0 items-center gap-2 px-4 text-[12.5px] text-muted-foreground">
       <History className="size-3.5 shrink-0 text-git-mod" />
       <span className="truncate">
         {reviewedAt === null
@@ -211,7 +208,7 @@ export function ChangeReview() {
         <EmptyTitle className="text-sm">{fold}，diff 默认折叠</EmptyTitle>
         <EmptyDescription className="text-xs">通常由工具生成，很少需要逐行阅读</EmptyDescription>
       </EmptyHeader>
-      <Button variant="outline" size="sm" className="h-7 text-[12px]" onClick={unfold}>
+      <Button variant="outline" size="sm" className="h-7 text-[12.5px]" onClick={unfold}>
         显示 diff
       </Button>
     </Empty>

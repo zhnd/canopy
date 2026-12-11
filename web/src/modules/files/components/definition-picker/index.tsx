@@ -42,7 +42,7 @@ export function DefinitionPicker() {
                       {c.path}:{c.line}
                     </span>
                   </span>
-                  <code className="truncate font-mono text-[12px] text-foreground/70">{c.text.trim()}</code>
+                  <code className="truncate font-mono text-[12.5px] text-foreground/70">{c.text.trim()}</code>
                 </CommandItem>
               ))}
             </CommandGroup>

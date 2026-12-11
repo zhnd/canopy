@@ -38,7 +38,7 @@ export const ChangeRow = memo(function ChangeRow({
         style={{ paddingLeft: 8 + depth * 12 }}
         className={cn("flex h-7 min-w-0 flex-1 items-center gap-2 pr-1 text-left", reviewed && "opacity-55")}
       >
-        <span className={cn("w-3 shrink-0 font-mono text-[11px] font-semibold", m.tone)} title={m.label}>
+        <span className={cn("w-3 shrink-0 font-mono text-[11.5px] font-semibold", m.tone)} title={m.label}>
           {m.letter}
         </span>
         {/* in flat list, the folder only shows when at least a few characters fit */}
@@ -57,7 +57,7 @@ export const ChangeRow = memo(function ChangeRow({
       </button>
       {comments > 0 && (
         <span
-          className="mr-1 flex shrink-0 items-center gap-0.5 text-[11px] text-signal tabular-nums"
+          className="mr-1 flex shrink-0 items-center gap-0.5 text-[11.5px] text-signal tabular-nums"
           title={`${comments} 条评论`}
         >
           <MessageSquare className="size-3" />

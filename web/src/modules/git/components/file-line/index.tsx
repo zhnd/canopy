@@ -23,7 +23,7 @@ export const FileLine = memo(function FileLine({ f, depth, showDir, selected, on
       )}
       style={{ paddingLeft: 8 + depth * 12 }}
     >
-      <span className={cn("w-3 shrink-0 font-mono text-[11px] font-bold", tone)}>{letter}</span>
+      <span className={cn("w-3 shrink-0 font-mono text-[11.5px] font-semibold", tone)}>{letter}</span>
       {/* the folder only shows when at least a few characters of it fit: otherwise it wraps out of sight */}
       <span className="flex h-7 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden leading-7">
         <span className="min-w-0 max-w-full truncate">{f.path.slice(slash + 1)}</span>
@@ -34,7 +34,7 @@ export const FileLine = memo(function FileLine({ f, depth, showDir, selected, on
         )}
       </span>
       {mark?.(f)}
-      <span className="ml-auto shrink-0 pl-2 font-mono text-[11px] tabular-nums">
+      <span className="ml-auto shrink-0 pl-2 font-mono text-[11.5px] tabular-nums">
         <FileStats f={f} />
       </span>
     </button>

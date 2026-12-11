@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, X } from "lucide-react";
+import { GitBranch, Lock, X } from "lucide-react";
 
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
@@ -40,15 +40,15 @@ export function WorktreeTabs(props: WorktreeTabsProps) {
                 onKeyDown={(e) => e.key === "Enter" && select(w.path)}
                 onAuxClick={(e) => e.button === 1 && closable && closeTab(w.path)}
                 className={cn(
-                  "group flex h-8 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-lg pl-2.5 font-mono text-[12.5px] text-muted-foreground transition-colors select-none hover:bg-black/[0.045] hover:text-foreground dark:hover:bg-white/[0.06]",
+                  "group flex h-8 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-lg pl-2 text-[13px] text-muted-foreground transition-colors select-none hover:bg-chrome-hover hover:text-foreground",
                   closable ? "pr-1" : "pr-2.5",
-                  isActive &&
-                    "bg-surface-raised text-foreground shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-surface-raised dark:hover:bg-surface-raised",
+                  isActive && "text-foreground",
                 )}
               >
+                <GitBranch className={cn("size-3.5 shrink-0", !isActive && "opacity-60")} aria-hidden />
                 <span className={cn("truncate", w.gone && "line-through decoration-muted-foreground/60")}>{label}</span>
                 {w.main && (
-                  <span className="shrink-0 rounded border px-1 font-sans text-[10.5px] leading-4 text-muted-foreground">
+                  <span className="shrink-0 text-[11.5px] text-muted-foreground" title="主工作区">
                     主
                   </span>
                 )}

@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 
 import { ActivityBar } from "../activity-bar";
 import { EmptyWorkspace } from "../empty-workspace";
+import { NotGit } from "../not-git";
 import { ISLAND } from "../panels/constants";
 import { ProjectMissing } from "../project-missing";
-import { StatusBar } from "../status-bar";
 import { TitleBar } from "../title-bar";
 import { WorktreeMissing } from "../worktree-missing";
 import type { ShellProps } from "./types";
@@ -30,7 +30,7 @@ const DefinitionPicker = dynamic(
 const SettingsDialog = dynamic(() => import("@/modules/settings").then((m) => m.SettingsDialog), { ssr: false });
 
 /**
- * Title bar, activity bar, status bar and what opens over the views. The
+ * Title bar, activity bar and what opens over the views. The
  * view itself (the page) reads its location and data on its own. It renders
  * once the saved projects have been checked, so names,
  * paths and missing projects are known.
@@ -46,6 +46,7 @@ export function Shell({ children }: ShellProps) {
     ready,
     missing,
     missingWorktree,
+    notGit,
   } = useService();
   // the first check of the saved projects takes a few milliseconds: nothing until then
   if (!ready) return null;
@@ -53,7 +54,7 @@ export function Shell({ children }: ShellProps) {
   return (
     <div className="flex h-screen flex-col bg-canvas">
       <TitleBar />
-      <div className="flex min-h-0 flex-1 pr-2.5">
+      <div className="flex min-h-0 flex-1 pr-2.5 pb-2.5">
         {missing ? (
           <div className="flex min-h-0 flex-1 pl-2.5">
             <section className={cn(ISLAND, "flex flex-1")}>
@@ -69,7 +70,13 @@ export function Shell({ children }: ShellProps) {
         ) : worktree ? (
           <>
             <ActivityBar />
-            {children}
+            {notGit ? (
+              <section className={cn(ISLAND, "flex flex-1")}>
+                <NotGit />
+              </section>
+            ) : (
+              children
+            )}
           </>
         ) : (
           <div className="flex min-h-0 flex-1 pl-2.5">
@@ -80,7 +87,6 @@ export function Shell({ children }: ShellProps) {
         )}
       </div>
       <GitDetailDialog />
-      <StatusBar />
       {worktree && !missing && !missingWorktree && quickOpenLoaded && <QuickOpen />}
       {definition && <DefinitionPicker />}
       {settingsLoaded && <SettingsDialog />}

@@ -18,7 +18,7 @@ export function NumberStepper({ value, min, max, unit, label, onChange }: Number
       >
         <Minus className="size-3.5" />
       </button>
-      <span className="min-w-12 text-center text-[12.5px] tabular-nums" aria-live="polite">
+      <span className="min-w-12 text-center text-[13px] tabular-nums" aria-live="polite">
         {value}
         {unit && <span className="text-muted-foreground">{unit}</span>}
       </span>

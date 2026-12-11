@@ -31,7 +31,7 @@ export function SettingsDialog() {
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <nav aria-label="设置分类" className="flex w-44 shrink-0 flex-col gap-0.5 border-r bg-chrome p-2">
-          <DialogTitle className="px-2 pt-1.5 pb-3 font-heading text-[15px] font-bold">设置</DialogTitle>
+          <DialogTitle className="px-2 pt-1.5 pb-3 font-heading text-[15px] font-semibold">设置</DialogTitle>
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}

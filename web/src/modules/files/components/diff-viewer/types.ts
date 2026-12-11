@@ -41,8 +41,8 @@ export type Props = {
   leading?: ReactNode;
   /** Extra action controls placed at the end of the header. */
   actions?: ReactNode;
-  /** Keep hunk stepper + whitespace toggle inside the header (used inside modal dialogs where StatusBar is covered). */
-  inlineNav?: boolean;
+  /** Shown in a dialog: its change stepper does not take over the main area's keys (the change review's n / p). */
+  dialog?: boolean;
   modeSwitch?: ReactNode;
   /** Shown in place of the diff (a folded lock file, say); the header and its counts stay. */
   placeholder?: ReactNode;

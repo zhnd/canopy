@@ -10,9 +10,9 @@ export const MatchHit = memo(function MatchHit({ path, match: m, onOpen }: Match
     <button
       type="button"
       onClick={() => onOpen(path, m.line)}
-      className="flex h-6 w-full items-center gap-2 rounded-md pr-2 pl-6 text-left font-mono text-[12px] hover:bg-chrome-hover"
+      className="flex h-6 w-full items-center gap-2 rounded-md pr-2 pl-6 text-left font-mono text-[12.5px] hover:bg-chrome-hover"
     >
-      <span className="w-8 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">{m.line}</span>
+      <span className="w-8 shrink-0 text-right text-[11.5px] text-muted-foreground tabular-nums">{m.line}</span>
       <span className="truncate whitespace-pre text-foreground/75">
         <Marked text={m.text} ranges={m.ranges} />
       </span>

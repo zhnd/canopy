@@ -7,11 +7,11 @@ import { useService } from "./use-service";
 export function MermaidDiagram(props: Props) {
   const { code } = props;
   const { result } = useService(props);
-  if (!result) return <div className="md-mermaid text-[12px] text-muted-foreground">正在绘制图表…</div>;
+  if (!result) return <div className="md-mermaid text-[12.5px] text-muted-foreground">正在绘制图表…</div>;
   if ("error" in result)
     return (
       <div className="md-mermaid-error">
-        <p className="text-[12px] text-destructive">Mermaid 图表有语法错误：{result.error}</p>
+        <p className="text-[12.5px] text-destructive">Mermaid 图表有语法错误：{result.error}</p>
         <pre>{code}</pre>
       </div>
     );

@@ -78,7 +78,7 @@ export const GENERIC_FAMILIES = new Set([
 ]);
 
 /** What follows a chosen family, so a missing font or glyph (Chinese in a Latin font) still shows. */
-const SANS_FALLBACK = 'var(--font-quattro), "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif';
+const SANS_FALLBACK = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif';
 const MONO_FALLBACK = 'var(--font-ia-mono), "SF Mono", Menlo, monospace';
 
 /** The names in a comma-separated family list, unquoted. */
@@ -128,7 +128,7 @@ export function applyFonts(f: FontSettings) {
     value === null ? style.removeProperty(name) : style.setProperty(name, value);
   const d = FONT_DEFAULTS;
 
-  // a chosen UI or reading font also takes the headings, which default to iA Writer Duo
+  // a chosen UI or reading font also takes the headings, which default to the UI font
   const ui = f.uiFont ? fontFamilyValue(f.uiFont, SANS_FALLBACK) : null;
   put("--app-font-ui", ui);
   put("--app-font-ui-heading", ui);

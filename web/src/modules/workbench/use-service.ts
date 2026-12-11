@@ -12,6 +12,7 @@ import { useGitViewStore } from "@/modules/git/git-view-store";
 import { useSearchStore } from "@/modules/search/search-store";
 
 import { noticeFound, noticeMissing } from "./missing-store";
+import { useProjectTabs } from "./project-tabs-store";
 import { useProjects } from "./projects-store";
 import { useSession } from "./session-store";
 import { useWorktreeTabs } from "./worktree-tabs-store";
@@ -47,6 +48,7 @@ export function useService() {
   const gitView = useHydrated(useGitViewStore);
   const search = useHydrated(useSearchStore);
   const worktreeTabs = useHydrated(useWorktreeTabs);
+  const projectTabs = useHydrated(useProjectTabs);
   const location = useHydrated(useLocationStore);
   const hydrated = !!(
     preferences &&
@@ -58,6 +60,7 @@ export function useService() {
     gitView &&
     search &&
     worktreeTabs &&
+    projectTabs &&
     location
   );
   return { client, hydrated };

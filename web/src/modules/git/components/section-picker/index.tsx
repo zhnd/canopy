@@ -12,13 +12,13 @@ export function SectionPicker() {
       <SelectTrigger
         size="sm"
         aria-label="仓库内容"
-        className="-ml-1 h-7 gap-1 border-0 bg-transparent px-1.5 text-[12.5px] font-bold text-foreground shadow-none hover:bg-chrome-active dark:bg-transparent"
+        className="-ml-1.5 h-7 gap-1 rounded-lg border-0 bg-transparent px-1.5 text-[13.5px] font-semibold text-foreground shadow-none hover:bg-chrome-hover dark:bg-transparent dark:hover:bg-chrome-hover"
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper" align="start">
         {REPO_SECTIONS.map((s) => (
-          <SelectItem key={s.value} value={s.value} className="text-[12.5px]">
+          <SelectItem key={s.value} value={s.value} className="text-[13px]">
             {s.label}
           </SelectItem>
         ))}

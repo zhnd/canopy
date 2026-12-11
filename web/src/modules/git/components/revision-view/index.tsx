@@ -19,7 +19,7 @@ export function RevisionView(props: Props) {
     useService(props);
 
   const banner = (
-    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-canvas/50 px-3 text-[12.5px]">
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-muted/60 px-3 text-[13px]">
       <History className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="shrink-0 text-muted-foreground">版本</span>
       <span className="shrink-0 font-mono">{revision.slice(0, 7)}</span>

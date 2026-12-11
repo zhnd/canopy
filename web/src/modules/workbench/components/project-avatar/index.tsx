@@ -4,7 +4,7 @@ import { avatarHue, avatarInitials } from "./libs";
 export function ProjectAvatar({ name }: { name: string }) {
   return (
     <span
-      className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[9.5px] font-bold text-white"
+      className="flex size-5 shrink-0 items-center justify-center rounded-[5px] text-[9.5px] font-semibold text-white"
       style={{ background: avatarHue(name) }}
       aria-hidden
     >

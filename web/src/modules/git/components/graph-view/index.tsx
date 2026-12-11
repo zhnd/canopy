@@ -59,10 +59,13 @@ export function GraphView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ "--graph-date-col": dateCol } as CSSProperties}>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
         <GitMainSwitch />
         <Select value={scope} onValueChange={onScopeChange}>
-          <SelectTrigger size="sm" className="h-7 w-auto gap-1 border-0 bg-transparent px-2 text-[12.5px] shadow-none">
+          <SelectTrigger
+            size="sm"
+            className="h-7 w-auto gap-1 rounded-lg border-0 bg-transparent px-2 text-[13px] shadow-none hover:bg-chrome-hover dark:bg-transparent dark:hover:bg-chrome-hover"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="start">
@@ -73,7 +76,7 @@ export function GraphView() {
         </Select>
         <GraphSearch worktree={worktree} />
         {query && q.data && (
-          <span className="shrink-0 text-[12px] text-muted-foreground">
+          <span className="shrink-0 text-[12.5px] text-muted-foreground">
             {rows.length}
             {q.hasNextPage ? "+" : ""} 个匹配的提交
           </span>
@@ -87,7 +90,7 @@ export function GraphView() {
                 aria-pressed={firstParent}
                 onClick={toggleFirstParent}
                 className={cn(
-                  "h-7 gap-1.5 px-2 text-[12px] text-muted-foreground",
+                  "h-7 gap-1.5 rounded-lg px-2 text-[13px] text-muted-foreground",
                   firstParent && "bg-chrome-active text-foreground",
                 )}
               >
@@ -103,7 +106,7 @@ export function GraphView() {
           </Tooltip>
           {forkData &&
             (forkData.own.length === 0 ? (
-              <span className="flex items-center gap-1.5 px-2 text-[12px] text-muted-foreground">
+              <span className="flex items-center gap-1.5 px-2 text-[13px] text-muted-foreground">
                 <GitFork className="size-3.5" />
                 没有 {forkData.base} 之外的新提交
               </span>
@@ -116,7 +119,7 @@ export function GraphView() {
                     aria-pressed={forkOn}
                     onClick={toggleFork}
                     className={cn(
-                      "h-7 gap-1.5 px-2 text-[12px] text-muted-foreground tabular-nums",
+                      "h-7 gap-1.5 rounded-lg px-2 text-[13px] text-muted-foreground tabular-nums",
                       forkOn && "bg-chrome-active text-foreground",
                     )}
                   >
@@ -139,7 +142,10 @@ export function GraphView() {
                 aria-label={detailsCollapsed ? "显示提交详情" : "隐藏提交详情"}
                 aria-pressed={!detailsCollapsed}
                 onClick={toggleDetails}
-                className={cn("size-7 text-muted-foreground", !detailsCollapsed && "bg-chrome-active text-foreground")}
+                className={cn(
+                  "size-7 rounded-lg text-muted-foreground",
+                  !detailsCollapsed && "bg-chrome-active text-foreground",
+                )}
               >
                 <PanelRight className="size-3.5" />
               </Button>
@@ -153,7 +159,10 @@ export function GraphView() {
         <ResizablePanel id="graph" minSize="280px">
           <div className="@container flex h-full min-w-0 flex-col">
             <div
-              className={cn("grid shrink-0 gap-3 border-b px-3 py-1.5 text-[11.5px] text-muted-foreground", GRAPH_COLS)}
+              className={cn(
+                "grid shrink-0 gap-3 border-b border-border/70 px-3 py-2 text-[12.5px] text-muted-foreground",
+                GRAPH_COLS,
+              )}
             >
               <span>提交</span>
               <span className="hidden @[560px]:inline">作者</span>
@@ -215,7 +224,7 @@ export function GraphView() {
             )}
           </div>
         </ResizablePanel>
-        <ResizableHandle className="bg-border" />
+        <ResizableHandle className="bg-border/70" />
         <ResizablePanel
           id="details"
           panelRef={detailsPanel}

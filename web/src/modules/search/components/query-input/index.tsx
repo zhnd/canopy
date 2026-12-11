@@ -20,7 +20,7 @@ export function QueryInput({ worktree }: QueryInputProps) {
       // opening the search view means typing a query (VS Code)
       autoFocus
       onFocus={onFocus}
-      className="font-mono text-[12.5px]"
+      className="font-mono text-[13px]"
     />
   );
 }

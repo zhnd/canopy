@@ -50,7 +50,7 @@ export function DiffSection() {
       </SettingRow>
       <SettingRow label="上下文行数" description="每处改动前后显示几行未改的代码，其余折叠，可点开">
         <Select value={context} onValueChange={setContext}>
-          <SelectTrigger aria-label="上下文行数" className="w-28 text-[12.5px]">
+          <SelectTrigger aria-label="上下文行数" className="w-28 text-[13px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">

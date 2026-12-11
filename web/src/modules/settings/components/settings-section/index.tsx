@@ -13,7 +13,7 @@ export function SettingsSection({
   return (
     <section>
       <div className="mb-2 flex items-baseline gap-3">
-        <h2 className="font-heading text-[15px] font-bold">{title}</h2>
+        <h2 className="font-heading text-[15px] font-semibold">{title}</h2>
         {action}
       </div>
       <div className="divide-y">{children}</div>

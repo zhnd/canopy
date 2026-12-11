@@ -17,6 +17,7 @@ export function ViewerHeader(props: Props) {
     openFile,
     showFileHistory,
     lineHistory,
+    git,
     wrap,
     blame,
     toggleWrap,
@@ -33,7 +34,7 @@ export function ViewerHeader(props: Props) {
           <span className="mx-1 h-3.5 w-px shrink-0 bg-border" aria-hidden />
         </>
       )}
-      <nav aria-label="文件路径" className="flex min-w-0 items-center text-[12.5px]">
+      <nav aria-label="文件路径" className="flex min-w-0 items-center text-[13px]">
         {parts.map((part, i) => {
           const last = i === parts.length - 1;
           return (
@@ -58,25 +59,27 @@ export function ViewerHeader(props: Props) {
       </IconAction>
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {children}
-        {lines && (
+        {lines && git && (
           <button
             type="button"
             onClick={() => lineHistory(path, lines.start, lines.end)}
-            className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
+            className="flex h-6 items-center gap-1 rounded-md px-1.5 text-[12.5px] text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
             title="哪些提交改过这几行（git log -L）"
           >
             <History className="size-3.5" />
             选中行的历史
           </button>
         )}
-        {!hideBlame && (
+        {!hideBlame && git && (
           <IconAction label="逐行追溯" keys="⌥B" pressed={blame} onClick={toggleBlame}>
             <UserRound className="size-3.5" />
           </IconAction>
         )}
-        <IconAction label="文件历史" onClick={() => showFileHistory(path)}>
-          <History className="size-3.5" />
-        </IconAction>
+        {git && (
+          <IconAction label="文件历史" onClick={() => showFileHistory(path)}>
+            <History className="size-3.5" />
+          </IconAction>
+        )}
         {!hideWrap && (
           <IconAction
             label={wrapDisabledReason ?? "自动换行"}

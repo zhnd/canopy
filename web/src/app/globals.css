@@ -60,69 +60,71 @@
 :root {
   --radius: 0.5rem;
 
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --primary: #0a0a0a;
-  --primary-foreground: #fafafa;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --accent: #ececec;
-  --accent-foreground: #0a0a0a;
+  --background: #fdfdfb;
+  --foreground: #1b1c19;
+  --card: #fdfdfb;
+  --card-foreground: #1b1c19;
+  --popover: #fdfdfb;
+  --popover-foreground: #1b1c19;
+  --primary: #1b1c19;
+  --primary-foreground: #fafaf8;
+  --secondary: #f1f2ee;
+  --secondary-foreground: #1b1c19;
+  --muted: #f1f2ee;
+  --muted-foreground: #74766f;
+  --accent: #ebece7;
+  --accent-foreground: #1b1c19;
   --destructive: #d52c36;
-  --border: #e5e5e5;
-  --input: #e0e0e0;
+  --border: #e4e5e0;
+  --input: #dcddd7;
   --ring: #009fff;
 
-  /* islands float on a cool grey canvas (not cream) */
-  --canvas: #efeff1;
-  --island: #ffffff;
-  --chrome: #ffffff;
-  --chrome-hover: #f2f2f4;
-  --chrome-active: #e9e9ec;
-  --surface-raised: #ffffff;
-  --surface-raised-border: #e5e5e5;
+  /* One card (the main area) on a softly tinted ground: the activity bar and
+     the side bar sit on the ground itself. Hover and selection are tints of
+     whatever they sit on, so they read the same on the ground and in the card. */
+  --canvas: #e6e8e3;
+  --island: #fdfdfb;
+  --chrome: #fdfdfb;
+  --chrome-hover: rgb(27 28 25 / 0.05);
+  --chrome-active: rgb(27 28 25 / 0.085);
+  --surface-raised: #fdfdfb;
+  --surface-raised-border: rgb(27 28 25 / 0.09);
   --signal: #009fff;
-  --signal-soft: #e6f2ff;
+  --signal-soft: rgb(0 159 255 / 0.12);
   --git-add: #18a46c;
   --git-mod: #009fff;
   --git-del: #d52c36;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #171717;
-  --card-foreground: #fafafa;
-  --popover: #171717;
-  --popover-foreground: #fafafa;
-  --primary: #fafafa;
-  --primary-foreground: #0a0a0a;
-  --secondary: #1d1d1d;
-  --secondary-foreground: #fafafa;
-  --muted: #1d1d1d;
-  --muted-foreground: #a3a3a3;
-  --accent: #262626;
-  --accent-foreground: #fafafa;
+  --background: #1b1c1a;
+  --foreground: #ededea;
+  --card: #1f201e;
+  --card-foreground: #ededea;
+  --popover: #222321;
+  --popover-foreground: #ededea;
+  --primary: #ededea;
+  --primary-foreground: #141513;
+  --secondary: #262725;
+  --secondary-foreground: #ededea;
+  --muted: #262725;
+  --muted-foreground: #9a9c95;
+  --accent: #2b2c29;
+  --accent-foreground: #ededea;
   --destructive: #ff2e3f;
-  --border: #232326;
-  --input: #2a2a2e;
+  --border: #2b2c29;
+  --input: #33342f;
   --ring: #009fff;
 
-  --canvas: #141415;
-  --island: #0a0a0a;
-  --chrome: #0a0a0a;
-  --chrome-hover: #17171a;
-  --chrome-active: #1b1b1f;
-  --surface-raised: #27272c;
-  --surface-raised-border: rgb(255 255 255 / 0.11);
+  --canvas: #121311;
+  --island: #1b1c1a;
+  --chrome: #1b1c1a;
+  --chrome-hover: rgb(237 237 234 / 0.055);
+  --chrome-active: rgb(237 237 234 / 0.09);
+  --surface-raised: #2a2b28;
+  --surface-raised-border: rgb(255 255 255 / 0.09);
   --signal: #009fff;
-  --signal-soft: #0f2238;
+  --signal-soft: rgb(0 159 255 / 0.18);
   --git-add: #07c480;
   --git-mod: #009fff;
   --git-del: #ff2e3f;
@@ -136,7 +138,6 @@
   body {
     @apply h-full overflow-hidden bg-canvas font-sans text-foreground antialiased;
     font-size: 13.5px;
-    font-feature-settings: "ss01";
   }
   :focus-visible {
     @apply outline-2 outline-offset-1 outline-ring;
@@ -147,10 +148,11 @@
 
 /* Defaults; a font chosen in the settings overrides its variables on <html>. */
 :root {
-  --app-font-ui: var(--font-quattro), "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-  --app-font-ui-heading: var(--font-duo), var(--app-font-ui);
+  /* the system's interface font (SF Pro, PingFang SC); iA Writer stays in the settings' choices */
+  --app-font-ui: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+  --app-font-ui-heading: var(--app-font-ui);
   --app-font-reading: var(--app-font-ui);
-  --app-font-reading-heading: var(--font-duo), var(--app-font-reading);
+  --app-font-reading-heading: var(--app-font-reading);
   --app-reading-size: 15px;
   --app-reading-line-height: 1.75;
   --app-font-code: var(--font-ia-mono), "SF Mono", Menlo, monospace;
@@ -178,13 +180,14 @@
   --diffs-line-height: 22px; /* = codeLineHeightPx(FONT_DEFAULTS) */
   --diffs-font-features: "liga" 0, "calt" 0;
   --diffs-gap-inline: 20px;
-  --diffs-light-bg: #ffffff;
-  --diffs-dark-bg: #0a0a0a;
+  --diffs-light-bg: #fdfdfb;
+  --diffs-dark-bg: #1b1c1a;
 
   --trees-font-family: var(--app-font-ui);
   --trees-font-size: 13px;
   --trees-level-gap: 10px;
-  --trees-bg-override: var(--island);
+  /* the file tree sits on the ground, with the rest of the side bar */
+  --trees-bg-override: var(--canvas);
   --trees-fg-override: var(--foreground);
   --trees-fg-muted-override: var(--muted-foreground);
   --trees-border-color-override: var(--border);

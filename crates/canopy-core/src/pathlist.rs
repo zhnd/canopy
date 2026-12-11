@@ -12,7 +12,7 @@ use ignore::{WalkBuilder, WalkState};
 use parking_lot::Mutex;
 use serde::Serialize;
 
-use crate::{Result, paths};
+use crate::{Result, paths, worktree};
 
 /// Stop collecting beyond this many entries; the client shows a notice.
 pub const MAX_PATHS: usize = 300_000;
@@ -33,6 +33,8 @@ pub fn list_all(root: &Path) -> Result<PathList> {
     WalkBuilder::new(root)
         .hidden(false)
         .follow_links(false)
+        // a plain folder's .gitignore files still hide what they list
+        .require_git(worktree::in_repository(root))
         .filter_entry(|e| e.file_name() != ".git")
         .build_parallel()
         .run(|| {

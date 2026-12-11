@@ -37,6 +37,8 @@ export type SlotConfig = {
   generic: string;
   /** Offer only monospaced installed fonts unless asked for all. */
   monoOnly: boolean;
+  /** The font used when none is chosen (stored as ""): a bundled name or a system value. */
+  fallback: string;
   bundled: readonly string[];
   system: readonly FontOption[];
   common: readonly FontOption[];
@@ -44,7 +46,8 @@ export type SlotConfig = {
 
 /**
  * What each font setting offers, before the machine's own fonts:
- * - bundled: the iA Writer fonts shipped with Canopy; the first is the default (stored as "")
+ * - bundled: the iA Writer fonts shipped with Canopy
+ * - fallback: the default, stored as "" (the system font for text, iA Writer Mono for code)
  * - system: the system's own fonts (SF, New York on macOS), reachable only by
  *   generic names: browsers do not give pages them by name
  * - common: fonts offered by name while the machine's list cannot be read
@@ -56,6 +59,7 @@ export const FONT_SLOTS = {
     name: "界面字体",
     generic: "sans-serif",
     monoOnly: false,
+    fallback: "system-ui",
     bundled: ["iA Writer Quattro", "iA Writer Duo"],
     system: [{ value: "system-ui", label: "系统字体" }],
     common: [
@@ -70,6 +74,7 @@ export const FONT_SLOTS = {
     name: "阅读字体",
     generic: "serif",
     monoOnly: false,
+    fallback: "system-ui",
     bundled: ["iA Writer Quattro", "iA Writer Duo", "iA Writer Mono"],
     system: [
       { value: "system-ui", label: "系统字体" },
@@ -88,6 +93,7 @@ export const FONT_SLOTS = {
     name: "代码字体",
     generic: "monospace",
     monoOnly: true,
+    fallback: "iA Writer Mono",
     bundled: ["iA Writer Mono"],
     system: [{ value: "ui-monospace", label: "系统等宽字体" }],
     common: [

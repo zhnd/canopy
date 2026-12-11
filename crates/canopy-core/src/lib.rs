@@ -53,27 +53,41 @@ pub struct Canopy {
 impl Canopy {
     // ---- projects and worktrees -----------------------------------------
 
-    /// The project a path belongs to (any folder inside it works), or an
-    /// error when there is no such folder or it is not in a git repository.
+    /// The project a path belongs to (any folder inside a repository works:
+    /// the project is the repository), or the folder itself when it is not
+    /// in a git repository; an error when there is no such folder.
     pub fn project(&self, path: &Path) -> Result<Project> {
         let path = path
             .canonicalize()
-            .map_err(|_| Error::ProjectMissing(format!("no such directory: {}", path.display())))?;
+            .ok()
+            .filter(|p| p.is_dir())
+            .ok_or_else(|| {
+                Error::ProjectMissing(format!("no such directory: {}", path.display()))
+            })?;
+        if !worktree::in_repository(&path) {
+            return Ok(Project::at(path, false));
+        }
         let main = worktree::main_root(&path).map_err(|e| {
             Error::ProjectMissing(format!("not a git repository: {} ({e})", path.display()))
         })?;
-        Ok(Project::at(main))
+        Ok(Project::at(main, true))
     }
 
-    /// The worktrees of the project at `path`.
+    /// The worktrees of the project at `path`; a plain folder is its own
+    /// one worktree.
     pub fn worktrees(&self, path: &Path) -> Result<Vec<Worktree>> {
         let project = self.project(path)?;
+        if !project.git {
+            return Ok(vec![Worktree::folder(project.path)]);
+        }
         worktree::list(&project.path)
     }
 
     /// Map a client-supplied worktree path to its canonical root, or refuse
-    /// it (404) when it is not an existing git worktree. Checked once per
-    /// worktree; a removed worktree fails at `canonicalize`.
+    /// it (404) when it is neither an existing git worktree nor a folder
+    /// outside any repository. A git worktree is checked once; a removed one
+    /// fails at `canonicalize`. A plain folder is checked every time (a few
+    /// `stat` calls), so one that becomes a repository is checked as one.
     pub fn authorize(&self, worktree: &str) -> Result<PathBuf> {
         let missing = || Error::WorktreeMissing(format!("not a git worktree: {worktree}"));
         let Ok(path) = Path::new(worktree).canonicalize() else {
@@ -82,6 +96,13 @@ impl Canopy {
         };
         if self.roots.read().contains(&path) {
             return Ok(path);
+        }
+        if !worktree::in_repository(&path) {
+            return if path.is_dir() {
+                Ok(path)
+            } else {
+                Err(missing())
+            };
         }
         // run from inside: git lists every worktree of the repository, this one included
         let listed = worktree::list(&path).map_err(|_| missing())?;
@@ -134,7 +155,11 @@ impl Canopy {
         Ok(fresh)
     }
 
+    /// Changes against HEAD; none in a plain folder.
     pub fn changes(&self, root: &Path) -> Result<Arc<Vec<git::Change>>> {
+        if !worktree::in_repository(root) {
+            return Ok(Arc::default());
+        }
         let Some(watch) = self.watches.get(root) else {
             return Ok(Arc::new(git::status(root)?)); // nobody watching: no cache
         };
@@ -299,12 +324,15 @@ impl Canopy {
         if let Some(w) = self.watches.get(root) {
             return Ok(w);
         }
+        if !worktree::in_repository(root) {
+            return self.watches.acquire(root, None); // a plain folder: its files only
+        }
         let git_dir = PathBuf::from(gitcli::run_string(
             root,
             &["rev-parse", "--absolute-git-dir"],
         )?);
         let git_dir = git_dir.canonicalize().unwrap_or(git_dir);
-        self.watches.acquire(root, &git_dir)
+        self.watches.acquire(root, Some(&git_dir))
     }
 
     fn repo(&self, root: &Path) -> Result<gix::Repository> {
@@ -316,5 +344,55 @@ impl Canopy {
         let local = ts.to_thread_local();
         repos.insert(root.to_path_buf(), ts);
         Ok(local)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    /// A folder outside git opens as a project of its own: one worktree,
+    /// its files (its .gitignore still applies), no changes.
+    #[test]
+    fn plain_folder_is_a_project() {
+        let dir = std::env::temp_dir().join(format!("canopy-plain-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("src")).unwrap();
+        fs::create_dir_all(dir.join("node_modules/x")).unwrap();
+        fs::write(dir.join("src/a.txt"), "hello").unwrap();
+        fs::write(dir.join("node_modules/x/b.js"), "").unwrap();
+        fs::write(dir.join(".gitignore"), "node_modules\n").unwrap();
+        let canonical = dir.canonicalize().unwrap();
+        assert!(
+            !worktree::in_repository(&canonical),
+            "temp dir must be outside git"
+        );
+
+        let canopy = Canopy::default();
+        let project = canopy.project(&dir.join("src/..")).unwrap();
+        assert!(!project.git);
+        assert_eq!(project.path, canonical);
+        let worktrees = canopy.worktrees(&dir).unwrap();
+        assert_eq!(worktrees.len(), 1);
+        assert!(worktrees[0].is_main && worktrees[0].branch.is_none());
+
+        let root = canopy.authorize(dir.to_str().unwrap()).unwrap();
+        assert_eq!(root, canonical);
+        assert!(canopy.changes(&root).unwrap().is_empty());
+        assert_eq!(
+            canopy.all_paths(&root).unwrap().paths,
+            ["src/a.txt", ".gitignore"]
+        );
+        drop(canopy.watch(&root).unwrap());
+
+        // a file is not a folder to open
+        assert!(canopy.project(&dir.join("src/a.txt")).is_err());
+        assert!(
+            canopy
+                .authorize(dir.join("src/a.txt").to_str().unwrap())
+                .is_err()
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 }

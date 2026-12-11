@@ -6,9 +6,9 @@ export function MoreButton({ left, onClick }: { left: number; onClick: () => voi
       <button
         type="button"
         onClick={onClick}
-        className="w-full px-2 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+        className="flex h-[30px] w-full items-center rounded-lg px-2 text-left text-[13px] text-muted-foreground hover:bg-chrome-hover hover:text-foreground"
       >
-        还有 {left.toLocaleString()} 个，继续显示
+        显示更多 · 还有 {left.toLocaleString()} 个
       </button>
     </li>
   );

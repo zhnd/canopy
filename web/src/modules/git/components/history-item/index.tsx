@@ -23,7 +23,7 @@ export function HistoryItem({ commit, note, selected, onClick, ...rest }: Props)
         <TimeLabel sec={commit.time} className="shrink-0 tabular-nums" />
         <span className="ml-auto shrink-0 font-mono">{commit.sha.slice(0, 7)}</span>
       </span>
-      {note && <span className="truncate font-mono text-[11px] text-muted-foreground">{note}</span>}
+      {note && <span className="truncate font-mono text-[11.5px] text-muted-foreground">{note}</span>}
     </button>
   );
 }

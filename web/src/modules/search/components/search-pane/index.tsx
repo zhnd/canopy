@@ -4,6 +4,8 @@ import { CaseSensitive, Regex, Search, WholeWord, X } from "lucide-react";
 
 import { PaneHeader, PaneMessage } from "@/components/pane";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { SEARCH_FIELD } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 import { QueryInput } from "../query-input";
 import { Results } from "../results";
@@ -19,7 +21,7 @@ export function SearchPane() {
     <div className="flex min-h-0 flex-1 flex-col">
       <PaneHeader title="搜索" hint="所有文件内容" />
       <div className="px-2.5 pb-2">
-        <InputGroup className="h-8 bg-background">
+        <InputGroup className={cn(SEARCH_FIELD, "h-8")}>
           <InputGroupAddon>
             <Search className="size-3.5" />
           </InputGroupAddon>
@@ -43,7 +45,7 @@ export function SearchPane() {
           </InputGroupAddon>
         </InputGroup>
         {state.dir && (
-          <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <span>范围</span>
             <span className="flex min-w-0 items-center gap-1 rounded-md bg-chrome-active py-0.5 pr-1 pl-2 text-foreground">
               <span className="truncate font-mono text-[11.5px]" title={state.dir}>

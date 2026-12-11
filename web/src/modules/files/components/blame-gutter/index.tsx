@@ -20,7 +20,7 @@ export function BlameGutter(props: Props) {
 
   return (
     <aside
-      className="relative shrink-0 overflow-hidden border-r bg-canvas/40 text-[12px]"
+      className="relative shrink-0 overflow-hidden border-r bg-muted/60 text-[12.5px]"
       style={{ width: BLAME_WIDTH }}
       aria-label="逐行追溯"
     >

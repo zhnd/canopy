@@ -29,7 +29,7 @@ export function BasePicker(props: Props) {
         <Button
           variant="outline"
           size="sm"
-          className="h-7 min-w-0 flex-1 justify-between gap-2 px-2 font-mono text-[12px]"
+          className="h-7 min-w-0 flex-1 justify-between gap-2 px-2 font-mono text-[12.5px]"
         >
           <span className="truncate">{value ? (isSha ? value.slice(0, 10) : value) : "选择分支"}</span>
           <ChevronsUpDown className="size-3 shrink-0 text-muted-foreground" />
@@ -42,7 +42,7 @@ export function BasePicker(props: Props) {
             {!q && suggestions.length > 0 && (
               <CommandGroup heading="常用">
                 {suggestions.map((s) => (
-                  <CommandItem key={s} value={`s:${s}`} onSelect={() => pick(s)} className="font-mono text-[12.5px]">
+                  <CommandItem key={s} value={`s:${s}`} onSelect={() => pick(s)} className="font-mono text-[13px]">
                     <Cloud className="size-3.5" />
                     {s}
                     {s === value && <Check className="ml-auto size-3.5" />}
@@ -58,7 +58,7 @@ export function BasePicker(props: Props) {
                     key={`${r.kind}:${r.name}`}
                     value={`${r.kind}:${r.name}`}
                     onSelect={() => pick(r.name)}
-                    className="font-mono text-[12.5px]"
+                    className="font-mono text-[13px]"
                   >
                     {icon(r)}
                     <span className="truncate">{r.name}</span>

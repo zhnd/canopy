@@ -18,7 +18,7 @@ export function PathForm(props: PathFormProps) {
         value={path}
         onChange={change}
         onKeyDown={keyDown}
-        placeholder="仓库路径，例如 ~/code/my-repo"
+        placeholder="文件夹路径，例如 ~/code/my-repo"
         className="h-8 font-mono text-xs"
         spellCheck={false}
       />

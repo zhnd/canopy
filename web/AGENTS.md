@@ -19,7 +19,7 @@ The structure follows the Next.js App Router docs ("store project files outside 
 
 `api/`, `components/`, `generated/` and `lib/` never import from `modules/`.
 
-**A route is one module.** A page is `import { Git } from "@/modules/git"; export default function Page() { return <Git />; }`. A new view is a route under `app/(workbench)` plus a module whose entry renders `Panels` (from `modules/workbench`). The workbench (title bar, activity bar, status bar, dialog, overlays) is the `(workbench)` layout and the module `modules/workbench`.
+**A route is one module.** A page is `import { Git } from "@/modules/git"; export default function Page() { return <Git />; }`. A new view is a route under `app/(workbench)` plus a module whose entry renders `Panels` (from `modules/workbench`). The workbench (title bar, activity bar, dialog, overlays) is the `(workbench)` layout and the module `modules/workbench`.
 
 **A module's files:**
 
@@ -65,7 +65,7 @@ Never import another module's component internals (`use-service.ts`, `libs.ts`, 
 - A saved store is one JSON file the app writes, `state/<name>.json` in its data folder (see Stores above). Follow the zustand docs: `persist` with `storage` (or `sharedStorage`) from `lib/state/storage.ts`, with data and actions in the store. Do not build your own persistence layer, and do not write migrations for versions that never shipped.
 - persist's `set` writes storage on every call: actions check with `get()` first and call `set` only when something changed.
 - The component that shows a piece of state subscribes to it with a selector; do not collect state in the workbench and pass it down. During render, get actions with `useXxx((s) => s.action)`; use `useXxx.getState()` only inside event handlers.
-- With the React Compiler on, a hook that reads module-level data must return it from `useSyncExternalStore`'s snapshot; data read beside the call is memoized and never updates (the status bar's "recent change" once never appeared).
+- With the React Compiler on, a hook that reads module-level data must return it from `useSyncExternalStore`'s snapshot; data read beside the call is memoized and never updates (a "recent change" label once never appeared).
 - `preferences` and `worktree-tabs` are shared by every window (`sharedStorage` in `lib/state/storage.ts`: after a write the app tells the other windows, which re-read the store); the other stores are "what this window is looking at". Anything the user expects to change everywhere at once must use `sharedStorage`: persist writes the whole record, so a window holding a stale copy undoes another window's change on its next write. The review marks, comments and project list are shared the same way.
 
 ## Components

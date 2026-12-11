@@ -5,7 +5,7 @@ import { FileStack, GitCompareArrows } from "lucide-react";
 import { TimeLabel } from "@/components/time-label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
+import { rankRefs } from "../../libs";
 import { Avatar } from "../avatar";
 import { ChangedFiles } from "../changed-files";
 import { FileViewToggle } from "../file-view-toggle";
@@ -22,61 +22,59 @@ export function CommitDetails(props: Props) {
   const c = q.data;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex max-h-[50%] shrink-0 flex-col border-b">
+      <div className="flex max-h-[50%] shrink-0 flex-col border-b border-border/70">
         <div className="min-h-0 overflow-y-auto px-4 pt-4 pb-3">
-          <p className="text-[14px] leading-snug font-bold">{c.subject}</p>
+          <p className="text-[15px] leading-snug font-semibold tracking-tight">{c.subject}</p>
           {body && (
             <>
               <p
                 ref={setBodyEl}
                 className={cn(
-                  "mt-2 text-[12.5px] leading-relaxed whitespace-pre-wrap text-foreground/75",
+                  "mt-2 text-[13px] leading-relaxed whitespace-pre-wrap text-foreground/70",
                   !expanded && "line-clamp-4",
                 )}
               >
                 {body}
               </p>
               {longBody && (
-                <button
-                  type="button"
-                  onClick={toggleExpanded}
-                  className="mt-1 text-[11.5px] text-signal hover:underline"
-                >
+                <button type="button" onClick={toggleExpanded} className="mt-1 text-[13px] text-signal hover:underline">
                   {expanded ? "收起" : "展开全文"}
                 </button>
               )}
             </>
           )}
-          <div className="mt-3 flex items-center gap-2 text-[12px] text-muted-foreground">
+          <div className="mt-3.5 flex items-center gap-2 text-[13px] text-muted-foreground">
             <Avatar name={c.author} size={20} />
             <span className="truncate text-foreground/85">{c.author}</span>
             <TimeLabel sec={c.time} className="shrink-0" />
             <span className="ml-auto shrink-0 font-mono">{c.sha.slice(0, 7)}</span>
           </div>
           {c.refs.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1">
-              {c.refs.slice(0, 8).map((r) => (
-                <RefBadge key={`${r.kind}:${r.name}`} r={r} />
-              ))}
-              {c.refs.length > 8 && <span className="text-[11px] text-muted-foreground">+{c.refs.length - 8}</span>}
+            <div className="mt-3 flex flex-wrap gap-1">
+              {rankRefs(c.refs)
+                .slice(0, 8)
+                .map((r) => (
+                  <RefBadge key={`${r.kind}:${r.name}`} r={r} />
+                ))}
+              {c.refs.length > 8 && <span className="text-[11.5px] text-muted-foreground">+{c.refs.length - 8}</span>}
             </div>
           )}
         </div>
         {/* Primary actions stay pinned below the scrollable message so they are never clipped */}
-        <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-border/60 bg-canvas/30 px-4 py-2.5">
+        <div className="flex shrink-0 flex-wrap gap-1.5 px-4 pb-3.5">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="h-7 gap-1.5 text-[12px]"
+            className="h-7 gap-1.5 rounded-lg bg-chrome-hover text-[13px] font-normal shadow-none hover:bg-chrome-active"
             onClick={() => actions.openCommit(c.sha)}
           >
             <FileStack className="size-3.5" />
             查看全部 diff
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="h-7 gap-1.5 text-[12px]"
+            className="h-7 gap-1.5 rounded-lg bg-chrome-hover text-[13px] font-normal shadow-none hover:bg-chrome-active"
             onClick={() => actions.compareWith(c.sha)}
           >
             <GitCompareArrows className="size-3.5" />
@@ -84,9 +82,9 @@ export function CommitDetails(props: Props) {
           </Button>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2 px-3.5 pt-3 pb-1 text-[12.5px] font-bold text-muted-foreground">
+      <div className="flex shrink-0 items-center gap-2 px-4 pt-3.5 pb-1.5 text-[13px] font-semibold text-muted-foreground">
         <span>{c.files.length} 个文件</span>
-        <span className="font-mono text-[11.5px] font-normal">
+        <span className="font-mono text-[12.5px] font-normal">
           <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
         </span>
         <span className="ml-auto">

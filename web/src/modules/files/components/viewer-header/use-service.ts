@@ -4,6 +4,7 @@ import { useEditor } from "@/lib/editor-links";
 
 import { usePreferences } from "@/lib/state/preferences";
 import { useLineHistory, useShowFileHistory } from "@/modules/git/navigation";
+import { useIsGit } from "@/modules/workbench/worktree";
 
 import { useOpenFile, useRevealInExplorer } from "../../navigation";
 import type { Props } from "./types";
@@ -13,6 +14,8 @@ export function useService({ path }: Props) {
   const openFile = useOpenFile();
   const showFileHistory = useShowFileHistory();
   const lineHistory = useLineHistory();
+  // a plain folder has no history or blame
+  const git = useIsGit();
   const wrap = usePreferences((s) => s.wrap);
   const blame = usePreferences((s) => s.blame);
   const toggleWrap = usePreferences((s) => s.toggleWrap);
@@ -28,6 +31,7 @@ export function useService({ path }: Props) {
   const editor = useEditor();
   return {
     editor,
+    git,
     reveal,
     openFile,
     showFileHistory,

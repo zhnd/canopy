@@ -24,7 +24,7 @@ export type { DiffComments, DiffSource } from "./types";
 export { useDiffStyle } from "./use-service";
 
 export function DiffViewer(props: Props) {
-  const { path, worktree, banner, leading, actions, inlineNav, modeSwitch, comments, placeholder } = props;
+  const { path, worktree, banner, leading, actions, modeSwitch, comments, placeholder } = props;
   const {
     handle,
     setScroller,
@@ -66,26 +66,22 @@ export function DiffViewer(props: Props) {
             <span className="text-git-del">−{stats.del}</span>
           </span>
         )}
-        {inlineNav && (
-          <>
-            {stops.length > 0 && (
-              <span className="ml-1 flex items-center">
-                <IconAction label="上一处改动" keys="⇧F7" onClick={() => go(-1)}>
-                  <ArrowUp className="size-3.5" />
-                </IconAction>
-                <span className="min-w-10 text-center text-[11.5px] text-muted-foreground tabular-nums">
-                  {at < 0 ? stops.length : `${at + 1}/${stops.length}`}
-                </span>
-                <IconAction label="下一处改动" keys="F7" onClick={() => go(1)}>
-                  <ArrowDown className="size-3.5" />
-                </IconAction>
-              </span>
-            )}
-            <IconAction label="忽略空白（git diff -w）" pressed={ignoreWhitespace} onClick={toggleIgnoreWhitespace}>
-              <Pilcrow className="size-3.5" />
+        {stops.length > 0 && (
+          <span className="ml-1 flex items-center">
+            <IconAction label="上一处改动" keys="⇧F7" onClick={() => go(-1)}>
+              <ArrowUp className="size-3.5" />
             </IconAction>
-          </>
+            <span className="min-w-10 text-center text-[11.5px] text-muted-foreground tabular-nums">
+              {at < 0 ? stops.length : `${at + 1}/${stops.length}`}
+            </span>
+            <IconAction label="下一处改动" keys="F7" onClick={() => go(1)}>
+              <ArrowDown className="size-3.5" />
+            </IconAction>
+          </span>
         )}
+        <IconAction label="忽略空白（git diff -w）" pressed={ignoreWhitespace} onClick={toggleIgnoreWhitespace}>
+          <Pilcrow className="size-3.5" />
+        </IconAction>
         {fluid && comments?.annotations.some((a) => a.side === "deletions") && (
           <span className="text-[11.5px] text-muted-foreground">旧代码上的评论在左右对比里显示</span>
         )}

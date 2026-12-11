@@ -25,14 +25,14 @@ export function UpdateButton() {
           disabled={!ready || restarting}
           onClick={restart}
           className={cn(
-            "relative flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors",
-            ready && "text-foreground hover:bg-black/[0.045] dark:hover:bg-white/[0.06]",
+            "relative flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors",
+            ready && "text-foreground hover:bg-chrome-hover",
           )}
         >
           {restarting ? (
-            <LoaderCircle className="size-[18px] animate-spin stroke-[1.6]" />
+            <LoaderCircle className="size-[21px] animate-spin stroke-[1.5]" />
           ) : (
-            <ArrowDownToLine className={cn("size-[18px] stroke-[1.6]", !ready && "animate-pulse")} />
+            <ArrowDownToLine className={cn("size-[21px] stroke-[1.5]", !ready && "animate-pulse")} />
           )}
           {ready && !restarting && (
             <span className="absolute top-1 right-1 size-2 rounded-full bg-signal ring-2 ring-canvas" />
@@ -43,7 +43,7 @@ export function UpdateButton() {
         {ready ? (
           <>
             <span>重启以更新到 Canopy {update.version}</span>
-            <span className="text-[11px] opacity-70">当前 {update.current}，不重启的话退出时自动安装</span>
+            <span className="text-[11.5px] opacity-70">当前 {update.current}，不重启的话退出时自动安装</span>
           </>
         ) : (
           <span>正在下载 Canopy {update.version}…</span>

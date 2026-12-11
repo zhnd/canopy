@@ -15,9 +15,9 @@ export type { SegmentedOption, SegmentedProps } from "./types";
 // written out in full: Tailwind only builds the classes it finds in the source
 const CHOSEN = [
   "aria-checked:bg-surface-raised aria-checked:font-medium aria-checked:text-foreground",
-  "aria-checked:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]",
+  "aria-checked:shadow-[0_0_0_0.5px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.07)]",
   "data-[state=on]:bg-surface-raised data-[state=on]:font-medium data-[state=on]:text-foreground",
-  "data-[state=on]:shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)]",
+  "data-[state=on]:shadow-[0_0_0_0.5px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.07)]",
 ].join(" ");
 
 const GROUP = { md: "h-7 rounded-lg", sm: "h-7 rounded-lg", icon: "h-6.5 rounded-md" } as const satisfies Record<
@@ -25,8 +25,8 @@ const GROUP = { md: "h-7 rounded-lg", sm: "h-7 rounded-lg", icon: "h-6.5 rounded
   string
 >;
 const ITEM = {
-  md: "h-6 gap-1.5 rounded-md px-2.5 text-[12.5px]",
-  sm: "h-6 gap-1.5 rounded-md px-2.5 text-[12px]",
+  md: "h-6 gap-1.5 rounded-md px-2.5 text-[13px]",
+  sm: "h-6 gap-1.5 rounded-md px-2.5 text-[13px]",
   icon: "h-5.5 rounded px-1.5",
 } as const;
 
@@ -43,7 +43,7 @@ export function Segmented({ label, value, options, onChange, size = "md", iconOn
       value={value}
       onValueChange={(v) => v && onChange(v)}
       aria-label={label}
-      className={cn("gap-0 bg-chrome-active p-0.5", GROUP[variant], className)}
+      className={cn("gap-0 bg-chrome-hover p-0.5", GROUP[variant], className)}
     >
       {options.map(({ value: v, label: text, icon: Icon, hint }) => {
         const item = (

@@ -28,7 +28,7 @@ export function People(props: Props) {
                 type="button"
                 onClick={() => setDays(w.days)}
                 className={cn(
-                  "rounded px-1.5 text-[11.5px] hover:text-foreground",
+                  "rounded-md px-1.5 text-[12.5px] leading-5 hover:text-foreground",
                   days === w.days && "bg-chrome-active text-foreground",
                 )}
               >
@@ -51,7 +51,7 @@ export function People(props: Props) {
               <button
                 type="button"
                 onClick={() => actions.showInGraph(`@${c.email}`)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left hover:bg-chrome-hover"
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-chrome-hover"
                 title={`${c.name} <${c.email}>\n第一次提交 ${absTime(c.first)}，最近一次 ${absTime(c.last)}\n单击在提交图中只看 TA 的提交`}
               >
                 <Avatar name={c.name} size={20} />
@@ -70,7 +70,7 @@ export function People(props: Props) {
                     />
                   </span>
                 </span>
-                <TimeLabel sec={c.last} className="min-w-14 shrink-0 text-right text-[11px] text-muted-foreground" />
+                <TimeLabel sec={c.last} className="min-w-14 shrink-0 text-right text-[12.5px] text-muted-foreground" />
               </button>
             </li>
           ))}

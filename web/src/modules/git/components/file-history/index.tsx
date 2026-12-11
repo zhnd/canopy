@@ -15,7 +15,7 @@ export function FileHistory(props: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="flex items-center gap-1.5 px-3.5 pb-1.5 text-[12px] text-muted-foreground">
+      <p className="flex items-center gap-1.5 px-3.5 pb-1.5 text-[12.5px] text-muted-foreground">
         <History className="size-3.5" />
         <span className="truncate text-foreground">{name}</span>
         {range && (

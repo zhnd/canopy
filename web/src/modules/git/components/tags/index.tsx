@@ -1,6 +1,5 @@
 "use client";
 
-import { Tag } from "lucide-react";
 import { api } from "@/api";
 
 import { ListContextMenu } from "@/components/list-context-menu";
@@ -52,9 +51,8 @@ export function Tags(props: Props) {
             {r.data.items.map((t) => (
               <li key={t.name} data-menu-key={t.name}>
                 <button type="button" onClick={() => actions.openCommit(t.sha)} className={REPO_ROW} title={t.subject}>
-                  <Tag className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 truncate">{t.name}</span>
-                  <TimeLabel sec={t.time} className="ml-auto shrink-0 text-[11px] text-muted-foreground" />
+                  <span className="min-w-0 truncate text-foreground/85">{t.name}</span>
+                  <TimeLabel sec={t.time} className="ml-auto shrink-0 pl-2 text-[12.5px] text-muted-foreground" />
                 </button>
               </li>
             ))}

@@ -28,7 +28,7 @@ export function FontList(props: FontListProps) {
                 style={{ transform: `translateY(${v.start}px)` }}
               >
                 {row.kind === "heading" ? (
-                  <div className="px-2 pt-2.5 pb-1 text-[11px] text-muted-foreground">{row.label}</div>
+                  <div className="px-2 pt-2.5 pb-1 text-[11.5px] text-muted-foreground">{row.label}</div>
                 ) : row.kind === "note" ? (
                   <p className="px-2 py-2 text-[11.5px] leading-[1.5] text-muted-foreground">{row.label}</p>
                 ) : (
@@ -44,7 +44,7 @@ export function FontList(props: FontListProps) {
             );
           })}
         </div>
-        {rows.length === 0 && <p className="px-2 py-3 text-[12px] text-muted-foreground">没有匹配的字体</p>}
+        {rows.length === 0 && <p className="px-2 py-3 text-[12.5px] text-muted-foreground">没有匹配的字体</p>}
       </div>
     </div>
   );

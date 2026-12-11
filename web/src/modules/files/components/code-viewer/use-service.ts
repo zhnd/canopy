@@ -5,24 +5,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type FileContent, keys } from "@/api";
 import { useCodeThemeType } from "@/lib/highlight";
 import { useCodeLineHeight, usePreferences } from "@/lib/state/preferences";
+import { useIsGit } from "@/modules/workbench/worktree";
 
 import { useGoToDefinition } from "../../definition";
 import { unrenderable } from "../../libs";
-import { useLineBlame } from "../../line-blame-store";
 import { useFindShortcut, type ViewerHandle } from "../../viewer";
+import { blameText } from "./libs";
 import type { Props } from "./types";
 
 export function useService({ worktree, path, lines = null, onSelectLines, source }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const goToDefinition = useGoToDefinition(worktree);
-  // the line under the pointer, for the status bar's blame of the working file
-  const setHoverLine = useLineBlame((s) => s.setHoverLine);
-  const onLineHover = source ? () => {} : setHoverLine;
-  // blame and "source / changes" only make sense for the working copy
+  // blame and "source / changes" only make sense for the working copy of a repository
+  const git = useIsGit();
   const blame = usePreferences((s) => s.blame);
   const wrap = usePreferences((s) => s.wrap);
-  const blameOn = blame && !source;
+  const blameOn = blame && !source && git;
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const { onLineEnter, onLineLeave } = useLineBlame(worktree, path, !source && !blameOn && git, scroller);
   const q = useQuery({
     queryKey: source?.queryKey ?? keys.file(worktree, path),
     queryFn: (): Promise<FileContent | null> => (source ? source.load() : api.file(worktree, path)),
@@ -81,7 +81,8 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
     themeType,
     handle,
     goToDefinition,
-    onLineHover,
+    onLineEnter,
+    onLineLeave,
     wrap,
     blameOn,
     scroller,
@@ -93,4 +94,57 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
     lineCount,
     lines,
   };
+}
+
+/**
+ * The hovered line's blame at the end of the line (GitLens). The file's blame
+ * is read on the first hover (and shared with the blame gutter); the text is
+ * put on the line element itself, so a pointer move re-renders nothing.
+ * Scrolling clears it: the virtual list reuses line elements for other lines.
+ */
+function useLineBlame(worktree: string, path: string, enabled: boolean, scroller: HTMLElement | null) {
+  const [wanted, setWanted] = useState<string | null>(null);
+  const timeFormat = usePreferences((s) => s.timeFormat);
+  const q = useQuery({
+    queryKey: keys.blame(worktree, path),
+    queryFn: () => api.blame(worktree, path),
+    retry: false,
+    staleTime: 60_000,
+    enabled: enabled && wanted === path,
+  });
+  const hovered = useRef<{ el: HTMLElement; line: number } | null>(null);
+
+  const clear = useCallback(() => {
+    hovered.current?.el.removeAttribute("data-canopy-blame");
+  }, []);
+  const show = useCallback(() => {
+    const h = hovered.current;
+    const text = h && q.data ? blameText(q.data, h.line, timeFormat) : null;
+    if (h && text) h.el.setAttribute("data-canopy-blame", text);
+  }, [q.data, timeFormat]);
+
+  // the blame arrived (or changed with the file) while a line is hovered
+  useEffect(() => {
+    clear();
+    show();
+  }, [clear, show]);
+
+  useEffect(() => {
+    if (!scroller) return;
+    scroller.addEventListener("scroll", clear, { passive: true });
+    return () => scroller.removeEventListener("scroll", clear);
+  }, [scroller, clear]);
+
+  const onLineEnter = ({ lineNumber, lineElement }: { lineNumber: number; lineElement: HTMLElement }) => {
+    if (!enabled) return;
+    if (wanted !== path) setWanted(path);
+    clear();
+    hovered.current = { el: lineElement, line: lineNumber };
+    show();
+  };
+  const onLineLeave = () => {
+    clear();
+    hovered.current = null;
+  };
+  return { onLineEnter, onLineLeave };
 }

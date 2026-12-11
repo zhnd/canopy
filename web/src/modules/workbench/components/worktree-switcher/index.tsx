@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDiff, History, Lock, MessageSquare, Plus } from "lucide-react";
+import { ChevronDown, FileDiff, History, Lock, MessageSquare } from "lucide-react";
 
 import type { Worktree } from "@/api";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -14,7 +14,8 @@ import type { WorktreeSwitcherProps } from "./types";
 import { useService } from "./use-service";
 
 /** A small mark after the branch name; never shrinks, the name truncates first. */
-const TAG = "shrink-0 rounded border px-1 font-sans text-[10.5px] leading-4 whitespace-nowrap text-muted-foreground";
+const TAG =
+  "shrink-0 rounded bg-chrome-hover px-1 font-sans text-[11px] leading-4 whitespace-nowrap text-muted-foreground";
 
 /**
  * Every worktree of the project, to open one as a tab: the open ones first
@@ -40,7 +41,7 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
       >
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className={cn("truncate font-mono text-[12.5px]", w.path === worktree && "font-semibold")}>
+            <span className={cn("truncate font-mono text-[13px]", w.path === worktree && "font-semibold")}>
               {worktreeLabel(w)}
             </span>
             {w.is_main && <span className={TAG}>主</span>}
@@ -49,14 +50,14 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
           </span>
           {/* cut from the left: the end of a path tells worktrees apart */}
           <span
-            className="truncate text-left font-mono text-[11px] text-muted-foreground [direction:rtl]"
+            className="truncate text-left font-mono text-[11.5px] text-muted-foreground [direction:rtl]"
             title={w.path}
           >
             <bdi>{worktreeLocation(w, mainPath)}</bdi>
           </span>
         </div>
         {(left.comments > 0 || left.stale > 0 || dirty !== null) && (
-          <span className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
+          <span className="flex shrink-0 items-center gap-2 text-[11.5px] tabular-nums">
             {dirty !== null && (
               <span
                 className={cn("flex items-center gap-0.5", dirty ? "text-git-add" : "text-muted-foreground")}
@@ -87,8 +88,8 @@ export function WorktreeSwitcher(props: WorktreeSwitcherProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={cn(WIDGET, "px-2")} aria-label="打开工作区" title="打开工作区">
-          <Plus className="size-4 text-muted-foreground" />
+        <button type="button" className={cn(WIDGET, "shrink-0 px-1.5")} aria-label="打开工作区" title="打开工作区">
+          <ChevronDown className="size-4 text-muted-foreground" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[28rem] p-0">

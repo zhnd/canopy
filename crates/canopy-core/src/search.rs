@@ -17,7 +17,7 @@ use ignore::{WalkBuilder, WalkState};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
-use crate::{Error, Result, paths};
+use crate::{Error, Result, paths, worktree};
 
 const MAX_MATCHES: usize = 5_000;
 const MAX_MATCHES_PER_FILE: usize = 200;
@@ -93,6 +93,8 @@ pub fn search(root: &Path, query: &SearchQuery, cancel: &AtomicBool) -> Result<S
     WalkBuilder::new(&start)
         .hidden(false)
         .follow_links(false)
+        // as the path list: a plain folder's .gitignore files still apply
+        .require_git(worktree::in_repository(root))
         .max_filesize(Some(MAX_FILE_BYTES))
         .filter_entry(|e| e.file_name() != ".git")
         .build_parallel()

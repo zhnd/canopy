@@ -3,6 +3,8 @@
 import { Search, X } from "lucide-react";
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { SEARCH_FIELD } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 import { useService } from "./use-service";
 
@@ -10,7 +12,7 @@ import { useService } from "./use-service";
 export function GraphSearch({ worktree }: { worktree: string }) {
   const { text, setText, onKeyDown, clear } = useService({ worktree });
   return (
-    <InputGroup className="h-8 max-w-md flex-1 bg-background">
+    <InputGroup className={cn(SEARCH_FIELD, "h-8 max-w-md flex-1")}>
       <InputGroupAddon>
         <Search className="size-3.5" />
       </InputGroupAddon>
@@ -21,7 +23,7 @@ export function GraphSearch({ worktree }: { worktree: string }) {
         placeholder="搜索说明、@作者、file:路径、branch:分支、#提交号"
         aria-label="搜索提交"
         spellCheck={false}
-        className="text-[12.5px]"
+        className="text-[13px]"
       />
       {text && (
         <InputGroupAddon align="inline-end">

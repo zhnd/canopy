@@ -2,7 +2,7 @@
 export function CodePreview() {
   return (
     <pre
-      className="mt-2 overflow-x-auto rounded-lg border bg-canvas/50 px-4 py-3 text-foreground/90"
+      className="mt-2 overflow-x-auto rounded-lg border bg-muted/60 px-4 py-3 text-foreground/90"
       style={{
         fontFamily: "var(--diffs-font-family)",
         fontSize: "var(--diffs-font-size)",

@@ -30,3 +30,11 @@ export function diffStats(files: CommitFile[]) {
 
 /** A blob id as the diff view takes it: null for git's all-zero id (no blob). */
 export const blobId = (oid: string) => (NULL_OID.test(oid) ? null : oid);
+
+/** Which ref a commit row shows first: the checked-out branch, then local branches, tags, remotes. */
+const REF_ORDER: Record<string, number> = { head: 0, detached_head: 0, branch: 1, tag: 2, remote: 3 };
+
+/** A commit's refs, the one a row shows first at the front. */
+export function rankRefs<T extends { kind: string }>(refs: readonly T[]): T[] {
+  return [...refs].sort((a, b) => (REF_ORDER[a.kind] ?? 9) - (REF_ORDER[b.kind] ?? 9));
+}

@@ -2,6 +2,12 @@
 
 export type Project = { name: string, 
 /**
- * Canonical path of the main worktree (or the bare repo dir).
+ * Canonical path of the main worktree (or the bare repo dir), or of
+ * the folder.
  */
-path: string, };
+path: string, 
+/**
+ * A git repository; `false` for a plain folder, which has its files
+ * only: no changes, history or other worktrees.
+ */
+git: boolean, };

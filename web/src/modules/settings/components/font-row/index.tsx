@@ -27,7 +27,7 @@ export const FontRowItem = memo(function FontRowItem({ row, active, current, onH
       <span className="min-w-0 flex-1 truncate" style={font ? { fontFamily: font.family } : undefined}>
         {row.label}
       </span>
-      {font?.note && <span className="shrink-0 text-[11px] text-muted-foreground">{font.note}</span>}
+      {font?.note && <span className="shrink-0 text-[11.5px] text-muted-foreground">{font.note}</span>}
       {current && <Check className="size-3.5 shrink-0" />}
     </button>
   );

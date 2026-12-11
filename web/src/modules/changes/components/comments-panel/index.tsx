@@ -32,13 +32,13 @@ export function CommentsPanel() {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-96 p-0">
         <div className="flex items-center justify-between border-b px-3 py-2">
-          <span className="text-[13px] font-bold">
+          <span className="text-[13px] font-semibold">
             {count} 条评论 · {files.length} 个文件
           </span>
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-[12px] text-muted-foreground"
+            className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground"
             onClick={clear}
           >
             <Trash2 className="size-3.5" />
@@ -51,7 +51,7 @@ export function CommentsPanel() {
               <button
                 type="button"
                 onClick={() => show(f.path)}
-                className="w-full truncate rounded px-2 py-0.5 text-left font-mono text-[12px] text-foreground/85 hover:bg-chrome-hover"
+                className="w-full truncate rounded px-2 py-0.5 text-left font-mono text-[12.5px] text-foreground/85 hover:bg-chrome-hover"
                 title={`查看 ${f.path} 的改动`}
               >
                 {f.path}
@@ -68,7 +68,7 @@ export function CommentsPanel() {
                     type="button"
                     onClick={() => show(f.path)}
                     className={cn(
-                      "flex min-w-0 flex-1 gap-2 px-1 py-1 text-left text-[12.5px]",
+                      "flex min-w-0 flex-1 gap-2 px-1 py-1 text-left text-[13px]",
                       skipped.has(c.id) && "text-muted-foreground",
                     )}
                   >

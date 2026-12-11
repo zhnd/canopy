@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { WelcomeRow } from "../welcome-row";
 import { WelcomeSection } from "../welcome-section";
-import { LETTER, SHORTCUTS } from "./constants";
+import { LETTER } from "./constants";
 import type { Props } from "./types";
 import { useService } from "./use-service";
 
@@ -17,17 +17,21 @@ import { useService } from "./use-service";
  */
 export function Welcome(props: Props) {
   const { changes, recent, onOpen, onOpenChange } = props;
-  const { projectName, current, branch, shownChanges } = useService(props);
+  const { projectName, current, branch, git, shownChanges, shortcuts } = useService(props);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <article className="mx-auto max-w-[36rem] px-10 pt-[12vh] pb-20">
-        <h1 className="font-heading text-[34px] leading-[1.15] font-bold tracking-[-0.01em]">{projectName}</h1>
-        <p className="mt-2 font-mono text-[13px] text-muted-foreground">{branch}</p>
+        <h1 className="font-heading text-[34px] leading-[1.15] font-semibold tracking-[-0.01em]">{projectName}</h1>
+        <p className="mt-2 font-mono text-[13px] break-all text-muted-foreground">{branch}</p>
 
         <p className="mt-8 text-[16px] leading-[1.8] text-foreground/80">
-          {changes.length > 0 ? (
+          {!git ? (
             <>
-              这个工作区有 <span className="font-bold text-foreground">{changes.length} 个文件</span>
+              这个文件夹不在 git 仓库里：可以浏览文件、搜索内容，文件有变动时文件树会实时更新；没有改动对比和提交历史。
+            </>
+          ) : changes.length > 0 ? (
+            <>
+              这个工作区有 <span className="font-semibold text-foreground">{changes.length} 个文件</span>
               相对 HEAD 有改动
               {current?.head && (
                 <>
@@ -47,7 +51,7 @@ export function Welcome(props: Props) {
               const [letter, tone] = LETTER[c.kind];
               return (
                 <WelcomeRow key={c.path} path={c.path} onClick={() => onOpenChange(c)}>
-                  <span className={cn("w-3 font-mono text-[11.5px] font-bold", tone)}>{letter}</span>
+                  <span className={cn("w-3 font-mono text-[11.5px] font-semibold", tone)}>{letter}</span>
                 </WelcomeRow>
               );
             })}
@@ -69,7 +73,7 @@ export function Welcome(props: Props) {
 
         <WelcomeSection title="快捷键">
           <dl className="grid grid-cols-[7rem_1fr] gap-y-2.5 pt-1 text-[14px]">
-            {SHORTCUTS.map((s) => (
+            {shortcuts.map((s) => (
               <Fragment key={s.label}>
                 <dt>
                   <KbdGroup>

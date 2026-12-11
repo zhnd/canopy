@@ -3,7 +3,7 @@ import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useSt
 
 import { queries } from "@/api";
 import { useOpenCommit } from "@/modules/git/navigation";
-import { useOpenWorktree } from "@/modules/workbench/worktree";
+import { useIsGit, useOpenWorktree } from "@/modules/workbench/worktree";
 
 import { useEditorStore } from "../../editor-store";
 import { fuzzyFilter, splitLineSuffix } from "../../fuzzy";
@@ -43,8 +43,9 @@ export function useService() {
   // Opened via ⌃G: bare digits mean a line, even if the ":" got typed over.
   const gotoMode = initialQuery === ":";
   const parse = (raw: string) => splitLineSuffix(gotoMode && /^\d+$/.test(raw.trim()) ? `:${raw.trim()}` : raw.trim());
-  // ">" runs a command, "#" opens a commit by its id (VS Code, Tower's Quick Actions)
-  const mode = input.startsWith(">") ? "command" : input.startsWith("#") ? "commit" : "file";
+  // ">" runs a command, "#" opens a commit by its id (VS Code, Tower's Quick Actions); a plain folder has no commits
+  const git = useIsGit();
+  const mode = input.startsWith(">") ? "command" : git && input.startsWith("#") ? "commit" : "file";
   const commands = useCommands();
   const commandHits = mode === "command" ? filterCommands(commands, input.slice(1)) : [];
   const commitId = mode === "commit" && /^[0-9a-f]{4,40}$/i.test(input.slice(1).trim()) ? input.slice(1).trim() : null;

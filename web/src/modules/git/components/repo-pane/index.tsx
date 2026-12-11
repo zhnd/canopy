@@ -3,6 +3,8 @@
 import { Search, X } from "lucide-react";
 
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { SEARCH_FIELD } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 import { LocalBranches } from "../local-branches";
 import { People } from "../people";
@@ -20,7 +22,7 @@ export function RepoPane() {
   const { worktree, actions, section, filtered, filterText, setFilterText, q } = useService();
 
   const filter = filtered ? (
-    <InputGroup className="h-8 bg-background">
+    <InputGroup className={cn(SEARCH_FIELD, "h-8")}>
       <InputGroupAddon>
         <Search className="size-3.5" />
       </InputGroupAddon>
@@ -31,7 +33,7 @@ export function RepoPane() {
         placeholder={section === "tags" ? "筛选标签" : "筛选分支"}
         aria-label={section === "tags" ? "筛选标签" : "筛选分支"}
         spellCheck={false}
-        className="text-[12.5px]"
+        className="text-[13px]"
       />
       {filterText && (
         <InputGroupAddon align="inline-end">

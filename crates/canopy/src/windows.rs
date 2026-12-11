@@ -4,7 +4,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    AppHandle, Emitter, EventTarget, Manager, Runtime, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
 
 /// Run in every page before its own scripts: the styles need the platform
 /// before the first paint (on macOS the title bar leaves room for the
@@ -79,8 +82,17 @@ pub fn focus<R: Runtime>(app: &AppHandle<R>) {
 pub const NEW_WINDOW: &str = "new-window";
 pub const CHECK_UPDATE: &str = "check-update";
 
-/// The macOS menu bar: the standard items (the Edit menu is what makes copy
-/// and paste work in the page), a new window, and "check for updates".
+/// Menu items the page carries out, in the window that has the focus: the
+/// app sends their id as the `menu` event (`web/src/modules/workbench/use-menu.ts`).
+const PAGE_ITEMS: [&str; 4] = ["quick-open", "open-project", "settings", "toggle-live"];
+
+/// The event the page's menu items are sent as.
+const MENU_EVENT: &str = "menu";
+
+/// The menu bar: the standard items (the Edit menu is what makes copy and
+/// paste work in the page), a new window, "check for updates", and the
+/// page's own commands (quick open, open a project, settings, pausing live
+/// updates), which the page has no buttons for.
 pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let sep = || PredefinedMenuItem::separator(app);
     let app_menu = Submenu::with_items(
@@ -90,6 +102,8 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         &[
             &PredefinedMenuItem::about(app, Some("关于 Canopy"), None)?,
             &MenuItem::with_id(app, CHECK_UPDATE, "检查更新…", true, None::<&str>)?,
+            &sep()?,
+            &MenuItem::with_id(app, "settings", "设置…", true, Some("CmdOrCtrl+,"))?,
             &sep()?,
             &PredefinedMenuItem::services(app, Some("服务"))?,
             &sep()?,
@@ -106,6 +120,9 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         true,
         &[
             &MenuItem::with_id(app, NEW_WINDOW, "新建窗口", true, Some("CmdOrCtrl+N"))?,
+            &MenuItem::with_id(app, "open-project", "打开项目…", true, Some("CmdOrCtrl+O"))?,
+            &sep()?,
+            &MenuItem::with_id(app, "quick-open", "快速打开…", true, Some("CmdOrCtrl+P"))?,
             &sep()?,
             &PredefinedMenuItem::close_window(app, Some("关闭窗口"))?,
         ],
@@ -128,7 +145,17 @@ pub fn menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         app,
         "显示",
         true,
-        &[&PredefinedMenuItem::fullscreen(app, Some("进入全屏幕"))?],
+        &[
+            &MenuItem::with_id(
+                app,
+                "toggle-live",
+                "暂停 / 继续实时更新",
+                true,
+                None::<&str>,
+            )?,
+            &sep()?,
+            &PredefinedMenuItem::fullscreen(app, Some("进入全屏幕"))?,
+        ],
     )?;
     let window = Submenu::with_items(
         app,
@@ -151,6 +178,18 @@ pub fn on_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
         }
         CHECK_UPDATE => {
             tauri::async_runtime::spawn(crate::updates::check(app.clone(), true));
+        }
+        id if PAGE_ITEMS.contains(&id) => {
+            let focused = app
+                .webview_windows()
+                .into_values()
+                .find(|w| w.is_focused().unwrap_or(false));
+            if let Some(w) = focused {
+                let target = EventTarget::webview_window(w.label());
+                if let Err(e) = app.emit_to(target, MENU_EVENT, id) {
+                    tracing::error!("sending the menu item {id} to its window: {e}");
+                }
+            }
         }
         _ => {}
     }

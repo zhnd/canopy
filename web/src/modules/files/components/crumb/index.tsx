@@ -32,7 +32,7 @@ export function Crumb(props: Props) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 w-64 overflow-y-auto">
-        <DropdownMenuLabel className="truncate font-mono text-[11px] font-normal text-muted-foreground">
+        <DropdownMenuLabel className="truncate font-mono text-[11.5px] font-normal text-muted-foreground">
           {dir ? `${dir}/` : "./"}
         </DropdownMenuLabel>
         {children === null ? (

@@ -16,7 +16,7 @@ export function CommitFileRow({ f, onClick, onOpen }: { f: CommitFile; onClick: 
         title={f.old_path ? `${f.old_path} → ${f.path}` : f.path}
         className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-1.5 text-left text-[13px] hover:bg-chrome-hover"
       >
-        <span className={cn("w-3 shrink-0 font-mono text-[11px] font-bold", tone)}>{letter}</span>
+        <span className={cn("w-3 shrink-0 font-mono text-[11.5px] font-semibold", tone)}>{letter}</span>
         <span className="shrink-0">{f.path.slice(slash + 1)}</span>
         <span className="min-w-0 truncate font-mono text-[11.5px] text-muted-foreground">
           {f.old_path ? `${f.old_path} →` : slash > 0 ? f.path.slice(0, slash) : ""}
@@ -36,7 +36,7 @@ export function CommitFileRow({ f, onClick, onOpen }: { f: CommitFile; onClick: 
         <button
           type="button"
           onClick={onOpen}
-          className="invisible shrink-0 px-2 text-[12px] text-muted-foreground group-hover:visible hover:text-foreground"
+          className="invisible shrink-0 px-2 text-[12.5px] text-muted-foreground group-hover:visible hover:text-foreground"
           title="打开这个文件的当前版本"
         >
           打开

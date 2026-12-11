@@ -34,7 +34,7 @@ export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, on
   const dup = (name: string) => names.filter((n) => n === name).length > 1;
 
   return (
-    <div className="flex h-10 shrink-0 items-center border-b bg-canvas/50">
+    <div className="flex h-10 shrink-0 items-center border-b border-border/70">
       <div
         role="tablist"
         aria-label="打开的文件"
@@ -58,10 +58,9 @@ export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, on
                   onKeyDown={(e) => e.key === "Enter" && onSelect(path)}
                   onAuxClick={(e) => e.button === 1 && onClose(path)}
                   className={cn(
-                    // inactive: just text; active: lifts onto the raised surface in both themes
-                    "group relative flex h-7 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-md pr-1 pl-2.5 text-[13px] text-muted-foreground transition-colors select-none hover:bg-foreground/[0.045] hover:text-foreground",
-                    isActive &&
-                      "bg-surface-raised text-foreground shadow-[0_0_0_1px_var(--surface-raised-border),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-surface-raised",
+                    // inactive: just text; active: a soft fill, like the project tabs
+                    "group relative flex h-7 max-w-64 shrink-0 cursor-default items-center gap-1.5 rounded-lg pr-1 pl-2.5 text-[13px] text-muted-foreground transition-colors select-none hover:bg-chrome-hover hover:text-foreground",
+                    isActive && "bg-chrome-active text-foreground hover:bg-chrome-active",
                   )}
                 >
                   <span className={cn("truncate", preview && "italic")}>{name}</span>
@@ -69,7 +68,7 @@ export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, on
                     <span className="truncate text-[11.5px] text-muted-foreground">{parent}</span>
                   )}
                   {kind && (
-                    <span className={cn("font-mono text-[10.5px] font-bold", MARK[kind][1])} title="有改动">
+                    <span className={cn("font-mono text-[11px] font-semibold", MARK[kind][1])} title="有改动">
                       {MARK[kind][0]}
                     </span>
                   )}
@@ -130,7 +129,9 @@ export function EditorTabs({ tabs, active, changed, onSelect, onPin, onClose, on
                     className={cn("flex items-center gap-2", isActive && "font-semibold")}
                   >
                     <span className={cn("truncate", preview && "italic")}>{name}</span>
-                    {dir && <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{dir}</span>}
+                    {dir && (
+                      <span className="ml-auto truncate font-mono text-[11.5px] text-muted-foreground">{dir}</span>
+                    )}
                   </DropdownMenuItem>
                 );
               })}

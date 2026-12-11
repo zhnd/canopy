@@ -1,9 +1,8 @@
 "use client";
 
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { PaneHeader, PaneMessage } from "@/components/pane";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { FileViewToggle } from "@/modules/git/components/file-view-toggle";
 
@@ -87,15 +86,8 @@ export function ChangesPane() {
       ) : !changes.data ? (
         <PaneMessage>正在读取 git status…</PaneMessage>
       ) : count === 0 ? (
-        <Empty className="flex-none border-0 py-10">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CheckCircle2 />
-            </EmptyMedia>
-            <EmptyTitle className="text-sm">工作区是干净的</EmptyTitle>
-            <EmptyDescription className="text-xs">agent 修改文件后，会实时出现在这里</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        // the main area says it in full; here one quiet line
+        <PaneMessage>没有改动</PaneMessage>
       ) : (
         <>
           <ChangesFilter value={filter} onChange={setFilter} />

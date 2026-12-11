@@ -33,14 +33,14 @@ export function CodeFontSection() {
       </SettingRow>
       <SettingRow label="行高" description="字号的倍数，按整像素取整">
         <Select value={lineHeight} onValueChange={setLineHeight}>
-          <SelectTrigger aria-label="行高" className="w-36 text-[12.5px]">
+          <SelectTrigger aria-label="行高" className="w-36 text-[13px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">
             {lineHeights.map((h) => (
               <SelectItem key={h.value} value={h.value}>
                 {h.label}
-                <span className="text-[11px] text-muted-foreground tabular-nums">{h.px}px</span>
+                <span className="text-[11.5px] text-muted-foreground tabular-nums">{h.px}px</span>
               </SelectItem>
             ))}
           </SelectContent>

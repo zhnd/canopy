@@ -13,6 +13,8 @@ const config: NextConfig = {
   output: "export",
   // the app's development window opens the dev server at 127.0.0.1, which Next treats as another origin for hot reload
   allowedDevOrigins: ["127.0.0.1"],
+  // no "N" badge in the corner of the development window
+  devIndicators: false,
 };
 
 export default config;

@@ -18,7 +18,10 @@ export function useService({ slot }: FontPickerProps) {
   };
 
   const named: readonly FontOption[] = [...cfg.system, ...cfg.common];
-  const label = font === "" ? cfg.bundled[0] : (named.find((o) => o.value === font)?.label ?? font);
+  const label =
+    font === ""
+      ? (named.find((o) => o.value === cfg.fallback)?.label ?? cfg.fallback)
+      : (named.find((o) => o.value === font)?.label ?? font);
   // a chosen name this machine does not have falls back to the default: say so
   const first = fontNames(font)[0] ?? "";
   const missing = first !== "" && !isFontInstalled(first);
@@ -29,7 +32,7 @@ export function useService({ slot }: FontPickerProps) {
     close: () => setOpen(false),
     name: cfg.name,
     label,
-    family: fontFamilyValue(font || cfg.bundled[0], cfg.generic),
+    family: fontFamilyValue(font || cfg.fallback, cfg.generic),
     missing,
   };
 }

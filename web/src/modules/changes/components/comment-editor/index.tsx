@@ -27,7 +27,7 @@ export function CommentEditor(props: CommentEditorProps) {
         className="min-h-16 w-full resize-y rounded-md border border-input bg-island px-2.5 py-2 font-sans text-[13px] leading-relaxed outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
       />
       <div className="flex items-center justify-end gap-2">
-        <span className="mr-auto flex items-center gap-1 text-[11px] text-muted-foreground">
+        <span className="mr-auto flex items-center gap-1 text-[11.5px] text-muted-foreground">
           <Kbd>⌘</Kbd>
           <Kbd>Enter</Kbd>
           保存，
@@ -38,7 +38,7 @@ export function CommentEditor(props: CommentEditorProps) {
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 gap-1 px-2 text-[12.5px] text-muted-foreground"
+            className="h-7 gap-1 px-2 text-[13px] text-muted-foreground"
             title="插入修改建议：直接写出这几行应改成什么（⌘G）"
             onClick={suggest}
           >
@@ -46,10 +46,10 @@ export function CommentEditor(props: CommentEditorProps) {
             建议修改
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="h-7 px-2.5 text-[12.5px]" onClick={onCancel}>
+        <Button variant="ghost" size="sm" className="h-7 px-2.5 text-[13px]" onClick={onCancel}>
           取消
         </Button>
-        <Button size="sm" className="h-7 px-3 text-[12.5px]" disabled={empty} onClick={save}>
+        <Button size="sm" className="h-7 px-3 text-[13px]" disabled={empty} onClick={save}>
           {submitLabel}
         </Button>
       </div>

@@ -34,7 +34,7 @@ export function EditorSection() {
       </SettingRow>
       <SettingRow label="外部编辑器" description="文件标题栏和右键菜单里「在…中打开」用的编辑器，需要本机已安装">
         <Select value={editor} onValueChange={setEditor}>
-          <SelectTrigger aria-label="外部编辑器" className="w-44 text-[12.5px]">
+          <SelectTrigger aria-label="外部编辑器" className="w-44 text-[13px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">

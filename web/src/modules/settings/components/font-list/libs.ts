@@ -28,7 +28,7 @@ export function buildRows({ slot, query, status, families, showAll, installed }:
     key,
     value,
     label,
-    family: fontFamilyValue(value || cfg.bundled[0], cfg.generic),
+    family: fontFamilyValue(value || cfg.fallback, cfg.generic),
     ...extra,
   });
 
@@ -36,11 +36,20 @@ export function buildRows({ slot, query, status, families, showAll, installed }:
     "内置",
     cfg.bundled
       .filter((n) => match(n))
-      .map((n) => font(`b:${n}`, n === cfg.bundled[0] ? "" : n, n, n === cfg.bundled[0] ? { note: "默认" } : {})),
+      .map((n) => font(`b:${n}`, n === cfg.fallback ? "" : n, n, n === cfg.fallback ? { note: "默认" } : {})),
   );
   group(
     "系统",
-    cfg.system.filter((o) => match(o.value, o.label)).map((o) => font(`s:${o.value}`, o.value, o.label ?? o.value)),
+    cfg.system
+      .filter((o) => match(o.value, o.label))
+      .map((o) =>
+        font(
+          `s:${o.value}`,
+          o.value === cfg.fallback ? "" : o.value,
+          o.label ?? o.value,
+          o.value === cfg.fallback ? { note: "默认" } : {},
+        ),
+      ),
   );
 
   if (status === "loaded") {

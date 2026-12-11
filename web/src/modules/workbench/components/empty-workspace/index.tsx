@@ -26,13 +26,13 @@ export function EmptyWorkspace(props: EmptyWorkspaceProps) {
       <div className="m-auto grid w-full max-w-[64rem] items-center gap-x-16 gap-y-12 px-10 py-16 lg:grid-cols-[minmax(0,27rem)_1fr]">
         <div>
           {/* two lines that never break inside: a wrapped Chinese line strands its last character */}
-          <h1 className="font-heading text-[32px] leading-[1.3] font-bold tracking-tight">
+          <h1 className="font-heading text-[32px] leading-[1.3] font-semibold tracking-tight">
             <span className="block whitespace-nowrap">每个 agent 改了什么，</span>
             <span className="block whitespace-nowrap">在这里一眼看清</span>
           </h1>
           <p className="mt-4 text-[15px] leading-[1.75] text-muted-foreground">
-            Canopy 打开一个 git
-            仓库的所有工作区，实时列出每个工作区里改动的文件、提交和分支。它只读不写，从不改动你的仓库。
+            Canopy 打开一个 git 仓库的所有工作区，实时列出每个工作区里改动的文件、提交和分支；不是 git
+            仓库的文件夹也能打开，浏览文件和搜索内容。它只读不写，从不改动你的文件。
           </p>
 
           {has && (
@@ -54,7 +54,7 @@ export function EmptyWorkspace(props: EmptyWorkspaceProps) {
               <ActionRow key={a.key} onClick={a.run} disabled={a.disabled}>
                 <AddActionIcon action={a} className="text-muted-foreground group-hover:text-foreground" />
                 <span className="shrink-0 font-medium">{a.label}</span>
-                <span className="ml-auto min-w-0 truncate pl-4 text-[12.5px] text-muted-foreground">{a.hint}</span>
+                <span className="ml-auto min-w-0 truncate pl-4 text-[13px] text-muted-foreground">{a.hint}</span>
               </ActionRow>
             ))}
             {adder.typing && (

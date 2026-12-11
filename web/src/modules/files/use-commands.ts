@@ -6,7 +6,10 @@ import { updateGitView, useGitView } from "@/modules/git/git-view-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
 import { useLivePause } from "@/modules/workbench/live-pause-store";
 import { useSideBar } from "@/modules/workbench/side-bar-store";
-import { useOpenWorktree } from "@/modules/workbench/worktree";
+import { useIsGit, useOpenWorktree } from "@/modules/workbench/worktree";
+
+/** Commands about git, left out in a plain folder (not a repository). */
+const GIT_COMMANDS = new Set(["view-changes", "view-git", "first-parent", "blame"]);
 
 const DIFF_STYLE_COMMANDS: { style: DiffStyle; label: string; keywords: string }[] = [
   { style: "split", label: "左右对比", keywords: "split side by side" },
@@ -30,9 +33,10 @@ export type Command = {
  * The command palette's actions (VS Code's ⌘⇧P, Tower's Quick Actions): views,
  * display toggles and the live-update pause, each found by name. Labels
  * follow the state they change ("暂停" or "继续"), so the list reads as what
- * a choice will do now.
+ * a choice will do now. A plain folder leaves out the ones about git.
  */
 export function useCommands(): Command[] {
+  const git = useIsGit();
   const navigate = useNavigate();
   const pathname = usePathname();
   const prefs = {
@@ -57,7 +61,7 @@ export function useCommands(): Command[] {
   const view = (route: string) => () => {
     if (route !== pathname) navigate({}, route);
   };
-  return [
+  const commands: Command[] = [
     { id: "view-files", label: "转到：文件", keywords: "explorer files tree", keys: "⌘⇧E", run: view("/") },
     { id: "view-changes", label: "转到：改动", keywords: "changes review diff", keys: "⌃⇧G", run: view("/changes") },
     { id: "view-search", label: "转到：搜索内容", keywords: "search grep find", keys: "⌘⇧F", run: view("/search") },
@@ -129,6 +133,7 @@ export function useCommands(): Command[] {
       run: () => showSettings(),
     },
   ];
+  return git ? commands : commands.filter((c) => !GIT_COMMANDS.has(c.id));
 }
 
 /** Commands whose label or keywords hold every word of the query (any case). */

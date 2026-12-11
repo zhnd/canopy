@@ -28,4 +28,4 @@ export const GRAPH_DATE_COL = { relative: "7rem", date: "7rem", datetime: "9.5re
 
 /** One row of the repository side bar's ref lists. */
 export const REPO_ROW =
-  "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-chrome-hover";
+  "flex h-[30px] w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] hover:bg-chrome-hover";

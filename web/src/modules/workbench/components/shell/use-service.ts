@@ -7,16 +7,18 @@ import { locationString, useLocationStore, useOpenLocation } from "@/lib/state/l
 import { useDefinitionStore } from "@/modules/files/definition";
 import { useQuickOpenStore } from "@/modules/files/quick-open-store";
 import { useSettingsStore } from "@/modules/settings/settings-store";
-
+import { GIT_ROUTES } from "../../constants";
 import { useWorktreeEvents } from "../../events";
 import { useMissing } from "../../missing-store";
 import { useGoTo } from "../../navigation";
+import { useProjectTabs } from "../../project-tabs-store";
 import { useProjectList } from "../../projects-store";
 import { savedPage, useSession } from "../../session-store";
 import { useGlobalShortcuts } from "../../shortcuts";
 import { useFollowUpdates } from "../../update-store";
+import { useMenu } from "../../use-menu";
 import { useWindowTheme } from "../../use-window-theme";
-import { useWorktree } from "../../worktree";
+import { useIsGit, useWorktree } from "../../worktree";
 
 export function useService() {
   const { project, worktree } = useWorktree();
@@ -25,6 +27,7 @@ export function useService() {
 
   useWorktreeEvents(worktreeGone ? null : worktree);
   useGlobalShortcuts();
+  useMenu();
   useWindowTheme();
   useFollowUpdates();
   useRememberPage();
@@ -47,6 +50,9 @@ export function useService() {
   // the project this window shows, when the app could not find it
   const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
   const missingWorktree = !missing && worktreeGone ? worktree : null;
+  // a view about git in a plain folder: a notice instead
+  const pathname = usePathname();
+  const notGit = !useIsGit() && GIT_ROUTES.includes(pathname);
 
   return {
     worktree,
@@ -58,6 +64,7 @@ export function useService() {
     ready,
     missing,
     missingWorktree,
+    notGit,
   };
 }
 
@@ -73,15 +80,17 @@ function useRememberPage() {
 }
 
 /**
- * Without a project in this tab: the last page (a new tab), else the first
- * project; then, without a worktree, that project's main worktree. A
- * worktree that is gone stays: the view says so.
+ * Without a project in this window: the last page (a new window), else the
+ * first open project tab, else none (the start page lists the projects);
+ * then, without a worktree, that project's main worktree. A worktree that is
+ * gone stays: the view says so.
  */
 function useDefaultWorktree() {
   const open = useOpenLocation();
   const replaceAll = useLocationStore((s) => s.replaceAll);
   const { project, worktree } = useWorktree();
   const projects = useProjectList();
+  const tabs = useProjectTabs((s) => s.open);
   const entry = projects.data?.find((p) => p.id === project);
   const worktrees = useQuery({ ...queries.worktrees(entry?.path ?? ""), enabled: !!entry && !entry.error });
 
@@ -91,9 +100,9 @@ function useDefaultWorktree() {
     const last = project ? null : savedPage("last");
     const lastProject = last && new URLSearchParams(last.split("?")[1] ?? "").get("project");
     if (last && list.some((p) => p.id === lastProject)) return open(last, "replace");
-    const first = list[0]?.id;
+    const first = tabs.find((id) => list.some((p) => p.id === id));
     replaceAll(first ? { project: first } : {});
-  }, [projects.data, project, open, replaceAll]);
+  }, [projects.data, tabs, project, open, replaceAll]);
 
   useEffect(() => {
     const list = worktrees.data;

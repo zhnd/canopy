@@ -18,7 +18,7 @@ export function CompareFileDiff(props: Props) {
   const { onOpenCommit, onClose, withUncommitted, comparison, files, index, file, source, step } = useService(props);
 
   const banner = (
-    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-canvas/50 px-3 text-[12.5px]">
+    <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-muted/60 px-3 text-[13px]">
       <GitCompareArrows className="size-3.5 shrink-0 text-muted-foreground" />
       <span className="shrink-0 font-mono">{/^[0-9a-f]{7,40}$/i.test(base) ? base.slice(0, 7) : base}</span>
       <span className="shrink-0 text-muted-foreground">→</span>
@@ -64,7 +64,7 @@ export function CompareFileDiff(props: Props) {
       oldPath={file?.old_path ?? null}
       source={source}
       banner={banner}
-      inlineNav
+      dialog
     />
   );
 }

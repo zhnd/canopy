@@ -23,7 +23,7 @@ export function SettingRow({ label, description, htmlFor, keys, children }: Sett
             </KbdGroup>
           )}
         </div>
-        {description && <p className="mt-0.5 text-[12px] text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{description}</p>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

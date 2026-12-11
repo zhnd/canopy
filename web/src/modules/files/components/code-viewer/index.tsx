@@ -8,6 +8,7 @@ import { formatSize, tokenClickOption } from "../../libs";
 import { BlameGutter } from "../blame-gutter";
 import { ViewerHeader } from "../viewer-header";
 import { Loading, Unviewable } from "../viewer-states";
+import { CODE_CSS } from "./constants";
 import type { Props } from "./types";
 import { useService } from "./use-service";
 
@@ -18,7 +19,8 @@ export function CodeViewer(props: Props) {
   const {
     handle,
     goToDefinition,
-    onLineHover,
+    onLineEnter,
+    onLineLeave,
     wrap,
     blameOn,
     setScroller,
@@ -76,6 +78,7 @@ export function CodeViewer(props: Props) {
             items={items}
             options={{
               ...codeOptions,
+              unsafeCSS: CODE_CSS,
               themeType,
               // keep the virtualizer's row height in sync with the CSS line height
               itemMetrics: { lineHeight },
@@ -86,8 +89,8 @@ export function CodeViewer(props: Props) {
               // VS Code: click a line number to select it, shift-click to extend
               enableLineSelection: true,
               onLineSelected,
-              onLineEnter: (props: { lineNumber: number }) => onLineHover(props.lineNumber),
-              onLineLeave: () => onLineHover(null),
+              onLineEnter,
+              onLineLeave,
               onTokenClick: tokenClickOption(path, goToDefinition),
             }}
           />

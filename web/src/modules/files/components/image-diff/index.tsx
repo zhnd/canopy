@@ -56,7 +56,7 @@ export function ImageDiff(props: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-4 text-[12px] text-muted-foreground tabular-nums">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-4 text-[12.5px] text-muted-foreground tabular-nums">
         {both ? (
           <Segmented label="图片对比方式" size="sm" value={mode} options={MODES} onChange={setMode} />
         ) : (

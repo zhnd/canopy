@@ -51,7 +51,7 @@ export function CompareView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-3 text-[12.5px]">
+      <div className="flex h-10 shrink-0 items-center gap-3 border-b px-3 text-[13px]">
         <GitMainSwitch />
         <span className="shrink-0 text-muted-foreground">基准</span>
         <div className="flex w-56 min-w-0 sm:w-64">
@@ -118,7 +118,7 @@ export function CompareView() {
         <ResizablePanelGroup className="min-h-0 flex-1" {...layout}>
           <ResizablePanel id="files" minSize="280px">
             <div className="flex h-full min-w-0 flex-col">
-              <div className="flex shrink-0 items-center gap-2 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
+              <div className="flex shrink-0 items-center gap-2 border-b px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
                 <span>{d.files.length} 个文件</span>
                 <span className="font-mono text-[11.5px] font-normal">
                   <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
@@ -159,7 +159,7 @@ export function CompareView() {
             onResize={(size) => setCommitsCollapsed(size.inPixels === 0)}
           >
             <aside className="flex h-full flex-col" aria-label="对比的提交">
-              <div className="shrink-0 border-b px-3.5 py-1.5 text-[12.5px] font-bold text-muted-foreground">
+              <div className="shrink-0 border-b px-3.5 py-1.5 text-[13px] font-semibold text-muted-foreground">
                 {d.commits.length}
                 {d.commits_truncated ? "+" : ""} 个提交
               </div>

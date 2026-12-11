@@ -14,7 +14,7 @@ export function MenuItem({ children, hint, onSelect }: { children: ReactNode; hi
       )}
     >
       <span className="flex-1">{children}</span>
-      {hint && <Kbd className="bg-transparent text-[11px]">{hint}</Kbd>}
+      {hint && <Kbd className="bg-transparent text-[11.5px]">{hint}</Kbd>}
     </button>
   );
 }

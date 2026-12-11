@@ -34,12 +34,14 @@ export const useProjects = create<ProjectsStore>()(
   ),
 );
 
-/** A saved project as the app found it: `error` says why it could not (folder gone, not a repository). */
+/** A saved project as the app found it: `error` says why it could not (folder gone, git refused it). */
 export type ProjectEntry = {
   /** Short id of the path, the `project` location parameter. */
   id: string;
   path: string;
   name: string;
+  /** A git repository; false for a plain folder, which has its files only (no changes, history or worktrees). */
+  git: boolean;
   error: string | null;
 };
 
@@ -70,10 +72,10 @@ const baseName = (path: string) =>
 async function checkProjects(paths: string[]): Promise<ProjectEntry[]> {
   return Promise.all(
     paths.map(async (path) => {
-      const entry = { id: projectId(path), path, name: baseName(path) };
+      const entry = { id: projectId(path), path, name: baseName(path), git: true };
       try {
         const project = await api.project(path);
-        return { ...entry, name: project.name, error: null };
+        return { ...entry, name: project.name, git: project.git, error: null };
       } catch (e) {
         return { ...entry, error: e instanceof Error ? e.message : String(e) };
       }

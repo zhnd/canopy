@@ -22,7 +22,7 @@ export function useDiffStyle() {
   return [style, (v: Preferences["diffStyle"]) => set("diffStyle", v)] as const;
 }
 
-export function useService({ worktree, path, oldPath, source, inlineNav, comments, placeholder }: Props) {
+export function useService({ worktree, path, oldPath, source, dialog, comments, placeholder }: Props) {
   const handle = useRef<ViewerHandle | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   useFindShortcut(handle, scroller);
@@ -163,13 +163,13 @@ export function useService({ worktree, path, oldPath, source, inlineNav, comment
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // Publish hunk stepper to the bottom status bar when rendered in the main island.
+  // in the main area, the change review's n / p step through this diff
   useEffect(() => {
-    if (inlineNav) return;
-    const { setNav, clearNav } = useDiffNav.getState();
-    setNav({ at, total: stops.length, ready: ready, go });
-    return () => clearNav(go);
-  }, [inlineNav, at, stops.length, ready, go]);
+    if (dialog) return;
+    const { setGo, clearGo } = useDiffNav.getState();
+    setGo(go);
+    return () => clearGo(go);
+  }, [dialog, go]);
 
   const lineHeight = useCodeLineHeight();
   const themeType = useCodeThemeType();

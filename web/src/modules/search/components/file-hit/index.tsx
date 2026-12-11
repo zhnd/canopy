@@ -26,7 +26,7 @@ export const FileHit = memo(function FileHit({ file: f, open, onToggle }: FileHi
           </span>
         )}
       </span>
-      <span className="ml-auto shrink-0 rounded-full bg-chrome-active px-1.5 text-[10.5px] text-muted-foreground tabular-nums">
+      <span className="ml-auto shrink-0 rounded-full bg-chrome-active px-1.5 text-[11px] text-muted-foreground tabular-nums">
         {f.matches.length}
       </span>
     </button>

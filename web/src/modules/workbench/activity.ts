@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 /**
  * Live activity: which files the agent just touched, and when. Fed by the
  * change stream (events.ts); read by the changes list (fading dot) and the
- * status bar ("刚刚修改 main.rs"). Per worktree, newest first, capped.
+ * file previews. Per worktree, newest first, capped.
  */
 export type Touch = { path: string; at: number };
 
@@ -42,25 +42,4 @@ export function useTouches(worktree: string | null): Touch[] {
     () => (worktree && byWorktree.get(worktree)) || EMPTY,
     () => EMPTY,
   );
-}
-
-/** Re-render on an interval so relative times ("3 秒前") stay current. */
-export function useNow(intervalMs: number) {
-  return useSyncExternalStore(
-    (cb) => {
-      const t = setInterval(cb, intervalMs);
-      return () => clearInterval(t);
-    },
-    () => Math.floor(Date.now() / intervalMs) * intervalMs,
-    () => 0,
-  );
-}
-
-export function ago(at: number, now: number) {
-  const s = Math.max(0, Math.round((now - at) / 1000));
-  if (s < 5) return "刚刚";
-  if (s < 60) return `${s} 秒前`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m} 分钟前`;
-  return `${Math.round(m / 60)} 小时前`;
 }

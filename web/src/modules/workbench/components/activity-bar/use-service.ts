@@ -4,13 +4,18 @@ import type { MouseEvent } from "react";
 
 import { queries } from "@/api";
 
+import { GIT_ROUTES } from "../../constants";
 import { useSideBar } from "../../side-bar-store";
-import { useOpenWorktree } from "../../worktree";
+import { useIsGit, useOpenWorktree } from "../../worktree";
+import { VIEWS } from "./constants";
 
 export function useService() {
   const worktree = useOpenWorktree();
   const pathname = usePathname();
-  const changeCount = useQuery(queries.changes(worktree)).data?.length ?? 0;
+  // a plain folder has no changes or history: only the files and search
+  const git = useIsGit();
+  const views = git ? VIEWS : VIEWS.filter((v) => !GIT_ROUTES.includes(v.route));
+  const changeCount = useQuery({ ...queries.changes(worktree), enabled: git }).data?.length ?? 0;
   const toggle = useSideBar((s) => s.toggle);
   const show = useSideBar((s) => s.show);
   const click = (e: MouseEvent, active: boolean) => {
@@ -18,5 +23,5 @@ export function useService() {
     e.preventDefault();
     toggle();
   };
-  return { pathname, changeCount, click };
+  return { views, pathname, changeCount, click };
 }

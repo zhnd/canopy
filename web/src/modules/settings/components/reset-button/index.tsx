@@ -5,7 +5,7 @@ export function ResetButton({ show, onClick }: { show: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className="text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+      className="text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
     >
       恢复默认
     </button>

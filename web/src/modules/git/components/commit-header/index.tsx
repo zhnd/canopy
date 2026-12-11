@@ -23,13 +23,13 @@ export function CommitHeader(props: Props) {
           ))}
         </div>
       )}
-      <h1 className="font-heading text-[22px] leading-snug font-bold tracking-[-0.005em]">{c.subject}</h1>
+      <h1 className="font-heading text-[22px] leading-snug font-semibold tracking-[-0.005em]">{c.subject}</h1>
       {body && <p className="mt-2.5 text-[14px] leading-[1.7] whitespace-pre-wrap text-foreground/80">{body}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
         <span className="flex items-center gap-2" title={c.email}>
           <Initials name={c.author} />
-          <span className="font-bold">{c.author}</span>
+          <span className="font-semibold">{c.author}</span>
         </span>
         <span className="text-muted-foreground" title={absTime(c.time)}>
           {absTime(c.time)}（{relTime(c.time)}）
@@ -38,7 +38,7 @@ export function CommitHeader(props: Props) {
         <button
           type="button"
           onClick={copy}
-          className="flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[12px] hover:bg-chrome-hover"
+          className="flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[12.5px] hover:bg-chrome-hover"
           title="复制完整提交号"
         >
           {c.sha.slice(0, 10)}
@@ -52,7 +52,7 @@ export function CommitHeader(props: Props) {
                 key={p}
                 type="button"
                 onClick={() => onOpenCommit(p)}
-                className="font-mono text-[12px] text-signal hover:underline"
+                className="font-mono text-[12.5px] text-signal hover:underline"
               >
                 {p.slice(0, 7)}
               </button>
@@ -63,9 +63,9 @@ export function CommitHeader(props: Props) {
 
       {showFiles ? (
         <section className="mt-6">
-          <h2 className="mb-2 flex items-baseline gap-3 text-[13px] font-bold text-muted-foreground">
+          <h2 className="mb-2 flex items-baseline gap-3 text-[13px] font-semibold text-muted-foreground">
             <span>{c.files.length} 个文件改动</span>
-            <span className="font-mono text-[12px] font-normal">
+            <span className="font-mono text-[12.5px] font-normal">
               <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
             </span>
             {c.parents.length > 1 && !stash && <span className="font-normal">相对第一个父提交</span>}
@@ -79,14 +79,14 @@ export function CommitHeader(props: Props) {
         </section>
       ) : (
         (c.parents.length > 1 || stash) && (
-          <p className="mt-3 text-[12px] text-muted-foreground">
+          <p className="mt-3 text-[12.5px] text-muted-foreground">
             {stash ? "相对保存时所在的提交" : "相对第一个父提交"}
           </p>
         )
       )}
-      {loadingPatch && <p className="mt-3 text-[12.5px] text-muted-foreground">正在读取 diff…</p>}
+      {loadingPatch && <p className="mt-3 text-[13px] text-muted-foreground">正在读取 diff…</p>}
       {truncated && (
-        <p className="mt-3 text-[12.5px] text-muted-foreground">这个提交的改动太大，只显示了前一部分文件的 diff</p>
+        <p className="mt-3 text-[13px] text-muted-foreground">这个提交的改动太大，只显示了前一部分文件的 diff</p>
       )}
     </header>
   );

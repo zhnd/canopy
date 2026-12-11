@@ -20,7 +20,7 @@ export function ReadingFontSection() {
       </SettingRow>
       <SettingRow label="行高" description="字号的倍数">
         <Select value={lineHeight} onValueChange={setLineHeight}>
-          <SelectTrigger aria-label="阅读行高" className="w-36 text-[12.5px]">
+          <SelectTrigger aria-label="阅读行高" className="w-36 text-[13px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper" align="end">

@@ -21,6 +21,29 @@ pub struct Worktree {
     pub prunable: bool,
 }
 
+impl Worktree {
+    /// A plain folder (not in a git repository), as the one worktree of its project.
+    pub fn folder(path: PathBuf) -> Self {
+        Self {
+            path,
+            head: None,
+            branch: None,
+            is_main: true,
+            bare: false,
+            detached: false,
+            locked: false,
+            prunable: false,
+        }
+    }
+}
+
+/// Whether `path` is inside a git repository: a `.git` (a folder, or a file
+/// in a linked worktree or submodule) in it or in a folder above it, which is
+/// where git looks. A few `stat` calls, no process.
+pub fn in_repository(path: &Path) -> bool {
+    path.ancestors().any(|dir| dir.join(".git").exists())
+}
+
 pub fn list(repo: &Path) -> Result<Vec<Worktree>> {
     let out = gitcli::run(repo, &["worktree", "list", "--porcelain", "-z"])?;
     Ok(parse(&out))

@@ -60,7 +60,7 @@ export function CommitView(props: Props) {
 
   return (
     <>
-      <div className="flex h-10 shrink-0 items-center gap-1.5 border-b px-3 text-[12.5px]">
+      <div className="flex h-10 shrink-0 items-center gap-1.5 border-b px-3 text-[13px]">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -156,7 +156,7 @@ export function CommitView(props: Props) {
             onResize={(size) => setFilesCollapsed(size.inPixels === 0)}
           >
             <aside className="flex h-full flex-col bg-chrome" aria-label="改动的文件">
-              <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-[12px] font-bold text-muted-foreground">
+              <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-[12.5px] font-semibold text-muted-foreground">
                 <span>{detail.data.files.length} 个文件</span>
                 <span className="font-mono text-[11.5px] font-normal tabular-nums">
                   <span className="text-git-add">+{add}</span> <span className="text-git-del">−{del}</span>
