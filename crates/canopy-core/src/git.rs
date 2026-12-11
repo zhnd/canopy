@@ -1,5 +1,10 @@
 //! Change list (HEAD vs working tree, staged + unstaged + untracked) and per-file diffs.
 //!
+//! Each change also says what is staged (HEAD vs index) and what is not
+//! (index vs working tree), with the HEAD and index blob ids, so the page can
+//! show staged and unstaged changes apart, as VS Code does, and diff each part
+//! on its own (`git_blob_diff`).
+//!
 //! A file diff is both sides of the file and the lines that changed
 //! ([`crate::linediff`]); the page builds the hunks and draws them (@pierre/diffs).
 
@@ -30,9 +35,18 @@ pub enum ChangeKind {
 pub struct Change {
     pub path: String,
     pub old_path: Option<String>,
+    /// HEAD against the working tree, staged and unstaged together.
     pub kind: ChangeKind,
-    pub staged: bool,
-    pub unstaged: bool,
+    /// HEAD against the index; `None` when nothing is staged.
+    pub staged: Option<ChangeKind>,
+    /// The index against the working tree; `None` when nothing is unstaged.
+    pub unstaged: Option<ChangeKind>,
+    /// The blob at HEAD (at `old_path` for a rename); `None` when there is
+    /// none (a new file, an untracked one, a conflict, a submodule).
+    pub head_oid: Option<String>,
+    /// The blob in the index; `None` when there is none (a deletion staged,
+    /// an untracked file, a conflict, a submodule).
+    pub index_oid: Option<String>,
     /// `.gitattributes`' `linguist-generated`: `true` when set, `false` when
     /// explicitly unset, `null` when not given (the UI then guesses by name).
     pub generated: Option<bool>,
@@ -242,7 +256,7 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                 // 1 XY sub mH mI mW hH hI <path>
                 let parts: Vec<&str> = line.splitn(9, ' ').collect();
                 if parts.len() == 9 {
-                    changes.push(ordinary(parts[1], parts[8], None));
+                    changes.push(ordinary(&parts, parts[8], None));
                 }
             }
             Some('2') => {
@@ -252,7 +266,7 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                     .next()
                     .map(|o| String::from_utf8_lossy(o).into_owned());
                 if parts.len() == 10 {
-                    changes.push(ordinary(parts[1], parts[9], orig));
+                    changes.push(ordinary(&parts, parts[9], orig));
                 }
             }
             Some('u') => {
@@ -263,8 +277,10 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                         path: parts[10].to_string(),
                         old_path: None,
                         kind: ChangeKind::Conflicted,
-                        staged: true,
-                        unstaged: true,
+                        staged: Some(ChangeKind::Conflicted),
+                        unstaged: Some(ChangeKind::Conflicted),
+                        head_oid: None,
+                        index_oid: None,
                         generated: None,
                     });
                 }
@@ -273,8 +289,10 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
                 path: line[2..].to_string(),
                 old_path: None,
                 kind: ChangeKind::Untracked,
-                staged: false,
-                unstaged: true,
+                staged: None,
+                unstaged: Some(ChangeKind::Untracked),
+                head_oid: None,
+                index_oid: None,
                 generated: None,
             }),
             _ => {} // headers ('#') and ignored ('!')
@@ -283,8 +301,10 @@ fn parse_status_v2(out: &[u8]) -> Vec<Change> {
     changes
 }
 
-fn ordinary(xy: &str, path: &str, old_path: Option<String>) -> Change {
-    let mut it = xy.chars();
+/// An ordinary or renamed entry: `parts` are its space-separated fields,
+/// `XY sub mH mI mW hH hI` from index 1.
+fn ordinary(parts: &[&str], path: &str, old_path: Option<String>) -> Change {
+    let mut it = parts[1].chars();
     let x = it.next().unwrap_or('.');
     let y = it.next().unwrap_or('.');
     let has = |c: char| x == c || y == c;
@@ -305,10 +325,32 @@ fn ordinary(xy: &str, path: &str, old_path: Option<String>) -> Change {
         path: path.to_string(),
         old_path,
         kind,
-        staged: x != '.',
-        unstaged: y != '.',
+        staged: side_kind(x),
+        unstaged: side_kind(y),
+        head_oid: blob_oid(parts[3], parts[6]),
+        index_oid: blob_oid(parts[4], parts[7]),
         generated: None,
     }
+}
+
+/// One side's status letter (`X` staged, `Y` unstaged) as a kind; `.` is none.
+fn side_kind(letter: char) -> Option<ChangeKind> {
+    Some(match letter {
+        'A' => ChangeKind::Added,
+        'D' => ChangeKind::Deleted,
+        'R' => ChangeKind::Renamed,
+        'C' => ChangeKind::Copied,
+        'T' => ChangeKind::TypeChanged,
+        'U' => ChangeKind::Conflicted,
+        '.' => return None,
+        _ => ChangeKind::Modified,
+    })
+}
+
+/// A status entry's object id when it names a blob: not the zero id (no
+/// file there) nor a submodule's commit (mode 160000).
+fn blob_oid(mode: &str, oid: &str) -> Option<String> {
+    (mode != "160000" && oid.bytes().any(|b| b != b'0')).then(|| oid.to_string())
 }
 
 #[cfg(test)]
@@ -318,14 +360,20 @@ mod tests {
     #[test]
     fn parses_v2_records() {
         let raw = b"1 .M N... 100644 100644 100644 aaa bbb src/main.rs\0\
-1 A. N... 000000 100644 100644 000 ccc new file.rs\0\
+1 A. N... 000000 100644 100644 0000000000000000000000000000000000000000 ccc new file.rs\0\
 2 R. N... 100644 100644 100644 ddd ddd R100 b.rs\0a.rs\0\
 u UU N... 100644 100644 100644 100644 e f g conflict.rs\0\
 ? untracked dir/x.txt\0";
         let c = parse_status_v2(raw);
         assert_eq!(c.len(), 5);
         assert_eq!(c[0].kind, ChangeKind::Modified);
-        assert!(!c[0].staged && c[0].unstaged);
+        assert_eq!(c[0].staged, None);
+        assert_eq!(c[0].unstaged, Some(ChangeKind::Modified));
+        assert_eq!(c[0].head_oid.as_deref(), Some("aaa"));
+        assert_eq!(c[0].index_oid.as_deref(), Some("bbb"));
+        assert_eq!(c[1].staged, Some(ChangeKind::Added));
+        assert_eq!(c[1].head_oid, None);
+        assert_eq!(c[1].index_oid.as_deref(), Some("ccc"));
         assert_eq!(c[1].path, "new file.rs");
         assert_eq!(c[1].kind, ChangeKind::Added);
         assert_eq!(c[2].kind, ChangeKind::Renamed);
@@ -412,8 +460,15 @@ dist/x.js\0linguist-generated\0false\0c.ts\0linguist-generated\0true\0";
             c.iter()
                 .map(|c| {
                     format!(
-                        "{} {:?} {:?} {}{} {:?}",
-                        c.path, c.old_path, c.kind, c.staged, c.unstaged, c.generated
+                        "{} {:?} {:?} {:?} {:?} {:?} {:?} {:?}",
+                        c.path,
+                        c.old_path,
+                        c.kind,
+                        c.staged,
+                        c.unstaged,
+                        c.head_oid,
+                        c.index_oid,
+                        c.generated
                     )
                 })
                 .collect()

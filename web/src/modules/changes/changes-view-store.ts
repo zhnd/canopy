@@ -1,5 +1,8 @@
 import { create } from "zustand";
 
+import { groupKey } from "./libs";
+import type { ChangeGroup } from "./types";
+
 export type ChangeStatusFilter = "all" | "unreviewed" | "stale" | "commented";
 
 type ViewState = {
@@ -7,23 +10,33 @@ type ViewState = {
   filter: string;
   /** Status filter chip ("all" | "unreviewed" | "stale" | "commented"). */
   statusFilter: ChangeStatusFilter;
-  /** Folders closed in the tree, by path. */
+  /** Folders closed in the tree, by group and path (`groupKey`). */
   closed: string[];
+  /** Groups closed in the side bar. */
+  closedGroups: ChangeGroup[];
   /** Generated and lock files whose diff the reader chose to show (they start folded). */
   unfolded: string[];
   /** For a file changed since it was reviewed: show its whole change against HEAD, not only what changed since. */
   wholeChange: boolean;
 };
 
-const INITIAL: ViewState = { filter: "", statusFilter: "all", closed: [], unfolded: [], wholeChange: false };
+const INITIAL: ViewState = {
+  filter: "",
+  statusFilter: "all",
+  closed: [],
+  closedGroups: [],
+  unfolded: [],
+  wholeChange: false,
+};
 
 type ChangesViewStore = {
   byWorktree: Record<string, ViewState>;
   setFilter: (worktree: string, filter: string) => void;
   setStatusFilter: (worktree: string, statusFilter: ChangeStatusFilter) => void;
-  toggleDir: (worktree: string, path: string) => void;
-  /** Open the folders that hold a file, so the side bar can show it. */
-  reveal: (worktree: string, path: string) => void;
+  toggleDir: (worktree: string, group: ChangeGroup, path: string) => void;
+  toggleGroup: (worktree: string, group: ChangeGroup) => void;
+  /** Open the group and the folders that hold a file, so the side bar can show it. */
+  reveal: (worktree: string, path: string, group: ChangeGroup) => void;
   unfold: (worktree: string, path: string) => void;
   setWholeChange: (worktree: string, whole: boolean) => void;
 };
@@ -46,19 +59,32 @@ export const useChangesView = create<ChangesViewStore>()((set, get) => {
     setFilter: (worktree, filter) => update(worktree, (v) => (v.filter === filter ? null : { ...v, filter })),
     setStatusFilter: (worktree, statusFilter) =>
       update(worktree, (v) => (v.statusFilter === statusFilter ? null : { ...v, statusFilter })),
-    toggleDir: (worktree, path) =>
+    toggleDir: (worktree, group, path) => {
+      const key = groupKey(group, path);
       update(worktree, (v) => ({
         ...v,
-        closed: v.closed.includes(path) ? v.closed.filter((p) => p !== path) : [...v.closed, path],
+        closed: v.closed.includes(key) ? v.closed.filter((k) => k !== key) : [...v.closed, key],
+      }));
+    },
+    toggleGroup: (worktree, group) =>
+      update(worktree, (v) => ({
+        ...v,
+        closedGroups: v.closedGroups.includes(group)
+          ? v.closedGroups.filter((g) => g !== group)
+          : [...v.closedGroups, group],
       })),
     unfold: (worktree, path) =>
       update(worktree, (v) => (v.unfolded.includes(path) ? null : { ...v, unfolded: [...v.unfolded, path] })),
     setWholeChange: (worktree, whole) =>
       update(worktree, (v) => (v.wholeChange === whole ? null : { ...v, wholeChange: whole })),
-    reveal: (worktree, path) =>
+    reveal: (worktree, path, group) =>
       update(worktree, (v) => {
-        const closed = v.closed.filter((dir) => !path.startsWith(`${dir}/`));
-        return closed.length === v.closed.length ? null : { ...v, closed };
+        const holds = groupKey(group, path);
+        const closed = v.closed.filter((dir) => !holds.startsWith(`${dir}/`));
+        const closedGroups = v.closedGroups.filter((g) => g !== group);
+        return closed.length === v.closed.length && closedGroups.length === v.closedGroups.length
+          ? null
+          : { ...v, closed, closedGroups };
       }),
   };
 });

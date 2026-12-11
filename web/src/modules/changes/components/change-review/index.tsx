@@ -7,6 +7,7 @@ import {
   ChevronRight,
   FileText,
   FoldVertical,
+  GitCompareArrows,
   History,
   MessageSquarePlus,
   MessageSquareWarning,
@@ -32,7 +33,8 @@ import { useService } from "./use-service";
  * through like a review (⌥↓ / ⌥↑ or ] / [); n / p step through the diff's
  * change blocks, as do the stepper in its header and F7 / ⇧F7. A file changed
  * since it was reviewed shows only what changed since (V for the whole change);
- * lock files and generated code start folded.
+ * lock files and generated code start folded. A file with staged and unstaged
+ * changes shows, as VS Code does, only the part of the group it was opened from.
  */
 export function ChangeReview() {
   const {
@@ -42,6 +44,8 @@ export function ChangeReview() {
     clearFilters,
     index,
     current,
+    group,
+    part,
     count,
     isReviewed,
     isStale,
@@ -207,7 +211,7 @@ export function ChangeReview() {
               onClick={() => setWholeChange(sinceReview)}
               className="shrink-0 rounded px-1.5 py-0.5 text-signal hover:bg-chrome-hover"
             >
-              {sinceReview ? "查看相对 HEAD 的全部改动" : "只看审阅后的修改"}
+              {sinceReview ? (part ? "查看全部未暂存的改动" : "查看相对 HEAD 的全部改动") : "只看审阅后的修改"}
             </button>
           </TooltipTrigger>
           <TooltipContent className="flex items-center gap-2">
@@ -216,6 +220,17 @@ export function ChangeReview() {
           </TooltipContent>
         </Tooltip>
       )}
+    </div>
+  );
+
+  const partBanner = part && !sinceReview && (
+    <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border/70 px-4 text-[12.5px] text-muted-foreground">
+      <GitCompareArrows className="size-3.5 shrink-0" />
+      <span className="truncate">
+        {part === "staged"
+          ? "暂存的改动：暂存区相对 HEAD（这个文件还有未暂存的改动）"
+          : "未暂存的改动：工作区相对暂存区（这个文件还有暂存的改动）"}
+      </span>
     </div>
   );
 
@@ -254,16 +269,17 @@ export function ChangeReview() {
 
   return (
     <DiffViewer
-      key={`${worktree}:${current.path}:${sinceReview ? "since-review" : "review"}`}
+      key={`${worktree}:${group}:${current.path}:${sinceReview ? "since-review" : "review"}`}
       worktree={worktree}
       path={current.path}
-      oldPath={sinceReview ? null : current.old_path}
+      oldPath={sinceReview || part === "unstaged" ? null : current.old_path}
       source={source}
       primary
       reviewMode
       banner={
-        staleBanner || outdatedList || reviewTip ? (
+        partBanner || staleBanner || outdatedList || reviewTip ? (
           <>
+            {partBanner}
             {staleBanner}
             {outdatedList}
             {reviewTip}

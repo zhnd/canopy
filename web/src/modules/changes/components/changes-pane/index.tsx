@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 import { FileViewToggle } from "@/modules/git/components/file-view-toggle";
 
 import type { ChangeStatusFilter } from "../../changes-view-store";
+import { kindIn } from "../../libs";
 import { ChangeDirRow } from "../change-dir-row";
+import { ChangeGroupRow } from "../change-group-row";
 import { ChangeRow } from "../change-row";
 import { ChangesFilter } from "../changes-filter";
 import { ROW } from "./constants";
@@ -18,8 +20,9 @@ const CHIP_BTN =
   "flex h-5 shrink-0 items-center gap-1 rounded px-1.5 text-[11.5px] tabular-nums transition-colors hover:bg-chrome-hover";
 
 /**
- * Uncommitted changes, virtualized as a flat list or compacted directory tree
- * with path & status filtering, review progress bar and undoable reset.
+ * Uncommitted changes in VS Code's groups (conflicts, staged, unstaged), each
+ * virtualized as a flat list or compacted directory tree, with path & status
+ * filtering, review progress bar and undoable reset.
  */
 export function ChangesPane() {
   const {
@@ -44,7 +47,9 @@ export function ChangesPane() {
     onToggleReviewed,
     onClearReviewed,
     toggleDir,
+    toggleGroup,
     rows,
+    noMatch,
     scroller,
     totalSize,
     items,
@@ -155,7 +160,7 @@ export function ChangesPane() {
               </div>
             </div>
           )}
-          {rows.length === 0 ? (
+          {noMatch ? (
             <div className="flex flex-col items-start gap-1.5 px-3 py-3 text-[13px] text-muted-foreground">
               <span>没有匹配的改动文件</span>
               {(filter || statusFilter !== "all") && (
@@ -178,14 +183,24 @@ export function ChangesPane() {
                   const row = rows[v.index];
                   return (
                     <div key={v.key} className="absolute inset-x-0" style={{ top: v.start, height: ROW }}>
-                      {row.kind === "dir" ? (
-                        <ChangeDirRow dir={row.dir} depth={row.depth} open={row.open} onToggle={toggleDir} />
+                      {row.kind === "group" ? (
+                        <ChangeGroupRow group={row.group} count={row.count} open={row.open} onToggle={toggleGroup} />
+                      ) : row.kind === "dir" ? (
+                        <ChangeDirRow
+                          dir={row.dir}
+                          group={row.group}
+                          depth={row.depth}
+                          open={row.open}
+                          onToggle={toggleDir}
+                        />
                       ) : (
                         <ChangeRow
                           change={row.change}
+                          group={row.group}
+                          kind={kindIn(row.change, row.group)}
                           depth={row.depth}
                           showDir={row.showDir}
-                          selected={row.change.path === selected}
+                          selected={row.key === selected}
                           reviewed={reviewed.has(row.change.path)}
                           stale={stale.has(row.change.path)}
                           comments={commentCounts.get(row.change.path) ?? 0}

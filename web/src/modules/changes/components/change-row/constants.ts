@@ -2,7 +2,7 @@ import type { ChangeKind } from "@/api";
 
 /** One-letter marks, git-style. Colour lives on the letter only. */
 export const MARK: Record<ChangeKind, { letter: string; tone: string; label: string }> = {
-  added: { letter: "A", tone: "text-git-add", label: "新增（已暂存）" },
+  added: { letter: "A", tone: "text-git-add", label: "新增" },
   untracked: { letter: "U", tone: "text-git-add", label: "新文件" },
   modified: { letter: "M", tone: "text-git-mod", label: "修改" },
   type_changed: { letter: "T", tone: "text-git-mod", label: "类型变更" },

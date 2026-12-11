@@ -12,9 +12,10 @@ import { useOpenWorktree } from "@/modules/workbench/worktree";
 import { useChangesView, useChangesViewState } from "../../changes-view-store";
 import { commentsPrompt, sortComments } from "../../comment-prompt";
 import { useComments, useCommentsStore } from "../../comments-store";
-import { foldReason } from "../../libs";
-import { useReview, useReviewedPath } from "../../navigation";
+import { foldReason, partOf } from "../../libs";
+import { useReview } from "../../navigation";
 import { useReviewedPaths, useReviewedStore, useStalePaths } from "../../reviewed-store";
+import type { ChangeEntry } from "../../types";
 import { useCommentAnchors } from "../../use-comment-anchors";
 import { useMarkReviewed } from "../../use-mark-reviewed";
 import { useReviewComments } from "../../use-review-comments";
@@ -34,9 +35,8 @@ function readTipDismissed() {
 export function useService() {
   const worktree = useOpenWorktree();
   // stepping follows the side bar: its filter, status filter, and tree order when it shows a tree
-  const { changes, all, files } = useVisibleChanges(worktree);
-  // the change under review: the one in the URL (even if the filter hides it), else the side bar's first
-  const path = useReviewedPath();
+  // the entry under review: the one in the location (even if the filter hides it), else the side bar's first
+  const { changes, all, files, current: entry } = useVisibleChanges(worktree);
   const select = useReview();
   const setFilter = useChangesView((s) => s.setFilter);
   const setStatusFilter = useChangesView((s) => s.setStatusFilter);
@@ -49,8 +49,11 @@ export function useService() {
   const setWholeChangeAction = useChangesView((s) => s.setWholeChange);
   const { unfolded, wholeChange } = useChangesViewState(worktree);
   const openFile = useOpenFile();
-  const current = (path ? all.find((c) => c.path === path) : files[0]) ?? files[0] ?? null;
-  const index = current ? files.findIndex((c) => c.path === current.path) : -1;
+  const current = entry?.change ?? null;
+  const group = entry?.group ?? null;
+  // a file with staged and unstaged changes: which of the two this entry shows
+  const part = current && group ? partOf(current, group) : null;
+  const index = entry ? files.findIndex((e) => e.group === entry.group && e.change.path === entry.change.path) : -1;
   const count = files.length;
   const reviewedList = useReviewedPaths(worktree);
   const isReviewed = current ? reviewedList.includes(current.path) : false;
@@ -84,30 +87,50 @@ export function useService() {
       if (r?.unchanged) useReviewedStore.getState().mark(worktree, currentPath, true);
       return r;
     },
-    enabled: !!current && isStale,
+    // only where the diff's new side is the working tree: not the staged part of a file changed since
+    enabled: !!current && isStale && part !== "staged",
     staleTime: 0,
     gcTime: 0,
   });
-  const reviewedAt = isStale ? (since.data?.at ?? null) : null;
+  const reviewedAt = isStale && part !== "staged" ? (since.data?.at ?? null) : null;
   const sinceReview = reviewedAt !== null && !wholeChange;
   const sinceDiff = since.data?.diff;
   // the diff view reads it through its own query: a new key for each answer
+  const headOid = current?.head_oid ?? null;
+  const indexOid = current?.index_oid ?? null;
   const source = useMemo((): DiffSource | undefined => {
-    if (!sinceReview || !sinceDiff) return undefined;
-    return {
-      queryKey: [...keys.diff(worktree, currentPath), "since-review", since.dataUpdatedAt],
-      load: async () => sinceDiff,
-    };
-  }, [sinceReview, sinceDiff, worktree, currentPath, since.dataUpdatedAt]);
+    if (sinceReview) {
+      if (!sinceDiff) return undefined;
+      return {
+        queryKey: [...keys.diff(worktree, currentPath), "since-review", since.dataUpdatedAt],
+        load: async () => sinceDiff,
+      };
+    }
+    // One part of a file with both: HEAD against the index, or the index against the working tree (as VS Code
+    // shows them). Under the file's diff key, so the live updates refresh it; the blob ids change with the index.
+    if (part === "staged")
+      return {
+        queryKey: [...keys.diff(worktree, currentPath), "staged", headOid, indexOid],
+        load: () => api.blobDiff(worktree, currentPath, currentOldPath, { old: headOid, new: indexOid }),
+        images: { old: headOid, new: indexOid },
+      };
+    if (part === "unstaged")
+      return {
+        queryKey: [...keys.diff(worktree, currentPath), "unstaged", indexOid],
+        load: () => api.blobDiff(worktree, currentPath, null, { old: indexOid, new: "worktree" }),
+        images: { old: indexOid, new: null },
+      };
+    return undefined;
+  }, [sinceReview, sinceDiff, worktree, currentPath, currentOldPath, since.dataUpdatedAt, part, headOid, indexOid]);
 
   const fold = current && !unfolded.includes(current.path) ? foldReason(current.path, current.generated) : null;
   const unfold = () => current && unfoldAction(worktree, current.path);
   const setWholeChange = (whole: boolean) => setWholeChangeAction(worktree, whole);
 
-  /** Review another file, opening the folders that hold it so its row shows. */
-  const onSelect = (next: string) => {
-    reveal(worktree, next);
-    select(next);
+  /** Review another entry, opening its group and the folders that hold it so its row shows. */
+  const onSelect = (next: ChangeEntry) => {
+    reveal(worktree, next.change.path, next.group);
+    select(next.change.path, next.group);
   };
 
   const go = (dir: 1 | -1) => {
@@ -115,7 +138,7 @@ export function useService() {
     // from a file the filter hides, ↓ goes to the first shown and ↑ to the last
     const from = index >= 0 ? index : dir === 1 ? -1 : count;
     const next = files[(from + dir + count) % count];
-    if (next.path !== current?.path) onSelect(next.path);
+    if (next !== files[index]) onSelect(next);
   };
 
   /** Copy every pending comment of the worktree straight from the completion toast. */
@@ -150,8 +173,8 @@ export function useService() {
     const done = new Set([...reviewedList, current.path]);
     for (let step = 1; step <= count; step++) {
       const next = files[(Math.max(index, -1) + step + count) % count];
-      if (!done.has(next.path)) {
-        onSelect(next.path);
+      if (!done.has(next.change.path)) {
+        onSelect(next);
         return;
       }
     }
@@ -205,19 +228,21 @@ export function useService() {
 
   const outdated = useCommentAnchors(worktree, currentPath, currentOldPath);
   const review = useReviewComments(worktree, currentPath, outdated);
-  // Only what changed since review: the old side is the reviewed text, not HEAD, so comments keep to the new side.
+  // Comments sit on HEAD's lines (the old side) and the working tree's (the new side). When a side of this diff
+  // is neither (the reviewed text, the index), comments keep to the other side.
+  const commentSide = sinceReview || part === "unstaged" ? "additions" : part === "staged" ? "deletions" : null;
   const comments = useMemo(
     (): Omit<DiffComments, "render"> =>
-      sinceReview
+      commentSide
         ? {
-            annotations: review.annotations.filter((a) => a.side === "additions"),
-            signature: `since:${review.signature}`,
+            annotations: review.annotations.filter((a) => a.side === commentSide),
+            signature: `${commentSide}:${review.signature}`,
             onAdd: (range, fileDiff) => {
-              if ((range.side ?? "additions") === "additions") review.onAdd(range, fileDiff);
+              if ((range.side ?? "additions") === commentSide) review.onAdd(range, fileDiff);
             },
           }
         : review,
-    [sinceReview, review],
+    [commentSide, review],
   );
 
   return {
@@ -227,6 +252,8 @@ export function useService() {
     clearFilters,
     index,
     current,
+    group,
+    part,
     count,
     isReviewed,
     isStale,

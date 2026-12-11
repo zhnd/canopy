@@ -11,6 +11,8 @@ import type { ChangeRowProps } from "./types";
 
 export const ChangeRow = memo(function ChangeRow({
   change: c,
+  group,
+  kind,
   depth = 0,
   showDir = true,
   selected,
@@ -21,7 +23,7 @@ export const ChangeRow = memo(function ChangeRow({
   onOpen,
   onToggleReviewed,
 }: ChangeRowProps) {
-  const m = MARK[c.kind];
+  const m = MARK[kind];
   const slash = c.path.lastIndexOf("/");
   return (
     <div
@@ -34,8 +36,8 @@ export const ChangeRow = memo(function ChangeRow({
         type="button"
         role="option"
         aria-selected={selected}
-        onClick={() => onOpen(c)}
-        title={c.old_path ? `${c.old_path} → ${c.path}` : c.path}
+        onClick={() => onOpen(c, group)}
+        title={c.old_path && kind === "renamed" ? `${c.old_path} → ${c.path}` : c.path}
         style={{ paddingLeft: 8 + depth * 12 }}
         className={cn("flex h-7 min-w-0 flex-1 items-center gap-2 pr-1 text-left", reviewed && "opacity-55")}
       >
@@ -45,7 +47,7 @@ export const ChangeRow = memo(function ChangeRow({
         {/* in flat list, the folder only shows when at least a few characters fit */}
         <span className="flex h-7 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden leading-7">
           <span
-            className={cn("min-w-0 max-w-full truncate", c.kind === "deleted" && "text-muted-foreground line-through")}
+            className={cn("min-w-0 max-w-full truncate", kind === "deleted" && "text-muted-foreground line-through")}
           >
             {c.path.slice(slash + 1)}
           </span>

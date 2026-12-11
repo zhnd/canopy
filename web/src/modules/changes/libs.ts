@@ -1,8 +1,40 @@
 import type { FileDiffMetadata } from "@pierre/diffs";
 
-import type { Change } from "@/api";
+import type { Change, ChangeKind } from "@/api";
 
-import type { ChangeDir, ChangeRowItem } from "./types";
+import type { ChangeDir, ChangeGroup, ChangeRowItem } from "./types";
+
+/** The groups a changed file is in: a conflict is in the merge group only. */
+export function groupsOf(c: Change): ChangeGroup[] {
+  if (c.kind === "conflicted") return ["merge"];
+  const out: ChangeGroup[] = [];
+  if (c.staged) out.push("staged");
+  if (c.unstaged || out.length === 0) out.push("changes");
+  return out;
+}
+
+/** What a group says changed: the staged part in "staged", the unstaged part in "changes". */
+export function kindIn(c: Change, group: ChangeGroup): ChangeKind {
+  if (group === "staged") return c.staged ?? c.kind;
+  if (group === "changes") return c.unstaged ?? c.kind;
+  return c.kind;
+}
+
+/**
+ * Which part of a file a group's entry shows. A file with staged and unstaged
+ * changes shows only its staged part (HEAD against the index) in "staged" and
+ * only its unstaged part (the index against the working tree) in "changes";
+ * otherwise either part is the whole change against HEAD (null).
+ */
+export function partOf(c: Change, group: ChangeGroup): "staged" | "unstaged" | null {
+  if (c.kind === "conflicted" || !c.staged || !c.unstaged) return null;
+  return group === "staged" ? "staged" : "unstaged";
+}
+
+/** A side bar row's key, and the closed-folder key, within a group. */
+export function groupKey(group: ChangeGroup, path: string) {
+  return `${group}:${path}`;
+}
 
 /** Changes whose path holds the filter text (any case); all of them without one. */
 export function filterChanges(list: Change[], filter: string) {
@@ -38,14 +70,21 @@ export function buildChangeTree(files: Change[]): ChangeDir {
   return compact(root);
 }
 
-/** Visible rows in depth-first order, folders before files. */
-export function flattenChangeTree(d: ChangeDir, depth: number, closed: Set<string>, out: ChangeRowItem[]) {
+/** A group's visible rows in depth-first order, folders before files; `closed` holds `groupKey`s. */
+export function flattenChangeTree(
+  d: ChangeDir,
+  group: ChangeGroup,
+  depth: number,
+  closed: Set<string>,
+  out: ChangeRowItem[],
+) {
   for (const c of d.dirs.values()) {
-    const open = !closed.has(c.path);
-    out.push({ kind: "dir", key: `d:${c.path}`, dir: c, depth, open });
-    if (open) flattenChangeTree(c, depth + 1, closed, out);
+    const open = !closed.has(groupKey(group, c.path));
+    out.push({ kind: "dir", key: `d:${groupKey(group, c.path)}`, group, dir: c, depth, open });
+    if (open) flattenChangeTree(c, group, depth + 1, closed, out);
   }
-  for (const change of d.files) out.push({ kind: "file", key: change.path, change, depth, showDir: false });
+  for (const change of d.files)
+    out.push({ kind: "file", key: groupKey(group, change.path), group, change, depth, showDir: false });
   return out;
 }
 

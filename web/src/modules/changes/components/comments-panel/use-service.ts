@@ -69,7 +69,8 @@ export function useService() {
   const showComment = (comment: ReviewComment) => {
     setOpen(false);
     useDiffNav.getState().jumpTo(comment.path, comment.start, comment.side);
-    review(comment.path);
+    // a file with staged and unstaged changes shows the working tree's lines in "changes", HEAD's in "staged"
+    review(comment.path, comment.side === "additions" ? "changes" : "staged");
   };
 
   return {

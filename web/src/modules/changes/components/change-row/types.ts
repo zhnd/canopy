@@ -1,7 +1,12 @@
-import type { Change } from "@/api";
+import type { Change, ChangeKind } from "@/api";
+
+import type { ChangeGroup } from "../../types";
 
 export type ChangeRowProps = {
   change: Change;
+  /** The group the row is in, and what that group says changed. */
+  group: ChangeGroup;
+  kind: ChangeKind;
   depth?: number;
   showDir?: boolean;
   selected: boolean;
@@ -11,6 +16,6 @@ export type ChangeRowProps = {
   /** Review comments on the file. */
   comments: number;
   touchedAt: number | undefined;
-  onOpen: (change: Change) => void;
+  onOpen: (change: Change, group: ChangeGroup) => void;
   onToggleReviewed: (change: Change) => void;
 };
