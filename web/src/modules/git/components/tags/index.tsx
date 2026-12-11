@@ -1,6 +1,7 @@
 "use client";
 
 import { Tag } from "lucide-react";
+import { api } from "@/api";
 
 import { ListContextMenu } from "@/components/list-context-menu";
 import { PaneMessage } from "@/components/pane";
@@ -39,7 +40,7 @@ export function Tags(props: Props) {
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => copy(t.name, "已复制标签名")}>复制标签名</ContextMenuItem>
                 {actions.web && (
-                  <ContextMenuItem onSelect={() => window.open(webCommitUrl(actions.web!, t.sha), "_blank")}>
+                  <ContextMenuItem onSelect={() => api.openUrl(webCommitUrl(actions.web!, t.sha))}>
                     在 {hostName(actions.web)} 上打开
                   </ContextMenuItem>
                 )}

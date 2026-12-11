@@ -3,7 +3,7 @@ import { FolderPlus, type LucideIcon, TextCursorInput } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { ApiError, api } from "@/api";
+import { api } from "@/api";
 
 import { type ProjectEntry, projectId, useProjects } from "../projects-store";
 
@@ -21,16 +21,15 @@ export type AddAction = {
 };
 
 /**
- * Adding a repository: the OS folder dialog, opened by the server (a browser
- * can't reveal absolute paths), or a typed path (remote access; also when
- * the server has no dialog, 501). Both places that add a repository render
- * `actions` and, while `typing`, the `PathForm`.
+ * Adding a repository: the system's folder dialog, or a typed (pasted) path.
+ * Both places that add a repository render `actions` and, while `typing`,
+ * the `PathForm`.
  */
 export function useAddProject(onAdded: (project: ProjectEntry) => void) {
   const [typing, setTyping] = useState(false);
 
   const add = useMutation({
-    // the server only checks the folder and resolves the repository; the list is this browser's
+    // the app checks the folder and finds its repository; the page keeps the list
     mutationFn: (path: string) => api.project(path),
     onSuccess: (p) => {
       useProjects.getState().add(p.path);
@@ -43,13 +42,8 @@ export function useAddProject(onAdded: (project: ProjectEntry) => void) {
 
   const pick = useMutation({
     mutationFn: api.pickFolder,
-    onSuccess: ({ path }) => path && add.mutate(path),
-    onError: (e) => {
-      if (e instanceof ApiError && e.status === 501) {
-        setTyping(true);
-        toast("这里打不开系统窗口", { description: "请输入仓库路径" });
-      } else toast.error("无法打开文件夹选择框", { description: e.message });
-    },
+    onSuccess: (path) => path && add.mutate(path),
+    onError: (e) => toast.error("无法打开文件夹选择框", { description: e.message }),
   });
 
   const busy = pick.isPending || add.isPending;
@@ -71,7 +65,7 @@ export function useAddProject(onAdded: (project: ProjectEntry) => void) {
       key: "path",
       icon: TextCursorInput,
       label: "输入路径…",
-      hint: (typing && adding) || "远程访问时用这个",
+      hint: (typing && adding) || "粘贴或输入仓库所在的文件夹",
       pending: typing && add.isPending,
       disabled: busy,
       run: () => setTyping(true),

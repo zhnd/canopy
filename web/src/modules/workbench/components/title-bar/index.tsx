@@ -16,7 +16,7 @@ import { useService } from "./use-service";
 export function TitleBar() {
   const { project, worktree, onProject, onWorktree, upstream, found, showQuickOpen, showSettings } = useService();
   return (
-    <header className="title-bar flex h-12 shrink-0 items-center gap-1 px-3">
+    <header className="title-bar flex h-12 shrink-0 items-center gap-1 px-3" data-tauri-drag-region="deep">
       <Wordmark />
       <ProjectSwitcher project={project} onProject={onProject} />
       {project && found && (

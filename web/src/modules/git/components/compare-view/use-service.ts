@@ -27,7 +27,7 @@ export function useService() {
   const withUncommitted = !compare.committedOnly;
   const q = useQuery({
     queryKey: keys.compare(worktree, base ?? "", withUncommitted),
-    queryFn: ({ signal }) => api.compare(worktree, base!, withUncommitted, signal),
+    queryFn: () => api.compare(worktree, base!, withUncommitted),
     enabled: !!base,
     retry: false,
   });

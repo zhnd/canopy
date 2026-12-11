@@ -9,10 +9,10 @@ export function ConnectionWarning() {
   return (
     <div
       className="flex items-center gap-2 pr-1.5 text-muted-foreground"
-      title="与 Canopy 服务的连接断开了，文件改动不会自动刷新。服务恢复后会自动重连"
+      title="暂时无法监听这个工作树的文件改动，改动不会自动刷新。会自动重试"
     >
       <span className="size-2 rounded-full bg-git-del" aria-hidden />
-      <span className="text-xs">已断开，正在重连</span>
+      <span className="text-xs">未在监听改动，正在重试</span>
     </div>
   );
 }

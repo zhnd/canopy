@@ -165,12 +165,3 @@ export function isFontInstalled(name: string) {
     return ctx.measureText(sample).width !== base;
   });
 }
-
-/** Whether an installed font is monospaced: narrow and wide letters measure the same. */
-export function isMonospace(name: string) {
-  const ctx = document.createElement("canvas").getContext("2d");
-  if (!ctx) return false;
-  // a font without Latin letters falls back to serif, which is proportional: not monospaced
-  ctx.font = `40px "${name.replace(/["\\]/g, "")}", serif`;
-  return ctx.measureText("iiiiiiiiii").width === ctx.measureText("MMMMMMMMMM").width;
-}

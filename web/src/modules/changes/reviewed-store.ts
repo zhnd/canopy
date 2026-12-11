@@ -1,14 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-
+import { api } from "@/api";
 import { sharedStorage } from "@/lib/state/storage";
 import { type ByWorktree, patchWorktree } from "@/lib/state/worktrees";
 
-import { dropSnapshots } from "./snapshots";
-
 type ReviewedState = {
   paths: string[];
-  /** Files that were reviewed and then changed again: to review again, with what changed since (`snapshots.ts`). */
+  /** Files that were reviewed and then changed again: to review again, with what changed since (the app keeps the file as reviewed, `api.saveSnapshot`). */
   stale?: string[];
 };
 
@@ -29,7 +27,7 @@ type ReviewedStore = {
 const without = (list: string[] | undefined, drop: Set<string>) => (list ?? []).filter((p) => !drop.has(p));
 
 /**
- * Per-worktree "reviewed" checkmarks for the Changes view, saved in IndexedDB
+ * Per-worktree "reviewed" checkmarks for the Changes view, saved by the app
  * and shared by every window (persist writes the whole record, so a window
  * holding an old copy would drop the marks another window made). When the
  * live change stream reports a reviewed file changed again, its mark moves to
@@ -77,7 +75,7 @@ export const useReviewedStore = create<ReviewedStore>()(
           ),
         clear: (worktree) => {
           update(worktree, (s) => (s.paths.length > 0 || (s.stale?.length ?? 0) > 0 ? { paths: [], stale: [] } : null));
-          void dropSnapshots(worktree);
+          void api.dropSnapshots(worktree);
         },
       };
     },

@@ -1,7 +1,7 @@
 //! The whole worktree as a flat, presorted path list for `@pierre/trees`.
 //!
 //! The walk is parallel (ignore's walker, honoring all .gitignore files), and
-//! the sort reproduces @pierre/trees' default comparator so the browser can use
+//! the sort reproduces @pierre/trees' default comparator so the page can use
 //! `preparePresortedFileTreeInput` and skip sorting entirely.
 
 use std::cmp::Ordering;

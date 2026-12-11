@@ -20,7 +20,7 @@ export function useWorktreeEvents(worktree: string | null) {
     if (!worktree) return;
     const { setLive } = useConnection.getState();
     setLive(true);
-    let es: EventSource;
+    let unwatch: (() => void) | undefined;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
@@ -49,68 +49,64 @@ export function useWorktreeEvents(worktree: string | null) {
       }
     });
 
-    // EventSource reconnects by itself; after a gap we may have missed events.
-    // The first "ready" is just the initial connect: data is already fresh.
-    let connected = false;
+    const onEvent = (ev: ChangeEvent) => {
+      if (ev.scope === "resync" || ev.paths === null) return invalidateAll();
 
-    const connect = () => {
-      es = new EventSource(api.eventsUrl(worktree));
-      es.onerror = () => {
-        setLive(false);
-        // The browser retries a dropped stream but not a refused one (the dev
-        // proxy answers 500 while the server restarts): retry ourselves.
-        if (es.readyState !== EventSource.CLOSED) return;
-        retry = setTimeout(() => {
-          if (!stopped) connect();
-        }, 3_000);
-      };
-
-      es.addEventListener("change", (msg) => {
-        const ev: ChangeEvent = JSON.parse((msg as MessageEvent).data);
-        if (ev.scope === "resync" || ev.paths === null) return invalidateAll();
-
-        if (ev.scope === "git") {
-          if (held(null)) return;
-          // commit / add / checkout: status and HEAD-side of diffs move
-          qc.invalidateQueries({ queryKey: keys.changes(worktree) });
-          qc.invalidateQueries({ queryKey: ["diff", worktree] });
-          // new commits / moved refs
-          qc.invalidateQueries({ queryKey: ["log", worktree] });
-          qc.invalidateQueries({ queryKey: ["compare", worktree] });
-          qc.invalidateQueries({ queryKey: ["forkPoint", worktree] });
-          qc.invalidateQueries({ queryKey: ["repo", worktree] }); // ahead / behind upstream
-          for (const k of ["branches", "remoteBranches", "tags", "stashes", "contributors"]) {
-            qc.invalidateQueries({ queryKey: [k, worktree] });
-          }
-          qc.invalidateQueries({ queryKey: ["lineHistory", worktree] });
-          qc.invalidateQueries({ queryKey: ["fileHistory", worktree] });
-          qc.invalidateQueries({ queryKey: ["blame", worktree] });
-          return;
-        }
-
-        recordTouches(worktree, ev.paths);
-        useReviewedStore.getState().stalePaths(worktree, ev.paths);
-        if (held(ev.paths)) return;
-        qc.invalidateQueries({ queryKey: ["compare", worktree] }); // worktree side of a compare moved
+      if (ev.scope === "git") {
+        if (held(null)) return;
+        // commit / add / checkout: status and HEAD-side of diffs move
         qc.invalidateQueries({ queryKey: keys.changes(worktree) });
-        qc.invalidateQueries({ queryKey: keys.paths(worktree) }); // server-cached unless files appeared/vanished
-        qc.invalidateQueries({ queryKey: ["search", worktree] });
-        for (const p of ev.paths) {
-          qc.invalidateQueries({ queryKey: keys.file(worktree, p) });
-          qc.invalidateQueries({ queryKey: keys.diff(worktree, p) });
-          qc.invalidateQueries({ queryKey: keys.blame(worktree, p) });
+        qc.invalidateQueries({ queryKey: ["diff", worktree] });
+        // new commits / moved refs
+        qc.invalidateQueries({ queryKey: ["log", worktree] });
+        qc.invalidateQueries({ queryKey: ["compare", worktree] });
+        qc.invalidateQueries({ queryKey: ["forkPoint", worktree] });
+        qc.invalidateQueries({ queryKey: ["repo", worktree] }); // ahead / behind upstream
+        for (const k of ["branches", "remoteBranches", "tags", "stashes", "contributors"]) {
+          qc.invalidateQueries({ queryKey: [k, worktree] });
         }
-      });
+        qc.invalidateQueries({ queryKey: ["lineHistory", worktree] });
+        qc.invalidateQueries({ queryKey: ["fileHistory", worktree] });
+        qc.invalidateQueries({ queryKey: ["blame", worktree] });
+        return;
+      }
 
-      es.addEventListener("ready", () => {
-        setLive(true);
-        // anything may have changed in the gap, git included; only active queries refetch
-        if (connected) {
-          staleReviewed();
-          if (!held(null)) qc.invalidateQueries();
-        }
-        connected = true;
-      });
+      recordTouches(worktree, ev.paths);
+      useReviewedStore.getState().stalePaths(worktree, ev.paths);
+      if (held(ev.paths)) return;
+      qc.invalidateQueries({ queryKey: ["compare", worktree] }); // worktree side of a compare moved
+      qc.invalidateQueries({ queryKey: keys.changes(worktree) });
+      qc.invalidateQueries({ queryKey: keys.paths(worktree) }); // cached by the app unless files appeared/vanished
+      qc.invalidateQueries({ queryKey: ["search", worktree] });
+      for (const p of ev.paths) {
+        qc.invalidateQueries({ queryKey: keys.file(worktree, p) });
+        qc.invalidateQueries({ queryKey: keys.diff(worktree, p) });
+        qc.invalidateQueries({ queryKey: keys.blame(worktree, p) });
+      }
+    };
+
+    // Watching can fail to start (the worktree is being removed, the system's watch limit): try again.
+    // After a gap anything may have changed, git included; only active queries refetch.
+    let failed = false;
+    const connect = () => {
+      api.watch(worktree, onEvent).then(
+        (stop) => {
+          if (stopped) return stop();
+          unwatch = stop;
+          setLive(true);
+          if (failed) {
+            staleReviewed();
+            if (!held(null)) qc.invalidateQueries();
+          }
+        },
+        () => {
+          failed = true;
+          setLive(false);
+          retry = setTimeout(() => {
+            if (!stopped) connect();
+          }, 3_000);
+        },
+      );
     };
     connect();
 
@@ -119,7 +115,7 @@ export function useWorktreeEvents(worktree: string | null) {
       unsubscribePause();
       useLivePause.getState().reset();
       clearTimeout(retry);
-      es.close();
+      unwatch?.();
       setLive(true);
     };
   }, [worktree, qc]);

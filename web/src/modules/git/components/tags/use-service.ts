@@ -7,7 +7,7 @@ import type { Props } from "./types";
 export function useService({ worktree, q }: Props) {
   const r = useQuery({
     queryKey: keys.tags(worktree, q),
-    queryFn: ({ signal }) => api.tags(worktree, q, signal),
+    queryFn: () => api.tags(worktree, q),
     staleTime: 60_000,
   });
   return { r };

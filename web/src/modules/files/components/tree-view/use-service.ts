@@ -18,7 +18,7 @@ export function useService({ list, changes, selected, reveal, collapse, actions 
 
   // Options are read once, at creation; everything later goes through model methods.
   const [initial] = useState(() => ({
-    // the server already sorted in trees' order: skip the client-side sort
+    // the app already sorted in trees' order: skip the client-side sort
     preparedInput: preparePresortedFileTreeInput(list.paths),
     initialSelectedPaths: selected ? [selected] : [],
     initialExpandedPaths: ancestors(selected),

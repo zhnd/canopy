@@ -2,7 +2,7 @@
 //! (`ignore` parallel walker + `grep-searcher` + `grep-regex`).
 //!
 //! Honors every .gitignore level, skips binaries and large files, stops at a
-//! result cap, and polls a cancel flag so an abandoned request (user typed
+//! result cap, and polls a cancel flag so an abandoned search (user typed
 //! another character) stops burning CPU.
 
 use std::path::Path;

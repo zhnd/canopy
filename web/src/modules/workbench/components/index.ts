@@ -11,7 +11,6 @@ export { ProjectAvatar } from "./project-avatar";
 export { ProjectInitial } from "./project-initial";
 export { ProjectMissing } from "./project-missing";
 export { ProjectSwitcher } from "./project-switcher";
-export { ServerWaiting } from "./server-waiting";
 export { Shell } from "./shell";
 export { StatusBar } from "./status-bar";
 export { Tip } from "./tip";

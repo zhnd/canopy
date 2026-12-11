@@ -3,28 +3,32 @@ name = "canopy"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Read-only web viewer for git worktrees and agent changes"
+description = "Read what your agents changed, across every git worktree"
 
 [[bin]]
 name = "canopy"
 path = "src/main.rs"
 
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
 [dependencies]
-ts-rs.workspace = true
 canopy-core.workspace = true
-anyhow.workspace = true
+ts-rs.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+parking_lot.workspace = true
 tokio.workspace = true
-tokio-stream.workspace = true
-futures-util.workspace = true
-axum.workspace = true
-tower-http.workspace = true
-rust-embed.workspace = true
 mime_guess.workspace = true
-clap.workspace = true
-dirs.workspace = true
-getrandom = "0.3"
-listenfd.workspace = true
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-opener = "2.7"
+tauri-plugin-updater = "2.14"
+tauri-plugin-window-state = "2.5"
+fontdb = "0.24"
+tauri-plugin-single-instance = "2.5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"

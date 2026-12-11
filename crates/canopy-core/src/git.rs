@@ -1,7 +1,7 @@
 //! Change list (HEAD vs working tree, staged + unstaged + untracked) and per-file diffs.
 //!
 //! A file diff is both sides of the file and the lines that changed
-//! ([`crate::linediff`]); the browser builds the hunks and draws them (@pierre/diffs).
+//! ([`crate::linediff`]); the page builds the hunks and draws them (@pierre/diffs).
 
 use std::path::Path;
 

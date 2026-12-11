@@ -23,10 +23,10 @@ type LocationStore = {
 
 /**
  * Where this window is, kept out of the address bar: the address shows only
- * the view. Saved in sessionStorage, which belongs to one browser tab, so a
- * reload keeps the place and two tabs can look at different worktrees. A
- * new tab starts from the last place saved in IndexedDB (the workbench's
- * session store).
+ * the view. Saved in sessionStorage, which belongs to one window, so a
+ * reload keeps the place and two windows can look at different worktrees.
+ * A new window starts from the last place saved (the workbench's session
+ * store).
  */
 export const useLocationStore = create<LocationStore>()(
   persist(

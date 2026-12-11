@@ -6,18 +6,20 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+import { UpdateButton } from "../update-button";
 import { VIEWS } from "./constants";
 import { useService } from "./use-service";
 
 /**
  * The views, as links to their routes (Next.js prefetches them); switching
  * view replaces the history entry. The active view's icon hides or shows the
- * side bar instead (VS Code).
+ * side bar instead (VS Code). The next version, once the app has it, sits
+ * at the foot.
  */
 export function ActivityBar() {
   const { pathname, changeCount, click } = useService();
   return (
-    <nav aria-label="视图" className="flex w-12 shrink-0 flex-col items-center gap-1.5 pt-1">
+    <nav aria-label="视图" className="flex w-12 shrink-0 flex-col items-center gap-1.5 pt-1 pb-2">
       {VIEWS.map(({ route, label, icon: Icon, keys }) => {
         const active = route === pathname;
         return (
@@ -57,6 +59,9 @@ export function ActivityBar() {
           </Tooltip>
         );
       })}
+      <div className="mt-auto">
+        <UpdateButton />
+      </div>
     </nav>
   );
 }

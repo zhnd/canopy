@@ -44,7 +44,15 @@ export function useService({ worktree, path, content }: Props) {
             });
         },
       };
-    if (EXTERNAL.test(href)) return { href, target: "_blank", rel: "noreferrer" };
+    // a web page (or mail) opens in its own app, the browser
+    if (EXTERNAL.test(href))
+      return {
+        href,
+        onClick: (e: MouseEvent<HTMLElement>) => {
+          e.preventDefault();
+          void api.openUrl(href.startsWith("//") ? `https:${href}` : href);
+        },
+      };
     const file = resolveRelative(path, href);
     return {
       href,

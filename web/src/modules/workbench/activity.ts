@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * Live activity: which files the agent just touched, and when. Fed by the
- * SSE stream (lib/events.ts); read by the changes list (fading dot) and the
+ * change stream (events.ts); read by the changes list (fading dot) and the
  * status bar ("刚刚修改 main.rs"). Per worktree, newest first, capped.
  */
 export type Touch = { path: string; at: number };

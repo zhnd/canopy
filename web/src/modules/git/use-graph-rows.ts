@@ -9,7 +9,7 @@ import { layoutPages, REF_COLOR, REMOTE_REF_COLOR } from "./graph";
 export function useGraphRows(worktree: string, scope: LogScope, filter: LogFilter) {
   const q = useInfiniteQuery({
     queryKey: keys.log(worktree, scope, filter),
-    queryFn: ({ pageParam, signal }) => api.log(worktree, scope, pageParam, filter, signal),
+    queryFn: ({ pageParam }) => api.log(worktree, scope, pageParam, filter),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.more ? all.reduce((n, p) => n + p.commits.length, 0) : undefined),
   });

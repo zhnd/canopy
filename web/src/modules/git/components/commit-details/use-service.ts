@@ -10,7 +10,7 @@ import type { Props } from "./types";
 export function useService({ worktree, sha }: Props) {
   const q = useQuery({
     queryKey: keys.commit(worktree, sha),
-    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+    queryFn: () => api.commit(worktree, sha),
   });
   const [view, setView] = useFileView();
   const [expanded, setExpanded] = useState(false);

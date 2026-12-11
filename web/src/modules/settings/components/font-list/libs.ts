@@ -43,7 +43,7 @@ export function buildRows({ slot, query, status, families, showAll, installed }:
     cfg.system.filter((o) => match(o.value, o.label)).map((o) => font(`s:${o.value}`, o.value, o.label ?? o.value)),
   );
 
-  if (status === "granted") {
+  if (status === "loaded") {
     const monoOnly = cfg.monoOnly && !showAll;
     group(
       monoOnly ? "本机等宽字体" : "本机字体",
@@ -70,20 +70,11 @@ export function buildRows({ slot, query, status, families, showAll, installed }:
           });
         }),
     );
-    if (status === "unknown" || status === "prompt") {
-      rows.push({ kind: "action", key: "load", action: "load", label: "列出本机所有字体…" });
-    } else {
-      rows.push({
-        kind: "note",
-        key: "status",
-        label:
-          status === "loading"
-            ? "正在读取本机字体…"
-            : status === "denied"
-              ? "浏览器没有允许读取本机字体：可在地址栏左侧的网站设置里打开「字体」，或直接输入字体名"
-              : "这个浏览器不能列出本机字体，可以直接输入字体名",
-      });
-    }
+    rows.push({
+      kind: "note",
+      key: "status",
+      label: status === "failed" ? "无法读取本机字体，可以直接输入字体名" : "正在读取本机字体…",
+    });
   }
 
   // a name typed that the list does not hold exactly: use it as is

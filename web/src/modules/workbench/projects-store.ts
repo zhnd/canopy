@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { api, isUnreachable, keys } from "@/api";
+import { api, keys } from "@/api";
 
 import { storage } from "@/lib/state/storage";
 
@@ -15,9 +15,8 @@ type ProjectsStore = {
 };
 
 /**
- * The user's projects: this browser's list, the only one. The server keeps
- * none; every request names the project or worktree path, and the server
- * checks it.
+ * The user's projects, saved with the app's other state. Every command names
+ * the project or worktree path it is about, and the app checks it.
  */
 export const useProjects = create<ProjectsStore>()(
   persist(
@@ -35,7 +34,7 @@ export const useProjects = create<ProjectsStore>()(
   ),
 );
 
-/** A saved project as the server found it: `error` says why it could not (folder gone, not a repository). */
+/** A saved project as the app found it: `error` says why it could not (folder gone, not a repository). */
 export type ProjectEntry = {
   /** Short id of the path, the `project` location parameter. */
   id: string;
@@ -65,37 +64,27 @@ const baseName = (path: string) =>
     ?.replace(/\.git$/, "") ?? path;
 
 /**
- * Check every saved project with the server. A project it refuses stays in
- * the list with its error, for the UI to show; a server that cannot be
- * reached fails the whole query, which retries.
+ * Check every saved project. A project the app refuses stays in the list
+ * with its error, for the UI to show.
  */
-async function checkProjects(paths: string[], signal?: AbortSignal): Promise<ProjectEntry[]> {
+async function checkProjects(paths: string[]): Promise<ProjectEntry[]> {
   return Promise.all(
     paths.map(async (path) => {
       const entry = { id: projectId(path), path, name: baseName(path) };
       try {
-        const project = await api.project(path, signal);
+        const project = await api.project(path);
         return { ...entry, name: project.name, error: null };
       } catch (e) {
-        if (isUnreachable(e)) throw e;
         return { ...entry, error: e instanceof Error ? e.message : String(e) };
       }
     }),
   );
 }
 
-/**
- * The saved projects, checked with the server. While the server cannot be
- * reached (starting, being rebuilt) it keeps trying, every 5 seconds at most.
- */
+/** The saved projects, checked. */
 export function useProjectList() {
   const paths = useProjects((s) => s.paths);
-  return useQuery({
-    queryKey: [...keys.projects, paths],
-    queryFn: ({ signal }) => checkProjects(paths, signal),
-    retry: (_, error) => isUnreachable(error),
-    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 5_000),
-  });
+  return useQuery({ queryKey: [...keys.projects, paths], queryFn: () => checkProjects(paths) });
 }
 
 /** A project of the list by id, or undefined. */

@@ -1,7 +1,7 @@
-//! Canopy core: everything except HTTP.
+//! Canopy core: everything except the app around it.
 //!
 //! All methods on [`Canopy`] are synchronous and may block on disk or git;
-//! the HTTP layer calls them from `spawn_blocking`.
+//! the app's commands call them on the blocking pool (`spawn_blocking`).
 
 mod error;
 pub mod fs;
@@ -37,12 +37,12 @@ pub enum DiffSide {
     Worktree,
 }
 
-/// Holds no project list: every request names its project or worktree path,
+/// Holds no project list: every command names its project or worktree path,
 /// which is checked here (see [`Canopy::authorize`]).
 #[derive(Default)]
 pub struct Canopy {
     /// Canonical worktree roots already checked to be git worktrees, so the
-    /// check (one `git worktree list`) runs once per worktree, not per request.
+    /// check (one `git worktree list`) runs once per worktree, not per command.
     roots: RwLock<HashSet<PathBuf>>,
     /// Opened repositories, one per worktree root (gix handles are cheap to
     /// clone into thread-locals, expensive to open).
@@ -235,7 +235,7 @@ impl Canopy {
         Ok(obj.detach().data)
     }
 
-    /// Content search; `cancel` is polled so an abandoned request stops early.
+    /// Content search; `cancel` is polled so an abandoned search stops early.
     pub fn search(
         &self,
         root: &Path,
@@ -273,7 +273,7 @@ impl Canopy {
         ))
     }
 
-    /// The working tree's file against a text the browser kept (the file as
+    /// The working tree's file against a text the page kept (the file as
     /// it was reviewed); `old` `None` is a file that did not exist then.
     pub fn diff_against(
         &self,

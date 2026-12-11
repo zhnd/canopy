@@ -8,7 +8,6 @@ import { ActivityBar } from "../activity-bar";
 import { EmptyWorkspace } from "../empty-workspace";
 import { ISLAND } from "../panels/constants";
 import { ProjectMissing } from "../project-missing";
-import { ServerWaiting } from "../server-waiting";
 import { StatusBar } from "../status-bar";
 import { TitleBar } from "../title-bar";
 import { WorktreeMissing } from "../worktree-missing";
@@ -33,7 +32,7 @@ const SettingsDialog = dynamic(() => import("@/modules/settings").then((m) => m.
 /**
  * Title bar, activity bar, status bar and what opens over the views. The
  * view itself (the page) reads its location and data on its own. It renders
- * once the saved projects have been checked with the server, so names,
+ * once the saved projects have been checked, so names,
  * paths and missing projects are known.
  */
 export function Shell({ children }: ShellProps) {
@@ -45,12 +44,11 @@ export function Shell({ children }: ShellProps) {
     settingsLoaded,
     definition,
     ready,
-    waiting,
-    error,
     missing,
     missingWorktree,
   } = useService();
-  if (!ready) return waiting ? <ServerWaiting error={error} /> : null;
+  // the first check of the saved projects takes a few milliseconds: nothing until then
+  if (!ready) return null;
 
   return (
     <div className="flex h-screen flex-col bg-canvas">

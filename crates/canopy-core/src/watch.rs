@@ -8,7 +8,7 @@
 //!   reach the debounce queue;
 //! - our own debounce thread batches what is left (150 ms quiet, 1 s max).
 //!
-//! One `Arc<Watch>` per root; each SSE connection holds a clone, the hub only a
+//! One `Arc<Watch>` per root; each subscribed window holds a clone, the hub only a
 //! `Weak`, so the watcher stops when the last viewer leaves. While alive it
 //! caches `git status` and the path list, invalidated by its own events.
 
@@ -96,7 +96,7 @@ pub struct Watch {
     tx: broadcast::Sender<ChangeEvent>,
     caches: Arc<Mutex<Caches>>,
     /// Single-flight for `git status` (can take ~1 s in big repos): concurrent
-    /// requests wait for the one in progress instead of each spawning git.
+    /// callers wait for the one in progress instead of each spawning git.
     pub(crate) status_flight: Mutex<()>,
     pub(crate) paths_flight: Mutex<()>,
     _watcher: RecommendedWatcher,
@@ -147,7 +147,7 @@ impl WatchHub {
     }
 
     /// Get the live watch for `root`, starting one if needed. The hub lock is
-    /// never held while a watcher starts, so data requests never wait on it.
+    /// never held while a watcher starts, so other commands never wait on it.
     pub fn acquire(&self, root: &Path, git_dir: &Path) -> Result<Arc<Watch>> {
         if let Some(w) = self.get(root) {
             return Ok(w);

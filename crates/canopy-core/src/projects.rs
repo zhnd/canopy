@@ -1,8 +1,9 @@
-//! A project: a git repository the browser keeps in its list.
+//! A project: a git repository the user keeps in Canopy's list.
 //!
-//! The server keeps no list of its own. The page holds the user's projects
-//! (in IndexedDB) and names a project or worktree path in every request; the
-//! server checks it is a git repository or worktree and refuses it if not.
+//! The core keeps no list of its own. The page holds the user's projects (in
+//! the app's saved state) and names a project or worktree path in every
+//! command; the core checks it is a git repository or worktree and refuses
+//! it if not.
 
 use std::path::PathBuf;
 

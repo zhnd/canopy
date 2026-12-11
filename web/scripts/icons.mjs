@@ -1,33 +1,44 @@
-// Renders the app icons from their SVG sources in assets/icons.
-// Run after changing a source: `pnpm --filter canopy-web icons`.
+// Renders the app icon from its SVG source, then has the Tauri CLI make
+// every size and format the bundles need (crates/canopy/icons).
+// Run after changing the source: `pnpm --filter canopy-web icons`.
 //
-// - icon.svg: the tile with a transparent margin, for desktops (manifest "any").
-// - maskable.svg: full bleed, for platforms that crop to their own shape
-//   (manifest "maskable") and for the Apple touch icon.
+// assets/icons/icon.svg is the tile with a transparent margin, as macOS
+// draws app icons.
 
-import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
+const root = join(web, "..");
+const size = 1024;
 
-const outputs = [
-  ["assets/icons/icon.svg", 192, "public/icons/icon-192.png"],
-  ["assets/icons/icon.svg", 512, "public/icons/icon-512.png"],
-  ["assets/icons/maskable.svg", 512, "public/icons/maskable-512.png"],
-  // Next.js serves app/apple-icon.png as the apple-touch-icon (Safari's "Add to Dock" / home screen)
-  ["assets/icons/maskable.svg", 180, "src/app/apple-icon.png"],
-];
-
-for (const [source, size, target] of outputs) {
-  const out = join(web, target);
-  await mkdir(dirname(out), { recursive: true });
-  // rasterize at 4x the target size (the sources are 512 units wide), then scale down
-  await sharp(join(web, source), { density: (72 * size * 4) / 512 })
-    .resize(size, size)
-    .png({ compressionLevel: 9 })
-    .toFile(out);
-  console.log(`${target} (${size}px)`);
+const scratch = await mkdtemp(join(tmpdir(), "canopy-icon-"));
+const png = join(scratch, "icon.png");
+// rasterize at 2x the target size (the source is 512 units wide), then scale down
+await sharp(join(web, "assets/icons/icon.svg"), { density: (72 * size * 2) / 512 })
+  .resize(size, size)
+  .png()
+  .toFile(png);
+execFileSync(join(root, "node_modules/.bin/tauri"), ["icon", png, "--output", join(root, "crates/canopy/icons")], {
+  cwd: root,
+  stdio: "inherit",
+});
+await rm(scratch, { recursive: true });
+// the CLI also makes mobile and Microsoft Store icons, which no bundle here uses
+const icons = join(root, "crates/canopy/icons");
+for (const name of await readdir(icons)) {
+  if (
+    name === "android" ||
+    name === "ios" ||
+    name.startsWith("Square") ||
+    name === "StoreLogo.png" ||
+    name === "64x64.png"
+  ) {
+    await rm(join(icons, name), { recursive: true });
+  }
 }

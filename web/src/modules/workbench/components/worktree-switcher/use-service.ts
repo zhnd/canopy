@@ -45,7 +45,7 @@ export function useService({ project, worktree, onWorktree }: WorktreeSwitcherPr
   const dirty = useQueries({
     queries: list.map((w) => ({
       queryKey: ["worktreeDirty", w.path],
-      queryFn: ({ signal }: { signal: AbortSignal }) => api.changes(w.path, signal).then((c) => c.length),
+      queryFn: () => api.changes(w.path).then((c) => c.length),
       enabled: counting && !w.prunable,
       staleTime: 0,
       gcTime: 0,

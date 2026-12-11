@@ -82,7 +82,7 @@ export function useService() {
   const base = repo.data?.default_base ?? null;
   const fork = useQuery({
     queryKey: keys.forkPoint(worktree, base ?? ""),
-    queryFn: ({ signal }) => api.forkPoint(worktree, base ?? "", signal),
+    queryFn: () => api.forkPoint(worktree, base ?? ""),
     enabled: !!base && forkApplies,
     retry: false,
   });

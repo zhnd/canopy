@@ -12,7 +12,6 @@ import { useChangesView, useChangesViewState } from "../../changes-view-store";
 import { foldReason } from "../../libs";
 import { useReview, useReviewedPath } from "../../navigation";
 import { useReviewedPaths, useReviewedStore, useStalePaths } from "../../reviewed-store";
-import { loadSnapshot } from "../../snapshots";
 import { useCommentAnchors } from "../../use-comment-anchors";
 import { useMarkReviewed } from "../../use-mark-reviewed";
 import { useReviewComments } from "../../use-review-comments";
@@ -42,33 +41,33 @@ export function useService() {
   const diffStyle = usePreferences((s) => s.diffStyle);
   const setPreference = usePreferences((s) => s.set);
 
-  // What the file read when it was reviewed, for a file changed since: read anew each time it is needed.
-  const snapshot = useQuery({
-    queryKey: ["snapshot", worktree, current?.path ?? ""],
-    queryFn: async () => (await loadSnapshot(worktree, current?.path ?? "")) ?? null,
+  const currentPath = current?.path ?? "";
+  const currentOldPath = current?.old_path ?? null;
+  // What changed since the file was reviewed, for a file changed since: under the file's diff key, so the
+  // live updates refresh it too. The app keeps the file as it was reviewed and diffs it (one call).
+  const since = useQuery({
+    queryKey: [...keys.diff(worktree, currentPath), "since-review"],
+    queryFn: async () => {
+      const r = await api.diffSinceReview(worktree, currentPath);
+      // back as it was reviewed (a missed-change resync, an edit undone): reviewed again
+      if (r?.unchanged) useReviewedStore.getState().mark(worktree, currentPath, true);
+      return r;
+    },
     enabled: !!current && isStale,
     staleTime: 0,
     gcTime: 0,
   });
-  const reviewedAt = isStale ? (snapshot.data?.at ?? null) : null;
+  const reviewedAt = isStale ? (since.data?.at ?? null) : null;
   const sinceReview = reviewedAt !== null && !wholeChange;
-  const snapshotContent = snapshot.data?.content ?? null;
-  const currentPath = current?.path ?? "";
-  const currentOldPath = current?.old_path ?? null;
-  // the file as reviewed against the worktree now; under the file's diff key, so the live updates refresh it too
+  const sinceDiff = since.data?.diff;
+  // the diff view reads it through its own query: a new key for each answer
   const source = useMemo((): DiffSource | undefined => {
-    if (!sinceReview) return undefined;
+    if (!sinceReview || !sinceDiff) return undefined;
     return {
-      queryKey: [...keys.diff(worktree, currentPath), "since-review", reviewedAt],
-      load: async (signal) => {
-        const d = await api.diffAgainst(worktree, currentPath, snapshotContent, signal);
-        const now = d.new?.kind === "text" ? d.new.content : d.new ? undefined : null;
-        // back as it was reviewed (a missed-change resync, an edit undone): reviewed again
-        if (now === snapshotContent) useReviewedStore.getState().mark(worktree, currentPath, true);
-        return d;
-      },
+      queryKey: [...keys.diff(worktree, currentPath), "since-review", since.dataUpdatedAt],
+      load: async () => sinceDiff,
     };
-  }, [sinceReview, worktree, currentPath, reviewedAt, snapshotContent]);
+  }, [sinceReview, sinceDiff, worktree, currentPath, since.dataUpdatedAt]);
 
   const fold = current && !unfolded.includes(current.path) ? foldReason(current.path, current.generated) : null;
   const unfold = () => current && unfoldAction(worktree, current.path);

@@ -1,3 +1,4 @@
+import { api } from "@/api";
 import { usePreferences } from "./state/preferences";
 
 /**
@@ -23,13 +24,13 @@ export function editorUrl(editor: keyof typeof EDITORS, absPath: string, line?: 
 
 /**
  * The chosen editor, to label and run "open in …"; null when the settings hide it.
- * Opening a custom URL scheme leaves the page as it is: the browser hands it to the app.
+ * The system hands the editor's URL to the editor.
  */
 export function useEditor() {
   const editor = usePreferences((s) => s.editor);
   if (editor === "none") return null;
   return {
     label: `在 ${EDITORS[editor].label} 中打开`,
-    open: (absPath: string, line?: number | null) => window.open(editorUrl(editor, absPath, line), "_self"),
+    open: (absPath: string, line?: number | null) => void api.openUrl(editorUrl(editor, absPath, line)),
   };
 }

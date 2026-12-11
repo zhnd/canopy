@@ -1,0 +1,74 @@
+# Build Canopy for macOS and publish it as a GitHub release, with the signed
+# update the installed apps download (`latest.json`, the updater plugin's
+# endpoint in crates/canopy/tauri.conf.json).
+#
+# Started by pushing a version tag: `pnpm release <version>` bumps the
+# version, commits and tags; then push the commit and the tag.
+#
+# Needs the repository secrets TAURI_SIGNING_PRIVATE_KEY (the private key
+# whose public half is the updater's `pubkey`) and, if the key has one,
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # one universal app, for Apple silicon and Intel Macs alike
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+
+      - run: pnpm install --frozen-lockfile
+
+      # The tag must name the version being built: the updater compares versions.
+      - name: Check the tag against the version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "canopy") | .version')
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, version $version"; exit 1; }
+
+      # Builds the UI and the app, uploads the disk image, the update and its
+      # signature to a draft release for the tag, and writes latest.json.
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Canopy __VERSION__
+          releaseDraft: true
+          generateReleaseNotes: true
+          tauriScript: pnpm tauri
+          args: --target universal-apple-darwin
+
+      # Published only once everything is uploaded: installed apps look for
+      # updates in the latest published release.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false --latest

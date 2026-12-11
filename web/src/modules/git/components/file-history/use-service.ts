@@ -7,14 +7,14 @@ import type { Props } from "./types";
 export function useService({ worktree, path, range }: Props) {
   const fileQ = useInfiniteQuery({
     queryKey: keys.fileHistory(worktree, path),
-    queryFn: ({ pageParam, signal }) => api.fileHistory(worktree, path, pageParam, signal),
+    queryFn: ({ pageParam }) => api.fileHistory(worktree, path, pageParam),
     initialPageParam: 0,
     getNextPageParam: (last, all) => (last.more ? all.reduce((n, p) => n + p.entries.length, 0) : undefined),
     enabled: !range,
   });
   const lineQ = useQuery({
     queryKey: keys.lineHistory(worktree, path, range?.start ?? 0, range?.end ?? 0),
-    queryFn: ({ signal }) => api.lineHistory(worktree, path, range!.start, range!.end, signal),
+    queryFn: () => api.lineHistory(worktree, path, range!.start, range!.end),
     enabled: !!range,
   });
   const entries: FileHistoryEntry[] = range

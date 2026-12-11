@@ -14,7 +14,8 @@ import { useGoTo } from "../../navigation";
 import { useProjectList } from "../../projects-store";
 import { savedPage, useSession } from "../../session-store";
 import { useGlobalShortcuts } from "../../shortcuts";
-import { useThemeColor } from "../../use-theme-color";
+import { useFollowUpdates } from "../../update-store";
+import { useWindowTheme } from "../../use-window-theme";
 import { useWorktree } from "../../worktree";
 
 export function useService() {
@@ -24,9 +25,9 @@ export function useService() {
 
   useWorktreeEvents(worktreeGone ? null : worktree);
   useGlobalShortcuts();
-  useThemeColor();
+  useWindowTheme();
+  useFollowUpdates();
   useRememberPage();
-  useCleanAddress();
   useDefaultWorktree();
   const goTo = useGoTo();
   const onProject = (id: string) => goTo({ project: id });
@@ -41,12 +42,9 @@ export function useService() {
   if (settings && !settingsLoaded) setSettingsLoaded(true);
   const definition = useDefinitionStore((s) => s.name !== null);
 
-  // the saved projects, checked with the server: names, paths, and which are missing
+  // the saved projects, checked: names, paths, and which are missing
   const ready = projects.isSuccess;
-  // nothing while the first check runs (a few milliseconds); a message once it failed
-  const waiting = !ready && (projects.isError || projects.failureCount > 0);
-  const error = projects.isError ? projects.error.message : null;
-  // the project this tab shows, when the server could not find it
+  // the project this window shows, when the app could not find it
   const missing = projects.data?.find((p) => p.id === project && p.error) ?? null;
   const missingWorktree = !missing && worktreeGone ? worktree : null;
 
@@ -58,8 +56,6 @@ export function useService() {
     settingsLoaded,
     definition,
     ready,
-    waiting,
-    error,
     missing,
     missingWorktree,
   };
@@ -74,21 +70,6 @@ function useRememberPage() {
   useEffect(() => {
     if (worktree) remember(project, worktree, locationString(pathname, params));
   }, [project, worktree, pathname, params, remember]);
-}
-
-/**
- * The address shows only the view. An address from before (or a link) may
- * still carry parameters: drop them, keeping the token, which the API client
- * moves into storage itself.
- */
-function useCleanAddress() {
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const extra = [...url.searchParams.keys()].filter((name) => name !== "token");
-    if (extra.length === 0) return;
-    for (const name of extra) url.searchParams.delete(name);
-    window.history.replaceState(null, "", url);
-  }, []);
 }
 
 /**

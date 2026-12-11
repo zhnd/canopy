@@ -6,7 +6,7 @@ import type { FileDiff } from "@/api";
 /** Where the two sides of a diff come from: the worktree (vs HEAD) or a commit (vs its parent). */
 export type DiffSource = {
   queryKey: readonly unknown[];
-  load: (signal: AbortSignal) => Promise<FileDiff>;
+  load: () => Promise<FileDiff>;
   /**
    * The sides' blob ids, so a changed image can be shown as pictures; `new`
    * null reads the worktree (an uncommitted side). Without it an image from

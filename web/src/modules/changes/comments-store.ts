@@ -39,8 +39,8 @@ type CommentsStore = {
 
 /**
  * Review comments on the Changes view's diffs, per worktree, until they are
- * copied to an agent and cleared. Saved in IndexedDB and shared by every
- * window (persist writes the whole record, so a window holding an old copy
+ * copied to an agent and cleared. Saved by the app and shared by every
+ * window (persist writes the whole store, so a window holding an old copy
  * would drop comments written in another).
  */
 const shared = sharedStorage("changes-comments");

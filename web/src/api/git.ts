@@ -1,4 +1,4 @@
-// Git history (read-only), under /api/git.
+// Git history (read-only).
 
 import type { Blame } from "@/generated/Blame";
 import type { BranchInfo } from "@/generated/BranchInfo";
@@ -20,64 +20,37 @@ import type { RepoInfo } from "@/generated/RepoInfo";
 import type { StashInfo } from "@/generated/StashInfo";
 import type { TagInfo } from "@/generated/TagInfo";
 
-import { qs, request } from "./client";
+import { call } from "./client";
 
 export const gitApi = {
-  log: (
-    worktree: string,
-    scope: LogScope,
-    skip: number,
-    { first_parent, ...filter }: LogFilter,
-    signal?: AbortSignal,
-  ) =>
-    request<LogPage>(
-      `/git/log?${qs({ worktree, scope, skip: String(skip), limit: "300", ...filter, first_parent: first_parent ? "true" : null })}`,
-      { signal },
-    ),
-  compare: (worktree: string, base: string, withUncommitted: boolean, signal?: AbortSignal) =>
-    request<Compare>(`/git/compare?${qs({ worktree, base, with_uncommitted: String(withUncommitted) })}`, { signal }),
+  log: (worktree: string, scope: LogScope, skip: number, filter: LogFilter) =>
+    call<LogPage>("git_log", { worktree, scope, skip, limit: 300, filter }),
+  compare: (worktree: string, base: string, withUncommitted: boolean) =>
+    call<Compare>("git_compare", { worktree, base, with_uncommitted: withUncommitted }),
   /** Where HEAD forked from `base`, and the ids of its own commits since. */
-  forkPoint: (worktree: string, base: string, signal?: AbortSignal) =>
-    request<ForkPoint>(`/git/fork-point?${qs({ worktree, base })}`, { signal }),
-  refs: (worktree: string, q: string, signal?: AbortSignal) =>
-    request<RefLabel[]>(`/git/refs?${qs({ worktree, q })}`, { signal }),
-  repo: (worktree: string, signal?: AbortSignal) => request<RepoInfo>(`/git/repo?${qs({ worktree })}`, { signal }),
-  branches: (worktree: string, signal?: AbortSignal) =>
-    request<BranchInfo[]>(`/git/branches?${qs({ worktree })}`, { signal }),
-  remoteBranches: (worktree: string, q: string, signal?: AbortSignal) =>
-    request<Listing<BranchInfo>>(`/git/remote-branches?${qs({ worktree, q })}`, { signal }),
-  tags: (worktree: string, q: string, signal?: AbortSignal) =>
-    request<Listing<TagInfo>>(`/git/tags?${qs({ worktree, q })}`, { signal }),
-  stashes: (worktree: string, signal?: AbortSignal) =>
-    request<StashInfo[]>(`/git/stashes?${qs({ worktree })}`, { signal }),
-  contributors: (worktree: string, days: number | null, signal?: AbortSignal) =>
-    request<Contributor[]>(`/git/contributors?${qs({ worktree, days: days ? String(days) : null })}`, { signal }),
-  lineHistory: (worktree: string, path: string, start: number, end: number, signal?: AbortSignal) =>
-    request<CommitSummary[]>(`/git/line-history?${qs({ worktree, path, start: String(start), end: String(end) })}`, {
-      signal,
-    }),
+  forkPoint: (worktree: string, base: string) => call<ForkPoint>("git_fork_point", { worktree, base }),
+  refs: (worktree: string, q: string) => call<RefLabel[]>("git_refs", { worktree, q }),
+  repo: (worktree: string) => call<RepoInfo>("git_repo", { worktree }),
+  branches: (worktree: string) => call<BranchInfo[]>("git_branches", { worktree }),
+  remoteBranches: (worktree: string, q: string) => call<Listing<BranchInfo>>("git_remote_branches", { worktree, q }),
+  tags: (worktree: string, q: string) => call<Listing<TagInfo>>("git_tags", { worktree, q }),
+  stashes: (worktree: string) => call<StashInfo[]>("git_stashes", { worktree }),
+  contributors: (worktree: string, days: number | null) => call<Contributor[]>("git_contributors", { worktree, days }),
+  lineHistory: (worktree: string, path: string, start: number, end: number) =>
+    call<CommitSummary[]>("git_line_history", { worktree, path, start, end }),
   /** File content at a revision; null when the file did not exist there. */
-  show: (worktree: string, revision: string, path: string, signal?: AbortSignal) =>
-    request<FileContent | null>(`/git/show?${qs({ worktree, revision, path })}`, { signal }),
-  commit: (worktree: string, sha: string, signal?: AbortSignal) =>
-    request<CommitDetail>(`/git/commit?${qs({ worktree, sha })}`, { signal }),
+  show: (worktree: string, revision: string, path: string) =>
+    call<FileContent | null>("git_show", { worktree, revision, path }),
+  commit: (worktree: string, sha: string) => call<CommitDetail>("git_commit", { worktree, sha }),
   /** A commit's patch; `ignoreWhitespace` and `context` are the diff settings (git's `-w`, `-U`). */
   patch: (
     worktree: string,
     sha: string,
     { ignoreWhitespace, context }: { ignoreWhitespace: boolean; context: number },
-    signal?: AbortSignal,
-  ) =>
-    request<CommitPatch>(
-      `/git/patch?${qs({ worktree, sha, ignore_whitespace: String(ignoreWhitespace), context: String(context) })}`,
-      { signal },
-    ),
-  fileHistory: (worktree: string, path: string, skip: number, signal?: AbortSignal) =>
-    request<FileHistoryPage>(`/git/file-history?${qs({ worktree, path, skip: String(skip), limit: "200" })}`, {
-      signal,
-    }),
-  blob: (worktree: string, oid: string, signal?: AbortSignal) =>
-    request<FileContent>(`/git/blob?${qs({ worktree, oid })}`, { signal }),
+  ) => call<CommitPatch>("git_patch", { worktree, sha, path: null, ignore_whitespace: ignoreWhitespace, context }),
+  fileHistory: (worktree: string, path: string, skip: number) =>
+    call<FileHistoryPage>("git_file_history", { worktree, path, skip, limit: 200 }),
+  blob: (worktree: string, oid: string) => call<FileContent>("git_blob", { worktree, oid }),
   /**
    * A file's diff between two blobs: a side is a blob id, `"worktree"` (the
    * working tree's file, new side only) or null (the file does not exist there).
@@ -87,8 +60,6 @@ export const gitApi = {
     path: string,
     old_path: string | null,
     sides: { old: string | null; new: string | null },
-    signal?: AbortSignal,
-  ) => request<FileDiff>(`/git/blob-diff?${qs({ worktree, path, old_path, ...sides })}`, { signal }),
-  blame: (worktree: string, path: string, signal?: AbortSignal) =>
-    request<Blame>(`/git/blame?${qs({ worktree, path })}`, { signal }),
+  ) => call<FileDiff>("git_blob_diff", { worktree, path, old_path, ...sides }),
+  blame: (worktree: string, path: string) => call<Blame>("git_blame", { worktree, path }),
 };

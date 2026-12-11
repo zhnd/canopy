@@ -441,55 +441,28 @@
 }
 
 /*
- * Installed as an app with the window controls overlay (manifest
- * display_override): the page reaches the window's top edge, beside the
- * system's own window buttons; env(titlebar-area-*) is the free part.
- *
- * Chromium works out where the window can be dragged from app-region alone,
- * in document order (each `drag` box adds to the region, each `no-drag` box
- * cuts it out), whatever is painted on top. So:
- * - .window-drag-strip (first in <body>) drags in every state, also while the
- *   workbench is loading or waiting for the server;
- * - in the title bar, controls and elements with a tooltip cut themselves out
- *   (a drag region gets no clicks or hovers);
- * - dialog overlays and popups (portals at the end of <body>) cut themselves
- *   out, or a click on them over the title bar would move the window. A modal
- *   dialog's overlay covers the window, so it cannot be moved while one is open.
+ * The page draws the window's title bar (on macOS the window buttons sit over
+ * its left end; crates/canopy/src/windows.rs). Tauri moves the window when a
+ * press lands on an element marked `data-tauri-drag-region`, and zooms it on
+ * a double click:
+ * - the title bar is marked `deep`: a press anywhere in it moves the window,
+ *   unless it lands on a control (a button, link, input or tab);
+ * - .window-drag-strip (first in <body>, beneath the page) does it while the
+ *   workbench is loading, before there is a title bar.
  */
 .window-drag-strip {
-  display: none;
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3rem;
 }
-@media (display-mode: window-controls-overlay) {
-  .window-drag-strip {
-    display: block;
-    position: fixed;
-    /* beneath the page: it only marks the drag region, clicks go to what is painted */
-    z-index: -1;
-    top: env(titlebar-area-y, 0px);
-    left: env(titlebar-area-x, 0px);
-    width: env(titlebar-area-width, 100%);
-    height: env(titlebar-area-height, 0px);
-    -webkit-app-region: drag;
-    app-region: drag;
-  }
-  .title-bar {
-    /* as tall as the system's title bar area, so its content lines up with the window buttons */
-    height: max(env(titlebar-area-height, 0px), 36px);
-    padding-left: calc(env(titlebar-area-x, 0px) + 0.75rem);
-    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.75rem);
-    -webkit-app-region: drag;
-    app-region: drag;
-  }
-  /* Keep a drag handle on the right even when worktree tabs fill the bar */
-  .title-bar-spacer {
-    min-width: 1.5rem;
-  }
-  .title-bar :is(button, a, input, [role="tab"], [title], [data-slot="tooltip-trigger"]),
-  [data-slot="dialog-overlay"],
-  [data-slot="dialog-content"],
-  [data-slot="select-content"],
-  [data-radix-popper-content-wrapper] {
-    -webkit-app-region: no-drag;
-    app-region: no-drag;
-  }
+/* the window buttons end 76px from the left edge (crates/canopy/src/windows.rs places them in the bar's middle) */
+html[data-platform="macos"] .title-bar {
+  padding-left: 84px;
+}
+/* Keep a drag handle on the right even when worktree tabs fill the bar */
+.title-bar-spacer {
+  min-width: 1.5rem;
 }

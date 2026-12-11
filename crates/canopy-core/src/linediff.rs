@@ -4,8 +4,8 @@
 //! library): before comparing it sets aside lines found on one side only and
 //! caps the work on long, repetitive inputs, so even two 40,000-line files
 //! rewritten every other line take a millisecond, where a plain Myers diff
-//! (what the browser's diff library runs) takes over a minute. The blocks
-//! match `git diff`'s. The browser turns them into hunks with the context it
+//! (what the page's diff library runs) takes over a minute. The blocks
+//! match `git diff`'s. The page turns them into hunks with the context it
 //! is set to show.
 
 use std::hash::Hash;
@@ -30,7 +30,7 @@ pub struct LineChanges {
 }
 
 /// The change blocks between two texts, with and without whitespace.
-/// Lines end after each `\n`, as the browser's diff views split them, so a
+/// Lines end after each `\n`, as the page's diff views split them, so a
 /// last line without its newline differs from the same line with one.
 pub fn line_changes(old: &str, new: &str) -> LineChanges {
     let exact = blocks(old.split_inclusive('\n'), new.split_inclusive('\n'));
@@ -65,7 +65,7 @@ fn blocks<T: Hash + Eq + AsRef<[u8]>>(
 
 /// A line without the whitespace inside it, keeping its newline: lines that
 /// differ only in indentation, spacing or line ending (`\r\n`) then compare
-/// equal. The same characters as the browser's `\s` (Unicode whitespace and
+/// equal. The same characters as the page's `\s` (Unicode whitespace and
 /// the byte order mark).
 fn strip_whitespace(line: &str) -> String {
     line.chars()
@@ -181,7 +181,7 @@ mod tests {
         let start = std::time::Instant::now();
         let c = line_changes(&old, &new);
         assert_eq!(c.exact.len(), 20_000);
-        // a millisecond in release, more in a debug build; the browser's library took a minute
+        // a millisecond in release, more in a debug build; the page's library took a minute
         assert!(start.elapsed().as_secs() < 5, "took {:?}", start.elapsed());
     }
 }

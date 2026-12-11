@@ -17,12 +17,12 @@ export function useService({ worktree, revision, path }: Props) {
   const onClose = useCloseDetail();
   const detail = useQuery({
     queryKey: keys.commit(worktree, revision),
-    queryFn: ({ signal }) => api.commit(worktree, revision, signal),
+    queryFn: () => api.commit(worktree, revision),
   });
   // neighbours come from the file's history (newest first)
   const history = useQuery({
     queryKey: [...keys.fileHistory(worktree, path), "revnav"],
-    queryFn: ({ signal }) => api.fileHistory(worktree, path, 0, signal),
+    queryFn: () => api.fileHistory(worktree, path, 0),
     staleTime: 60_000,
   });
   const entries = history.data?.entries ?? [];
@@ -33,7 +33,7 @@ export function useService({ worktree, revision, path }: Props) {
   const source = useMemo(
     (): FileSource => ({
       queryKey: keys.show(worktree, revision, path),
-      load: (signal) => api.show(worktree, revision, path, signal),
+      load: () => api.show(worktree, revision, path),
     }),
     [worktree, revision, path],
   );

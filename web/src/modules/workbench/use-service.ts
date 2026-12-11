@@ -26,17 +26,17 @@ export function useService() {
       }),
       defaultOptions: {
         queries: {
-          // Freshness comes from the SSE stream (events.ts), not polling.
+          // Freshness comes from the change stream (events.ts), not polling.
           staleTime: Infinity,
           refetchOnWindowFocus: false,
-          // once, but not when the server says the project or worktree is gone
+          // once, but not when the app says the project or worktree is gone
           retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.code),
         },
       },
     });
     return client;
   });
-  // The saved stores load from IndexedDB asynchronously: render once they
+  // The saved stores load from the app asynchronously: render once they
   // all have, so nothing flashes its defaults first (zustand docs, "useHydration").
   const preferences = useHydrated(usePreferences);
   const projects = useHydrated(useProjects);

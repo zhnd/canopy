@@ -1,6 +1,6 @@
 "use client";
 
-import type { CommitSummary } from "@/api";
+import { api, type CommitSummary } from "@/api";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 
 import { hostName, webCommitUrl } from "../../git-links";
@@ -19,7 +19,7 @@ export function CommitMenuItems({ commit, actions }: { commit: CommitSummary; ac
       {actions.web && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => window.open(webCommitUrl(actions.web!, commit.sha), "_blank")}>
+          <ContextMenuItem onSelect={() => api.openUrl(webCommitUrl(actions.web!, commit.sha))}>
             在 {hostName(actions.web)} 上打开
           </ContextMenuItem>
         </>

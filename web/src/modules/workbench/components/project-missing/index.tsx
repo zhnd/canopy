@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { ProjectMissingProps } from "./types";
 import { useService } from "./use-service";
 
-/** The project this tab shows is in the list, but the server could not find it (moved, deleted, no longer a repository). */
+/** The project this window shows is in the list, but the app could not find it (moved, deleted, no longer a repository). */
 export function ProjectMissing(props: ProjectMissingProps) {
   const { project } = props;
   const { remove } = useService(props);

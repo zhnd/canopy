@@ -15,16 +15,16 @@ export const queries = {
   worktrees: (projectPath: string) =>
     queryOptions({
       queryKey: keys.worktrees(projectPath),
-      queryFn: ({ signal }) => projectsApi.worktrees(projectPath, signal),
+      queryFn: () => projectsApi.worktrees(projectPath),
     }),
   changes: (worktree: string) =>
-    queryOptions({ queryKey: keys.changes(worktree), queryFn: ({ signal }) => filesApi.changes(worktree, signal) }),
+    queryOptions({ queryKey: keys.changes(worktree), queryFn: () => filesApi.changes(worktree) }),
   paths: (worktree: string) =>
-    queryOptions({ queryKey: keys.paths(worktree), queryFn: ({ signal }) => filesApi.paths(worktree, signal) }),
+    queryOptions({ queryKey: keys.paths(worktree), queryFn: () => filesApi.paths(worktree) }),
   repo: (worktree: string) =>
     queryOptions({
       queryKey: keys.repo(worktree),
-      queryFn: ({ signal }) => gitApi.repo(worktree, signal),
+      queryFn: () => gitApi.repo(worktree),
       staleTime: 5 * 60_000,
     }),
 };

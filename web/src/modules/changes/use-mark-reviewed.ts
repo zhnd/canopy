@@ -4,11 +4,10 @@ import { useCallback } from "react";
 import { api, keys } from "@/api";
 
 import { useReviewedStore } from "./reviewed-store";
-import { dropSnapshot, saveSnapshot } from "./snapshots";
 
 /**
- * Mark a changed file reviewed or not. Marking keeps what the file reads now
- * (`snapshots.ts`), so a later change by the agent can be reviewed on its own.
+ * Mark a changed file reviewed or not. Marking has the app keep what the file
+ * reads now, so a later change by the agent can be reviewed on its own.
  */
 export function useMarkReviewed(worktree: string) {
   const qc = useQueryClient();
@@ -17,22 +16,22 @@ export function useMarkReviewed(worktree: string) {
     (path: string, oldPath: string | null, reviewed: boolean) => {
       mark(worktree, path, reviewed);
       if (!reviewed) {
-        void dropSnapshot(worktree, path);
+        void api.dropSnapshot(worktree, path);
         return;
       }
       // the diff the review just showed is cached; fetchQuery loads it only when it is missing or outdated
       qc.fetchQuery({
         queryKey: keys.diff(worktree, path),
-        queryFn: ({ signal }) => api.diff(worktree, path, oldPath, signal),
+        queryFn: () => api.diff(worktree, path, oldPath),
       })
         .then((d) =>
           !d.new
-            ? saveSnapshot(worktree, path, null)
+            ? api.saveSnapshot(worktree, path, null)
             : d.new.kind === "text"
-              ? saveSnapshot(worktree, path, d.new.content)
-              : dropSnapshot(worktree, path),
+              ? api.saveSnapshot(worktree, path, d.new.content)
+              : api.dropSnapshot(worktree, path),
         )
-        .catch(() => dropSnapshot(worktree, path));
+        .catch(() => api.dropSnapshot(worktree, path));
     },
     [qc, mark, worktree],
   );

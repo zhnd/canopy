@@ -3,10 +3,10 @@ import { type FileContents, type FileDiffMetadata, type LineDiffTypes, processFi
 import type { LineChanges } from "@/api";
 
 /**
- * How diffs are computed and drawn: the settings' diff options. The server
+ * How diffs are computed and drawn: the settings' diff options. The app
  * finds which lines changed in a file (git's diff, with and without
- * whitespace) and the browser builds the hunks with the context set here
- * (`diffFiles`); a commit's whole patch comes from git, so the server is
+ * whitespace) and the page builds the hunks with the context set here
+ * (`diffFiles`); a commit's whole patch comes from git, so the app is
  * asked for the same (`ignore_whitespace`, `context`).
  */
 export type DiffOptions = {
@@ -93,7 +93,7 @@ export function lineDiffType(inline: DiffOptions["diffInline"]): LineDiffTypes {
 const NO_NEWLINE = "\\ No newline at end of file\n";
 
 /**
- * A file's diff from the server's change blocks (`changes`, see
+ * A file's diff from the app's change blocks (`changes`, see
  * `LineChanges`) with the diff settings: blocks closer than twice the
  * context join into one hunk, as git's do. Ignoring whitespace uses the
  * blocks found with whitespace removed; the files' real lines are shown

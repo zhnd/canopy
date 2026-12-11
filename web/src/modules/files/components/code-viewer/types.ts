@@ -21,5 +21,5 @@ export type Props = {
 /** Where a file's contents come from; `null` = the file does not exist there. */
 export type FileSource = {
   queryKey: readonly unknown[];
-  load: (signal: AbortSignal) => Promise<FileContent | null>;
+  load: () => Promise<FileContent | null>;
 };

@@ -1,42 +1,79 @@
-use axum::Json;
-use axum::http::StatusCode;
-use axum::response::{IntoResponse, Response};
+//! The error every command rejects with, as the page receives it.
+
 use canopy_core::Error;
-use serde_json::json;
+use serde::Serialize;
 
-pub struct ApiError(pub Error);
+/// What went wrong, in a form the page can act on.
+#[derive(Debug, Clone, Copy, Serialize, ts_rs::TS)]
+#[ts(export)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorKind {
+    NotFound,
+    Forbidden,
+    BadRequest,
+    Internal,
+}
 
-pub type ApiResult<T> = Result<T, ApiError>;
+/// The rejection value of a failed command.
+#[derive(Debug, Serialize, ts_rs::TS)]
+#[ts(export)]
+pub struct CommandError {
+    pub kind: ErrorKind,
+    pub message: String,
+    /// What the page acts on: `project_missing` and `worktree_missing`
+    /// replace the view with a notice.
+    pub code: Option<String>,
+}
 
-impl From<Error> for ApiError {
+pub type CommandResult<T> = Result<T, CommandError>;
+
+impl From<Error> for CommandError {
     fn from(e: Error) -> Self {
-        ApiError(e)
+        let kind = match &e {
+            Error::NotFound(_) | Error::ProjectMissing(_) | Error::WorktreeMissing(_) => {
+                ErrorKind::NotFound
+            }
+            Error::Forbidden(_) => ErrorKind::Forbidden,
+            Error::BadRequest(_) => ErrorKind::BadRequest,
+            Error::Git(_) | Error::Io(_) => ErrorKind::Internal,
+        };
+        if matches!(kind, ErrorKind::Internal) {
+            tracing::error!("{e}");
+        }
+        let code = match &e {
+            Error::ProjectMissing(_) => Some("project_missing".into()),
+            Error::WorktreeMissing(_) => Some("worktree_missing".into()),
+            _ => None,
+        };
+        Self {
+            kind,
+            message: e.to_string(),
+            code,
+        }
     }
 }
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        let status = match &self.0 {
-            Error::NotFound(_) | Error::ProjectMissing(_) | Error::WorktreeMissing(_) => {
-                StatusCode::NOT_FOUND
-            }
-            Error::Forbidden(_) => StatusCode::FORBIDDEN,
-            Error::BadRequest(_) => StatusCode::BAD_REQUEST,
-            Error::Git(_) | Error::Io(_) => StatusCode::INTERNAL_SERVER_ERROR,
-        };
-        if status.is_server_error() {
-            tracing::error!("{}", self.0);
-        }
-        // a code the page acts on: a missing project or worktree replaces the view with a notice
-        let code = match &self.0 {
-            Error::ProjectMissing(_) => Some("project_missing"),
-            Error::WorktreeMissing(_) => Some("worktree_missing"),
-            _ => None,
-        };
-        (
-            status,
-            Json(json!({ "error": self.0.to_string(), "code": code })),
-        )
-            .into_response()
+impl From<std::io::Error> for CommandError {
+    fn from(e: std::io::Error) -> Self {
+        Error::Io(e).into()
     }
+}
+
+impl CommandError {
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Error::BadRequest(message.into()).into()
+    }
+}
+
+/// Run blocking core work (disk, git) off the async runtime: commands are
+/// async, so a slow one never holds up the others or the window.
+pub async fn blocking<T, F>(f: F) -> CommandResult<T>
+where
+    F: FnOnce() -> canopy_core::Result<T> + Send + 'static,
+    T: Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| CommandError::from(std::io::Error::other(e)))?
+        .map_err(Into::into)
 }

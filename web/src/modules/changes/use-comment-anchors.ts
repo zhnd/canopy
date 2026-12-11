@@ -20,7 +20,7 @@ export function useCommentAnchors(worktree: string, path: string, oldPath: strin
   const move = useCommentsStore((s) => s.move);
   const diff = useQuery({
     queryKey: keys.diff(worktree, path),
-    queryFn: ({ signal }) => api.diff(worktree, path, oldPath, signal),
+    queryFn: () => api.diff(worktree, path, oldPath),
     enabled: path !== "",
   });
 

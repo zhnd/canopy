@@ -30,7 +30,7 @@ export function useService({ worktree, sha, focusPath }: Props) {
   const toggleWrap = usePreferences((s) => s.toggleWrap);
   const detail = useQuery({
     queryKey: keys.commit(worktree, sha),
-    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+    queryFn: () => api.commit(worktree, sha),
   });
   // the diff settings: git computes this patch, so it is asked for them
   const ignoreWhitespace = usePreferences((s) => s.diffIgnoreWhitespace);
@@ -45,7 +45,7 @@ export function useService({ worktree, sha, focusPath }: Props) {
   const version = diffVersion(0, opts);
   const patch = useQuery({
     queryKey: keys.patch(worktree, sha, signature),
-    queryFn: ({ signal }) => api.patch(worktree, sha, { ignoreWhitespace, context }, signal),
+    queryFn: () => api.patch(worktree, sha, { ignoreWhitespace, context }),
   });
   // same preference as every other diff: two columns unless the reader chose unified
   const [preferred, setStyle] = useDiffStyle();

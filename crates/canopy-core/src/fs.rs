@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::{Error, Result, paths};
 
-/// Files larger than this are not sent to the browser.
+/// Files larger than this are not sent to the page.
 pub const MAX_TEXT_BYTES: u64 = 4 * 1024 * 1024;
 /// How much of a file is sniffed for NUL bytes to decide "binary".
 const SNIFF_BYTES: usize = 8 * 1024;

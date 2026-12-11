@@ -25,7 +25,7 @@ export function useService() {
   const q = state.q.trim();
   const result = useQuery({
     queryKey: keys.search(worktree, q, opts),
-    // an aborted request stops the server-side walk (see api::search)
+    // an aborted query cancels the search, which stops the walk (`api.search`)
     queryFn: ({ signal }) => api.search(worktree, q, opts, signal),
     enabled: q.length > 0,
     placeholderData: keepPreviousData,

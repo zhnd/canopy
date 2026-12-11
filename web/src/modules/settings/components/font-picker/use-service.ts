@@ -12,8 +12,8 @@ export function useService({ slot }: FontPickerProps) {
   const font = usePreferences((s) => s[cfg.setting]);
   const [open, setOpen] = useState(false);
   const onOpenChange = (next: boolean) => {
-    // the machine's fonts load without asking when the browser already allows it
-    if (next) useLocalFonts.getState().check();
+    // the machine's fonts, read the first time a list opens
+    if (next) useLocalFonts.getState().load();
     setOpen(next);
   };
 

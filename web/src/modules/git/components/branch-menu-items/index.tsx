@@ -1,6 +1,6 @@
 "use client";
 
-import type { BranchInfo } from "@/api";
+import { api, type BranchInfo } from "@/api";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 
 import { hostName, webBranchUrl } from "../../git-links";
@@ -18,9 +18,7 @@ export function BranchMenuItems({ b, remote, actions }: { b: BranchInfo; remote?
       <ContextMenuItem onSelect={() => copy(b.name, "已复制分支名")}>复制分支名</ContextMenuItem>
       {actions.web && (
         <ContextMenuItem
-          onSelect={() =>
-            window.open(webBranchUrl(actions.web!, remote ? b.name.replace(/^[^/]+\//, "") : b.name), "_blank")
-          }
+          onSelect={() => api.openUrl(webBranchUrl(actions.web!, remote ? b.name.replace(/^[^/]+\//, "") : b.name))}
         >
           在 {hostName(actions.web)} 上打开
         </ContextMenuItem>

@@ -25,8 +25,7 @@ export function useService({ worktree, path, lines = null, onSelectLines, source
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const q = useQuery({
     queryKey: source?.queryKey ?? keys.file(worktree, path),
-    queryFn: ({ signal }): Promise<FileContent | null> =>
-      source ? source.load(signal) : api.file(worktree, path, signal),
+    queryFn: (): Promise<FileContent | null> => (source ? source.load() : api.file(worktree, path)),
   });
 
   const items = useMemo((): CodeViewFileItem[] => {

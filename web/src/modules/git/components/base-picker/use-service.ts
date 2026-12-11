@@ -11,7 +11,7 @@ export function useService({ worktree, value, onChange }: Props) {
   const deferred = useDeferredValue(q);
   const refs = useQuery({
     queryKey: keys.refs(worktree, deferred),
-    queryFn: ({ signal }) => api.refs(worktree, deferred, signal),
+    queryFn: () => api.refs(worktree, deferred),
     enabled: open,
     staleTime: 30_000,
   });

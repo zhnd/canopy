@@ -12,7 +12,7 @@ export function useService({ worktree, path, scroller }: Props) {
   const onOpen = useOpenCommit();
   const q = useQuery({
     queryKey: keys.blame(worktree, path),
-    queryFn: ({ signal }) => api.blame(worktree, path, signal),
+    queryFn: () => api.blame(worktree, path),
     staleTime: 60_000,
   });
   const lineHeight = useCodeLineHeight();

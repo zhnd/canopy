@@ -16,7 +16,6 @@ export function useService({ slot, onPicked }: FontListProps) {
   const set = usePreferences((s) => s.set);
   const status = useLocalFonts((s) => s.status);
   const families = useLocalFonts((s) => s.families);
-  const load = useLocalFonts((s) => s.load);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
 
@@ -57,8 +56,7 @@ export function useService({ slot, onPicked }: FontListProps) {
       set(setting, row.value);
       onPicked();
     } else if (row.kind === "action") {
-      if (row.action === "load") load();
-      else if (row.action === "toggle-mono") setShowAll((v) => !v);
+      if (row.action === "toggle-mono") setShowAll((v) => !v);
       else if (row.value) {
         set(setting, row.value);
         onPicked();

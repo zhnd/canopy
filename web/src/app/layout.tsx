@@ -3,9 +3,9 @@ import localFont from "next/font/local";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 
+import { ShowWindow } from "@/components/show-window";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { THEME_COLORS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import "./globals.css";
@@ -44,30 +44,23 @@ export const metadata: Metadata = {
   description: "Read what your agents changed, across every worktree",
 };
 
-// The installed window's title bar takes the canvas color (--canvas in globals.css).
 // The theme follows the system unless the settings fix one (next-themes keeps it
-// in localStorage and sets it before the page draws); the workbench then points
-// both entries at that theme's color (modules/workbench/use-theme-color.ts).
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
-    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
-  ],
-  colorScheme: "light dark",
-};
+// in localStorage and sets it before the page draws); the workbench gives the
+// window the same theme (modules/workbench/use-window-theme.ts).
+export const viewport: Viewport = { colorScheme: "light dark" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="zh-CN" suppressHydrationWarning className={cn(quattro.variable, mono.variable, duo.variable)}>
       <body>
-        {/* Installed app with the window controls overlay: the title bar area drags the
-            window in every state, also before the workbench renders (see globals.css).
-            First in the document, so the title bar's controls and overlays cut holes in it. */}
-        <div className="window-drag-strip" aria-hidden />
+        {/* The window's top edge drags it in every state, also before the workbench
+            renders (see globals.css); beneath everything, so the title bar is over it. */}
+        <div className="window-drag-strip" data-tauri-drag-region aria-hidden />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <TooltipProvider delayDuration={400}>{children}</TooltipProvider>
           <Toaster position="bottom-right" />
         </ThemeProvider>
+        <ShowWindow />
       </body>
     </html>
   );

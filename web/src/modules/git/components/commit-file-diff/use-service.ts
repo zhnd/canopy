@@ -20,7 +20,7 @@ export function useService({ worktree, sha, path }: Props) {
   const qc = useQueryClient();
   const detail = useQuery({
     queryKey: keys.commit(worktree, sha),
-    queryFn: ({ signal }) => api.commit(worktree, sha, signal),
+    queryFn: () => api.commit(worktree, sha),
   });
   const files = detail.data?.files ?? [];
   const index = files.findIndex((f) => f.path === path);
@@ -29,7 +29,7 @@ export function useService({ worktree, sha, path }: Props) {
   const source = useMemo(
     (): DiffSource => ({
       queryKey: ["commitFileDiff", worktree, sha, path],
-      load: async (signal) => {
+      load: async () => {
         const d = await qc.fetchQuery({
           queryKey: keys.commit(worktree, sha),
           queryFn: () => api.commit(worktree, sha),
@@ -38,7 +38,7 @@ export function useService({ worktree, sha, path }: Props) {
         if (!f) throw new Error("这个提交没有改动这个文件");
         // an all-zero id is a side that does not exist
         const side = (oid: string) => (NULL_OID.test(oid) ? null : oid);
-        return api.blobDiff(worktree, path, f.old_path, { old: side(f.old_oid), new: side(f.new_oid) }, signal);
+        return api.blobDiff(worktree, path, f.old_path, { old: side(f.old_oid), new: side(f.new_oid) });
       },
       // an all-zero id is a side that does not exist, or (compared with uncommitted changes) the worktree
       images: file && { old: blobId(file.old_oid), new: blobId(file.new_oid) },

@@ -9,7 +9,7 @@ use super::*;
 use crate::{Result, gitcli, paths};
 
 /// Patches above this size are cut (a vendored blob in one commit must not
-/// freeze the browser).
+/// freeze the page).
 const MAX_PATCH_BYTES: usize = 6 * 1024 * 1024;
 
 #[derive(Debug, Serialize, ts_rs::TS)]
@@ -160,7 +160,7 @@ pub struct CommitPatch {
     pub truncated: bool,
 }
 
-/// How a patch is computed: the diff settings of the UI, which the browser
+/// How a patch is computed: the diff settings of the UI, which the page
 /// applies itself to the diffs it computes.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PatchOptions {

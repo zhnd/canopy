@@ -9,7 +9,7 @@ import type { Props } from "./types";
 export function useService({ worktree, q }: Props) {
   const r = useQuery({
     queryKey: keys.branches(worktree),
-    queryFn: ({ signal }) => api.branches(worktree, signal),
+    queryFn: () => api.branches(worktree),
     staleTime: 30_000,
   });
   const [limit, setLimit] = useState(LOCAL_PAGE);

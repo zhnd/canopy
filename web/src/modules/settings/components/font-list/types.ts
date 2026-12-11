@@ -13,7 +13,7 @@ export type FontRow =
       note?: string;
       disabled?: boolean;
     }
-  | { kind: "action"; key: string; action: "load" | "toggle-mono" | "use-typed"; label: string; value?: string }
+  | { kind: "action"; key: string; action: "toggle-mono" | "use-typed"; label: string; value?: string }
   | { kind: "note"; key: string; label: string };
 
 export type FontListProps = {

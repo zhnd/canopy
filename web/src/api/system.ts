@@ -1,11 +1,27 @@
-// The machine the server runs on: the folder dialog, "reveal in Finder".
+// The machine the app runs on: Finder, the folder dialog, the installed fonts, links, updates.
 
-import { request } from "./client";
+import { listen } from "@tauri-apps/api/event";
+import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+
+import type { FontFamily } from "@/generated/FontFamily";
+import type { UpdateState } from "@/generated/UpdateState";
+
+import { call } from "./client";
 
 export const systemApi = {
-  /** Opens the OS folder dialog on the server's machine; `path: null` = cancelled. */
-  pickFolder: () => request<{ path: string | null }>("/pick-folder", { method: "POST" }),
-  /** Select the file in Finder / the OS file manager (local server only). */
-  reveal: (worktree: string, path: string) =>
-    request<void>("/reveal", { method: "POST", body: JSON.stringify({ worktree, path }) }),
+  /** The system's folder dialog; null when cancelled. */
+  pickFolder: () => open({ directory: true, title: "选择一个 git 仓库" }),
+  /** Select the file in Finder (the OS file manager). */
+  reveal: (worktree: string, path: string) => call<void>("reveal", { worktree, path }),
+  /** The installed font families. */
+  fonts: () => call<FontFamily[]>("fonts"),
+  /** Open a web page in the browser, or a file in the editor (`vscode://…`). */
+  openUrl: (url: string) => openUrl(url),
+  /** The next version: the app looks for it and downloads it on its own. */
+  updateState: () => call<UpdateState>("update_state"),
+  /** Each change of the update state; resolves to the function that stops listening. */
+  onUpdateState: (on: (state: UpdateState) => void) => listen<UpdateState>("update-state", (e) => on(e.payload)),
+  /** Install the downloaded update and start the new version. */
+  restartToUpdate: () => call<void>("update_restart"),
 };

@@ -20,7 +20,7 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
   const withUncommitted = !committedOnly;
   const comparison = useQuery({
     queryKey: keys.compare(worktree, base, withUncommitted),
-    queryFn: ({ signal }) => api.compare(worktree, base, withUncommitted, signal),
+    queryFn: () => api.compare(worktree, base, withUncommitted),
   });
   const files = comparison.data?.files ?? [];
   const index = files.findIndex((f) => f.path === path);
@@ -29,7 +29,7 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
   const source = useMemo(
     (): DiffSource => ({
       queryKey: ["compareFileDiff", worktree, base, withUncommitted, path],
-      load: async (signal) => {
+      load: async () => {
         const d = await qc.fetchQuery({
           queryKey: keys.compare(worktree, base, withUncommitted),
           queryFn: () => api.compare(worktree, base, withUncommitted),
@@ -39,7 +39,7 @@ export function useService({ worktree, base, committedOnly, path }: Props) {
         const old = NULL_OID.test(f.old_oid) ? null : f.old_oid;
         // an all-zero new id is the working tree (uncommitted), unless the file is gone
         const next = f.status === "D" ? null : NULL_OID.test(f.new_oid) ? "worktree" : f.new_oid;
-        return api.blobDiff(worktree, path, f.old_path, { old, new: next }, signal);
+        return api.blobDiff(worktree, path, f.old_path, { old, new: next });
       },
       // an all-zero id is a side that does not exist, or (compared with uncommitted changes) the worktree
       images: file && { old: blobId(file.old_oid), new: blobId(file.new_oid) },

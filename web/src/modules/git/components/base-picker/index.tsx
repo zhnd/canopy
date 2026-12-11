@@ -18,7 +18,7 @@ const icon = (r: RefLabel) =>
     <GitBranch className="size-3.5" />
   );
 
-/** Searchable ref picker: repos carry thousands of branches, so the server filters. */
+/** Searchable ref picker: repos carry thousands of branches, so the app filters. */
 export function BasePicker(props: Props) {
   const { value, suggestions } = props;
   const { open, setOpen, q, setQ, refs, pick, isSha } = useService(props);

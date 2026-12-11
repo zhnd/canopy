@@ -32,7 +32,7 @@ export function EmptyWorkspace(props: EmptyWorkspaceProps) {
           </h1>
           <p className="mt-4 text-[15px] leading-[1.75] text-muted-foreground">
             Canopy 打开一个 git
-            仓库的所有工作区，实时列出每个工作区里改动的文件、提交和分支。它只读不写，也不在磁盘上留下任何东西。
+            仓库的所有工作区，实时列出每个工作区里改动的文件、提交和分支。它只读不写，从不改动你的仓库。
           </p>
 
           {has && (

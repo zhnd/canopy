@@ -7,7 +7,7 @@ import type { Props } from "./types";
 export function useService({ worktree }: Props) {
   const r = useQuery({
     queryKey: keys.stashes(worktree),
-    queryFn: ({ signal }) => api.stashes(worktree, signal),
+    queryFn: () => api.stashes(worktree),
     staleTime: 30_000,
   });
   return { r };
